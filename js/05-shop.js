@@ -724,6 +724,26 @@
             let ks = Object.keys(TITLES);
             return ks[Math.floor(Math.random() * ks.length)];
         }
+        // 彩蛋分组：拿到的排前面；没拿到的收成一行，点开才展开，还是 ???
+        let achEggOpen = false;
+        function achEggToggle() { achEggOpen = !achEggOpen; openAchievements(); }
+        function achEggHtml(A, achRow) {
+            let q = '<div style="display:flex; align-items:center; gap:8px; padding:7px 4px; border-top:1px solid #eee;"><div style="flex:1;"><b style="font-size:13px;">???</b><div style="font-size:12px; color:#777;">???</div></div><span style="color:#9e9e9e; font-size:12px;">???</span></div>';
+            let got = '', miss = 0;
+            ACH_LIST.filter(function (a) { return a.egg; }).forEach(function (a) {
+                if (A.done[a.id] || Math.min(a.goal, achStat(a.stat)) >= a.goal) got += achRow(a); else miss++;
+            });
+            EGG_ACH.forEach(function (e) {
+                if (A.eggs[e.n]) got += '<div style="display:flex; align-items:center; gap:8px; padding:7px 4px; border-top:1px solid #eee;"><div style="flex:1;"><b style="font-size:13px;">' + e.n + '</b><div style="font-size:12px; color:#777;">' + e.d + '</div></div><span style="color:#66bb6a; font-size:12px;">拿到了</span></div>';
+                else miss++;
+            });
+            let more = '';
+            if (miss) {
+                more = '<div onclick="achEggToggle()" style="cursor:pointer; padding:9px 4px; border-top:1px solid #eee; font-size:13px; color:#6a1b9a;">还有 ' + miss + ' 个没发现　' + (achEggOpen ? '收起' : '点开看') + '</div>';
+                if (achEggOpen) for (let k = 0; k < miss; k++) more += q;
+            }
+            return got + more;
+        }
         function openAchievements(tab) {
             tab = tab || 'ach';
             let A = achState(), html = '';
@@ -746,11 +766,7 @@
                 };
                 html += '<div style="max-height:52vh; overflow-y:auto; text-align:left;">' + ACH_LIST.filter(function (a) { return !a.egg && !a.g; }).map(achRow).join('') +
                     ACH_GROUPS.map(function (gn) { let l = ACH_LIST.filter(function (a) { return !a.egg && a.g === gn; }); return l.length ? '<div style="margin-top:10px; padding:4px; font-size:13px; font-weight:bold; color:#2c5d8f;">' + gn + '</div>' + l.map(achRow).join('') : ''; }).join('') +
-                    '<div style="margin-top:10px; padding:4px; font-size:13px; font-weight:bold; color:#6a1b9a;">彩蛋</div>' + ACH_LIST.filter(function (a) { return a.egg; }).map(achRow).join('') +
-                    EGG_ACH.map(function (e) {
-                        return A.eggs[e.n] ? '<div style="display:flex; align-items:center; gap:8px; padding:7px 4px; border-top:1px solid #eee;"><div style="flex:1;"><b style="font-size:13px;">' + e.n + '</b><div style="font-size:12px; color:#777;">' + e.d + '</div></div><span style="color:#66bb6a; font-size:12px;">拿到了</span></div>'
-                            : '<div style="display:flex; align-items:center; gap:8px; padding:7px 4px; border-top:1px solid #eee;"><div style="flex:1;"><b style="font-size:13px;">???</b><div style="font-size:12px; color:#777;">???</div></div><span style="color:#9e9e9e; font-size:12px;">???</span></div>';
-                    }).join('') + '</div>';
+                    '<div style="margin-top:10px; padding:4px; font-size:13px; font-weight:bold; color:#6a1b9a;">彩蛋</div>' + achEggHtml(A, achRow) + '</div>';
             } else {
                 let cur = myTitle();
                 html += '<div style="font-size:12px; color:#777; margin-bottom:6px;">戴上以后名字上面会显示。现在有 ' + coinBadgeHtml(coinsShow(), 14) + '</div>';
