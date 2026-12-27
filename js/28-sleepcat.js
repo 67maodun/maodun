@@ -103,7 +103,7 @@
             if (typeof EGGX !== 'undefined') { EGGX.win = null; if (EGGX.clockBtn && EGGX.clockBtn.parentNode) EGGX.clockBtn.parentNode.removeChild(EGGX.clockBtn); EGGX.clockBtn = null; }
             R.cats.forEach(function (c) { if (c.g.parent) c.g.parent.remove(c.g); if (c.arm && c.arm.parent) c.arm.parent.remove(c.arm); });
             if (R.hint && R.hint.parentNode) R.hint.parentNode.removeChild(R.hint);
-            if (R.sh) { if (R.sh.item && R.sh.item.parent) R.sh.item.parent.remove(R.sh.item); if (R.sh.mesh && R.sh.mesh.parent) R.sh.mesh.parent.remove(R.sh.mesh); if (R.sh.btn && R.sh.btn.parentNode) R.sh.btn.parentNode.removeChild(R.sh.btn); }
+            if (R.sh) { if (R.sh.item && R.sh.item.parent) R.sh.item.parent.remove(R.sh.item); if (R.sh.mesh && R.sh.mesh.parent) R.sh.mesh.parent.remove(R.sh.mesh); if (R.sh.btn && R.sh.btn.parentNode) R.sh.btn.parentNode.removeChild(R.sh.btn); if (R.sh.dbtn && R.sh.dbtn.parentNode) R.sh.dbtn.parentNode.removeChild(R.sh.dbtn); (R.sh.drops || []).forEach(function (d) { if (d.m.parent) d.m.parent.remove(d.m); }); }
             if (R.feedBtn && R.feedBtn.parentNode) R.feedBtn.parentNode.removeChild(R.feedBtn);
             (R.fish || []).forEach(function (f) { if (f.m.parent) f.m.parent.remove(f.m); });
             SLEEPCAT.pets = { cat: null, n: 0, t: 0 };
@@ -140,6 +140,8 @@
             R.shown = show ? near : null;
             R.hint.style.display = show ? 'block' : 'none';
             R.cats.forEach(function (c) { sleepCatAnim(c, dt, now / 1000); });
+            if (R.ghostT > 0) R.ghostT -= dt;
+            sleepCatGhost(R, dt, (R.ghostT > 0 || R.cats.some(function (c) { return c.petT > 0; })) ? 1 : (R.sh && R.sh.has && R.sh.k > 0.5 ? 0.7 : 0));
             if (p) R.cats.forEach(function (c) { let dd = Math.hypot(c.g.position.x - p.x, c.g.position.z - p.z); c.g.visible = dd < 60; c.far = dd > 30; c.farz = dd > 55; c.sh.visible = !c.far; c.tail.visible = !c.far; c.eyes.forEach(function (e) { e.visible = !c.far; }); });
             if (p) {
                 (R.fish || []).forEach(function (f) { f.m.visible = Math.hypot(f.x - p.x, f.z - p.z) < 45; });
@@ -150,6 +152,17 @@
             if (R.o.clockPos && typeof eggsLobbyTick === 'function') eggsLobbyTick(R, dt, now / 1000, p);
             if (p && R.o.swat !== false) sleepCatSwatTick(R, dt, p);
         }
+        const SLEEPCAT_PET_LEN = 6.7;
+        // 摸猫、踩猫的时候自己的身体变半透明，别挡住手和猫
+        function sleepCatGhost(R, dt, on) {
+            let body = R.o.shieldCfg && R.o.shieldCfg.body ? R.o.shieldCfg.body() : null; if (!body) return;
+            R.gk = (R.gk || 0) + ((on || 0) - (R.gk || 0)) * Math.min(1, dt * 8);
+            let shm = R.sh ? R.sh.mesh : null;
+            if (body.userData.gsh !== shm) { (body.userData.gms || []).forEach(function (x) { x.m.opacity = x.o; x.m.transparent = x.t; }); body.userData.gms = null; body.userData.gsh = shm; }
+            if (!body.userData.gms) { let list = []; body.traverse(function (o) { if (o.isMesh && o.material && list.indexOf(o.material) < 0) list.push(o.material); }); body.userData.gms = list.map(function (m) { return { m: m, o: m.opacity, t: m.transparent }; }); }
+            let k = R.gk < 0.02 ? 0 : R.gk;
+            body.userData.gms.forEach(function (x) { x.m.opacity = x.o * (1 - 0.72 * k); x.m.transparent = k > 0 ? true : x.t; });
+        }
         function sleepCatAnim(c, dt, t) {
             let breath = Math.sin(t * 1.8 + c.ph);
             c.body.scale.y = 1 + breath * 0.06; c.body.position.y = 0.3 + breath * 0.015;
@@ -157,7 +170,7 @@
             c.tail.rotation.y = 2.4 + Math.sin(t * 0.9 + c.ph) * 0.35 * (Math.sin(t * 0.3 + c.ph) > 0.4 ? 1.6 : 0.4);
             let pet = c.petT > 0;
             if (pet) c.petT = Math.max(0, c.petT - dt);
-            let u = pet ? 1 - c.petT / 1.6 : 0;
+            let u = pet ? 1 - c.petT / SLEEPCAT_PET_LEN : 0;
             c.hand.visible = false;
             sleepCatArm(c, pet ? u : -1);
             if (pet) {
@@ -187,18 +200,25 @@
         // 摸猫的手臂：从猫盾的肩膀伸到猫头上，来回摸三下再收回（u 是 0 到 1 的进度，-1 是没在摸）
         function sleepCatArm(c, u) {
             let R = SLEEPCAT.run; if (!R) return;
-            if (u < 0 || !R.o.pos) { if (c.arm) c.arm.visible = false; return; }
+            let body = R.o.shieldCfg && R.o.shieldCfg.body ? R.o.shieldCfg.body() : null, hnd = body && body.userData && body.userData.hands ? body.userData.hands[1] : null;
+            if (u < 0 || !R.o.pos) { if (c.arm) c.arm.visible = false; if (c.armHand) { c.armHand.visible = true; c.armHand = null; } return; }
             let p = R.o.pos(); if (!p) return;
             if (!c.arm) {
                 let g = new THREE.Group(), col = new THREE.MeshLambertMaterial({ color: 0xf2c9a0 });
                 let bar = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), col); bar.position.z = 0.5; g.add(bar);
-                let paw = new THREE.Mesh(new THREE.SphereGeometry(0.95, 10, 8), new THREE.MeshLambertMaterial({ color: 0xffffff })); g.add(paw);
+                let paw = new THREE.Mesh(new THREE.SphereGeometry(0.95, 10, 8), col); g.add(paw);
                 g.userData.bar = bar; g.userData.paw = paw; c.arm = g; R.o.scene.add(g);
             }
             let hp = c.g.position, sc = c.scale || 1;
             let sx = p.x, sy = (p.y || 0) + 8, sz = p.z;
-            let ext = u < 0.2 ? u / 0.2 : u > 0.8 ? (1 - u) / 0.2 : 1;   // 伸出去、摸、收回来
-            let wob = Math.sin(Math.max(0, Math.min(1, (u - 0.2) / 0.6)) * Math.PI * 6) * 1.4 * sc;
+            if (hnd) {
+                // 手从猫盾自己的手（右手）的位置伸出去，颜色跟那只手一样（跟着皮肤色走）；伸的时候原来那只手先藏起来
+                let wp = new THREE.Vector3(); hnd.getWorldPosition(wp); sx = wp.x; sy = wp.y; sz = wp.z;
+                if (hnd.material && hnd.material.color) c.arm.userData.bar.material.color.copy(hnd.material.color);
+                hnd.visible = false; c.armHand = hnd;
+            }
+            let ext = u < 0.1 ? u / 0.1 : u > 0.92 ? (1 - u) / 0.08 : 1;   // 伸出去、摸、收回来
+            let wob = Math.sin(Math.max(0, Math.min(1, (u - 0.1) / 0.82)) * Math.PI * 14) * 1.4 * sc;
             let tx = hp.x, ty = (hp.y || 0) + 1.6 * sc, tz = hp.z;
             let dx = tx - sx, dz = tz - sz, d = Math.hypot(dx, dz) || 1, nx = -dz / d, nz = dx / d;
             let ex = sx + (tx + nx * wob - sx) * ext, ey = sy + (ty - sy) * ext, ez = sz + (tz + nz * wob - sz) * ext;
@@ -213,10 +233,13 @@
         }
         function sleepCatPet(c) {
             let P = SLEEPCAT.pets, now = performance.now();
-            if (c.petT > 0.35) return;   // 上一下还没摸完
+            if (c.petT > 0 && now - (c.petAt || 0) < 350) return;   // 连点太快不算
+            c.petAt = now;
             if (P.cat !== c || now - P.t > 3000) P.n = 0;
             P.cat = c; P.t = now; P.n++;
-            c.petT = 1.6; c.petK++;
+            // 一下摸 6.7 秒；摸的时候再按，继续摸、照样数一下（连摸十下的成就不用等十个 6.7 秒）
+            if (c.petT > 0) { if (c.petT < SLEEPCAT_PET_LEN * 0.2) c.petT = SLEEPCAT_PET_LEN * 0.2; } else c.petT = SLEEPCAT_PET_LEN;
+            c.petK++;
             let k = 0; c.hs.forEach(function (h) { if (k < 3 && h.t <= 0) { h.t = 1.1 + Math.random() * 0.4; h.s.position.set((Math.random() - 0.5) * 0.5, 0.9, 0.6); h.vx = (Math.random() - 0.5) * 0.5; k++; } });
             if (P.n % 3 === 0) c.flip = 0.7;
             try { sfxPlay(P.n % 3 === 0 ? [660, 880, 740] : [740, 560], 0.28, 0.05, 'sine'); } catch (e) { }
@@ -227,6 +250,7 @@
             if (!A.c.catlover) { A.c.catlover = 1; achCheck('catlover'); }
         }
         keyRegister('all', 'sleepcat', 'v', '摸猫、喂猫', null);
+        keyRegister('hub', 'sleepcatDrop', 'q', '丢盾', function (e) { if (sleepCatShieldDrop() && e && e.preventDefault) e.preventDefault(); });
         (function () {
             let k = keyEntry('all', 'sleepcat');
             if (k) k.def = 'v';   // 猫盾工业那份先登记了回车，这里改成全游戏没人用的 V，跟聊天不抢
@@ -242,7 +266,7 @@
                 let air = (R.o.air ? R.o.air() : null) || { up: p.y - (c.g.position.y || 0), vy: 0 };
                 let hit = d < rad && air.up > 0.8 && air.up < top + 3 && air.vy <= 0;
                 if (!hit || c.swatCd > 0) return;
-                c.swatCd = 2.2; c.swatT = 1.1; c.bangT = 1.3;
+                c.swatCd = 2.2; c.swatT = 1.1; c.bangT = 3; c.dazeT = 6.7; R.ghostT = 2.2;
                 SLEEPCAT.pets = { cat: null, n: 0, t: 0 };
                 if (R.o.swat === false) { c.flip = 0.7; return; }
                 c.swatPend = 0.6;
@@ -390,7 +414,7 @@
         function sleepCatShieldInit(R) {
             let cfg = R.o.shieldCfg, it = sleepCatShieldMesh();
             it.scale.setScalar(1.5); it.position.set(cfg.x, 3, cfg.z); R.o.scene.add(it);
-            R.sh = { item: it, mesh: null, has: false, up: false, k: 0, btn: null, t: 0 };
+            R.sh = { item: it, mesh: null, has: false, picked: false, up: false, k: 0, btn: null, dbtn: null, t: 0, drops: [], regrow: 0, grow: 1 };
             if (!SLEEPCAT.mouse) {
                 SLEEPCAT.mouse = true;
                 window.addEventListener('mousedown', function (e) { let R2 = SLEEPCAT.run; if (R2 && R2.sh && R2.sh.has && e.button === 2) R2.sh.up = true; });
@@ -404,26 +428,67 @@
             b.addEventListener('touchend', function (e) { e.preventDefault(); R.sh.up = false; }, { passive: false });
             b.addEventListener('touchcancel', function () { R.sh.up = false; });
             document.body.appendChild(b); R.sh.btn = b;
+            let d = document.createElement('button');
+            d.id = 'sleepcat-drop-btn'; d.type = 'button'; d.innerText = '丢盾';
+            d.style.cssText = 'position:fixed; left:calc(50% + 84px); transform:translateX(-50%); bottom:256px; width:44px; height:44px; z-index:40; display:none; border:3px solid #fff; border-radius:50%; background:#8d6e63; color:#fff; font:bold 13px system-ui,sans-serif; padding:0;';
+            d.addEventListener('touchstart', function (e) { e.preventDefault(); sleepCatShieldDrop(); }, { passive: false });
+            d.onclick = function () { sleepCatShieldDrop(); };
+            document.body.appendChild(d); R.sh.dbtn = d;
+        }
+        // 丢盾：盾扔到前面地上（实心、看得见），过一会儿手上自动长一面新的，地上那面再过一阵缩没
+        function sleepCatShieldDrop() {
+            let R = SLEEPCAT.run; if (!R || !R.sh || !R.sh.has) return false;
+            let S = R.sh, cfg = R.o.shieldCfg, p = R.o.pos(), f = (cfg.face && cfg.face()) || { x: 0, z: 1 };
+            if (S.mesh && S.mesh.parent) S.mesh.parent.remove(S.mesh);
+            S.mesh = null; S.has = false; S.up = false; S.k = 0; S.regrow = 4;
+            let m = sleepCatShieldMesh(); m.scale.setScalar(1.7);
+            let x1 = p.x + f.x * 6 - f.z * 9, z1 = p.z + f.z * 6 + f.x * 9;   // 丢到前面偏一侧，别被自己的身体挡住
+            m.position.set(p.x, (p.y || 0) + 7, p.z); R.o.scene.add(m);
+            S.drops.push({ m: m, t: 0, x0: p.x, z0: p.z, x1: x1, z1: z1, y0: (p.y || 0) + 7, gy: (p.y || 0) + 3.1, ry: Math.atan2(f.x, f.z) + Math.PI + (Math.random() - 0.5) * 0.5 });
+            try { sfxPlay([500, 360, 240], 0.25, 0.06, 'triangle'); blazeFlash('盾丢了，过一会儿手上会再长一面'); } catch (e) { }
+            return true;
+        }
+        function sleepCatShieldGive(R) {
+            let S = R.sh, body = R.o.shieldCfg.body && R.o.shieldCfg.body();
+            if (!body) return;
+            S.mesh = sleepCatShieldMesh(); S.mesh.scale.setScalar(0.01); body.add(S.mesh); S.has = true; S.grow = 0;
+            try { sfxPlay([700, 900, 1200], 0.2, 0.05, 'triangle'); } catch (e) { }
         }
         function sleepCatShieldTick(R, dt, t, p) {
             let S = R.sh, cfg = R.o.shieldCfg;
-            if (!S.has) {
+            if (!S.has && !S.picked) {
                 S.item.position.y = 3 + Math.sin(t * 2.4) * 0.35; S.item.rotation.y = t * 1.1;
                 if (p && Math.hypot(p.x - cfg.x, p.z - cfg.z) < 4.5) {
-                    S.has = true; S.item.visible = false;
+                    S.has = true; S.picked = true; S.item.visible = false;
                     let body = cfg.body && cfg.body();
                     if (body) { S.mesh = sleepCatShieldMesh(); S.mesh.scale.setScalar(1.7); body.add(S.mesh); }
                     try { sfxPlay([700, 900, 1200], 0.2, 0.05, 'triangle'); blazeFlash(gState.control === 'pad' ? '拿到盾牌，按住盾按钮举盾' : '拿到盾牌，按住右键举盾'); } catch (e) { }
                 }
                 return;
             }
-            S.btn.style.display = (gState.control === 'pad' && (R.o.busy ? !R.o.busy() : true)) ? 'flex' : 'none';
+            // 地上丢的盾：抛过去落地，放一阵缩没
+            for (let i = S.drops.length - 1; i >= 0; i--) {
+                let d = S.drops[i]; d.t += dt; let u = Math.min(1, d.t / 0.45), e = 1 - (1 - u) * (1 - u);
+                d.m.position.set(d.x0 + (d.x1 - d.x0) * e, d.y0 + (d.gy - d.y0) * u * u + Math.sin(u * Math.PI) * 3, d.z0 + (d.z1 - d.z0) * e);
+                d.m.rotation.set(-0.12 * u, d.ry + (1 - u) * 6, 0);
+                if (d.t > 14) { let s2 = Math.max(0, 1 - (d.t - 14) / 0.6); d.m.scale.setScalar(1.7 * s2); if (s2 <= 0) { if (d.m.parent) d.m.parent.remove(d.m); S.drops.splice(i, 1); } }
+            }
+            let busy = R.o.busy ? R.o.busy() : false;
+            if (!S.has) {
+                S.btn.style.display = 'none'; S.dbtn.style.display = 'none';
+                if (S.regrow > 0) { S.regrow -= dt; if (S.regrow <= 0) sleepCatShieldGive(R); }
+                return;
+            }
+            S.btn.style.display = (gState.control === 'pad' && !busy) ? 'flex' : 'none';
+            S.dbtn.style.display = (gState.control === 'pad' && !busy) ? 'block' : 'none';
             S.k += ((S.up ? 1 : 0) - S.k) * Math.min(1, dt * 7);
+            S.grow = Math.min(1, S.grow + dt * 1.6);
             if (S.mesh) {
+                // 盾牌面正对前方（身体朝哪盾面朝哪），举起来在身体正前方；放下时背在背后
                 let k = S.k;
-                S.mesh.position.set(-6.8 * k, 6.5 + 1.2 * k + Math.sin(t * 3) * 0.2 * (1 - k), -5 + 9.5 * k);
-                S.mesh.rotation.set(-0.1 * k, Math.PI * (1 - k) - 0.9 * k, 0);
-                S.mesh.scale.setScalar(1.7 + 0.5 * k);
+                S.mesh.position.set(0, 6.4 + 0.8 * k + Math.sin(t * 3) * 0.2 * (1 - k), -5 + 11.5 * k);
+                S.mesh.rotation.set(0, Math.PI * (1 - k), 0);
+                S.mesh.scale.setScalar((1.7 + 0.9 * k) * S.grow);
             }
         }
         function sleepCatShieldBlock(R, nx, nz) {

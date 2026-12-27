@@ -44,55 +44,80 @@
         // 本地坐标：前墙在 z=0，房子往 -z 方向伸 15，宽 20；窗在前墙正中，窗台高 3。整个放大 1.8 倍。
         function eggsWindowBuild(scene, x, z, rot, wallOnly) {
             let g = new THREE.Group();
-            let pts = [], C = 0xe8d5b5, T = 0x8d5a2b;
+            let pts = [], C = 0xe8d5b5, T = 0x8d5a2b, inner = [];
             let part = function (w, h, d, px, py, pz, col) { pts.push({ geo: new THREE.BoxGeometry(w, h, d), col: col, x: px, y: py, z: pz }); };
-            part(7, 12, 1.4, -6.5, 6, 0, C); part(7, 12, 1.4, 6.5, 6, 0, C); part(6, 3, 1.4, 0, 1.5, 0, C); part(6, 3, 1.4, 0, 10.5, 0, C);
+            let ipart = function (w, h, d, px, py, pz, col) { inner.push({ geo: new THREE.BoxGeometry(w, h, d), col: col, x: px, y: py, z: pz }); };
+            // 前墙：左边留一个门洞（x 从 -8.2 到 -3.2，高 9），右边是窗户
+            if (wallOnly) part(7, 12, 1.4, -6.5, 6, 0, C); else { part(1.8, 12, 1.4, -9.1, 6, 0, C); part(5, 3, 1.4, -5.7, 10.5, 0, C); part(0.4, 9, 1.6, -8.2, 4.5, 0.1, T); part(0.4, 9, 1.6, -3.2, 4.5, 0.1, T); part(5.4, 0.5, 1.6, -5.7, 9.2, 0.1, T); }
+            part(7, 12, 1.4, 6.5, 6, 0, C); part(6, 3, 1.4, 0, 1.5, 0, C); part(6, 3, 1.4, 0, 10.5, 0, C);
             part(6.8, 0.6, 1.9, 0, 3.1, 0.2, T); part(6.8, 0.5, 1.7, 0, 8.9, 0.1, T); part(0.5, 6, 1.7, -3.1, 6, 0.1, T); part(0.5, 6, 1.7, 3.1, 6, 0.1, T); part(0.3, 6, 0.6, 0, 6, 0, T); part(6, 0.3, 0.6, 0, 6, 0, T);
             if (wallOnly) { part(8, 8, 0.5, 0, 6, -2.5, 0xbfe6ff); }
             else {
                 part(20, 12, 1.2, 0, 6, -15, C); part(1.2, 12, 15, -9.4, 6, -7.5, C); part(1.2, 12, 15, 9.4, 6, -7.5, C);
-                part(19, 0.4, 15, 0, 0.2, -7.5, 0xc9a26b); part(20.4, 0.6, 15.6, 0, 12.2, -7.4, 0x7b5a3a);
-                part(2.4, 9.4, 4.8, 10.1, 4.7, -7.5, 0x5a3a1e); part(0.5, 0.5, 0.5, 10.5, 4.6, -5.6, 0xffd54f);
+                part(20.4, 0.6, 15.6, 0, 12.2, -7.4, 0x7b5a3a);
                 part(2, 4, 2, 5.5, 16, -10, 0x8d6e63);
-                part(16, 4.4, 3.6, 0, 2.2, -4.6, 0x8d6e63); part(5.2, 4.4, 4.4, 6.2, 2.2, -11.8, 0x6d4c41); part(4.6, 0.5, 3.8, 6.2, 4.65, -11.8, 0xd7ccc8);
                 let roof = new THREE.ConeGeometry(14.8, 8.4, 4); roof.rotateY(Math.PI / 4); roof.scale(1, 1, 0.82);
                 pts.push({ geo: roof, col: 0xc0533a, x: 0, y: 16.4, z: -7.4 });
+                // 屋里的东西（地板、柜台、柜子）单独一块，墙和屋顶人进屋后变半透明，它们不变
+                ipart(19, 0.2, 15, 0, 0.1, -7.5, 0xc9a26b);
+                ipart(10, 4.4, 3.6, -3, 2.2, -12.4, 0x8d6e63); ipart(5.2, 4.4, 4.4, 6.2, 2.2, -11.8, 0x6d4c41); ipart(4.6, 0.5, 3.8, 6.2, 4.65, -11.8, 0xd7ccc8);
             }
-            let shell = sleepCatMerge(pts); g.add(shell);
+            let shell = sleepCatMerge(pts); shell.material.transparent = false; g.add(shell);
+            let innerMesh = null; if (inner.length) { innerMesh = sleepCatMerge(inner); g.add(innerMesh); }
+            g.position.set(x, 0, z); g.rotation.y = rot; g.scale.setScalar(1.8); scene.add(g);
+            let fx = Math.sin(rot), fz = Math.cos(rot), cr = Math.cos(rot), sr = Math.sin(rot);
             let cats = [];
+            // 屋里的三只猫放在世界坐标里（不挂在房子下面），这样能照一般的睡觉猫那样摸、被喵
+            let W2 = function (lx, ly, lz) { return { x: x + (lx * cr + lz * sr) * 1.8, y: ly * 1.8, z: z + (-lx * sr + lz * cr) * 1.8 }; };
             if (!wallOnly && typeof sleepCatMake === 'function') {
-                let mk = function (sc, col, px, py, pz, ry) { let c = sleepCatMake(sc, col); c.g.position.set(px, py, pz); c.g.rotation.y = ry; c.baseY = py; c.scale = sc; c.far = false; c.sh.visible = false; c.shOff = true; g.add(c.g); cats.push(c); return c; };
+                let mk = function (sc, col, lx, ly, lz, ry) {
+                    let c = sleepCatMake(sc * 1.8, col), w = W2(lx, ly, lz); c.g.position.set(w.x, w.y, w.z); c.g.rotation.y = rot + ry; c.baseY = w.y; c.baseRot = rot + ry; c.scale = sc * 1.8; c.far = false; c.sh.visible = false; c.house = { lx: lx, ly: ly, lz: lz };
+                    scene.add(c.g); cats.push(c); return c;
+                };
                 let sill = mk(1.3, 0xf0a64a, 1.4, 3.4, -0.2, 0.3); sill.awake = true; sill.farz = true;
-                let walker = mk(1.4, 0x9e9e9e, -4, 4.4, -4.6, Math.PI / 2); walker.walk = { x0: -6.5, x1: 6.5, ph: Math.random() * 6 }; walker.farz = true;
+                let walker = mk(1.4, 0x9e9e9e, -4, 4.4, -12.4, Math.PI / 2); walker.walk = { x0: -7.5, x1: 1.5, ph: Math.random() * 6 }; walker.farz = true;
                 walker.legs = [0.45, -0.45].map(function (zz) {
                     let pv = new THREE.Group(); pv.position.set(0, 0.2, zz);
                     let lb = sleepCatMerge([{ geo: new THREE.BoxGeometry(0.2, 0.6, 0.2), col: 0x757575, x: -0.35, y: -0.3 }, { geo: new THREE.BoxGeometry(0.2, 0.6, 0.2), col: 0x757575, x: 0.35, y: -0.3 }]);
                     pv.add(lb); walker.g.add(pv); return pv;
                 });
                 walker.body.scale.y = 1.2; walker.openEyes = true;
-                let sleeper = mk(1.4, 0xeceff1, 6.2, 5.1, -11.8, -0.6);
+                mk(1.4, 0xeceff1, 6.2, 5.1, -11.8, -0.6);
             }
-            g.position.set(x, 0, z); g.rotation.y = rot; g.scale.setScalar(1.8); scene.add(g);
-            let fx = Math.sin(rot), fz = Math.cos(rot);
-            return { g: g, x: x, z: z, rot: rot, fx: fx, fz: fz, sky: shell, cats: cats };
+            return { g: g, x: x, z: z, rot: rot, fx: fx, fz: fz, sky: shell, cats: cats, shell: shell, inner: innerMesh };
         }
-        // 房子是实心的，人走不进去：把人的位置换到房子本地坐标，落在墙体范围里就算撞上
-        function eggsHouseBlocks(px, pz) {
+        // 房子：墙是实心的，门洞开着，人能从门走进屋、在屋里走；柜台那一排挡着。把人的位置换到房子本地坐标判断。ai 为真时整座房子都挡（路人不进屋）
+        function eggsHouseBlocks(px, pz, ai) {
             let W = EGGX.win && EGGX.win.g.parent ? EGGX.win : { x: 42, z: 54, rot: Math.PI };   // 房子还没盖出来时也按固定位置挡，路人出生就不会落在里面
             let dx = px - W.x, dz = pz - W.z, c = Math.cos(W.rot), s = Math.sin(W.rot);
             let lx = (dx * c - dz * s) / 1.8, lz = (dx * s + dz * c) / 1.8;
-            return lx > -11.5 && lx < 12.5 && lz > -17 && lz < 1.8;
+            if (!(lx > -11.5 && lx < 12.5 && lz > -17 && lz < 1.8)) return false;
+            if (ai) return true;
+            if (lx > -8.7 && lx < 8.7 && lz > -13.9 && lz < -1.3) return lz < -9.4;   // 屋里：后面一排柜台和柜子挡着
+            if (lx > -7.4 && lx < -4.0 && lz >= -1.3) return false;   // 门洞
+            return true;
+        }
+        function eggsHouseInside(px, pz) {
+            let W = EGGX.win && EGGX.win.g.parent ? EGGX.win : null; if (!W) return false;
+            let dx = px - W.x, dz = pz - W.z, c = Math.cos(W.rot), s = Math.sin(W.rot);
+            let lx = (dx * c - dz * s) / 1.8, lz = (dx * s + dz * c) / 1.8;
+            return lx > -11 && lx < 11.5 && lz > -16 && lz < 3;
         }
         function part2(g, w, h, d, x, y, z, col) { let m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color: col })); m.position.set(x, y, z); g.add(m); return m; }
         function eggsHouseTick(W, dt, t) {
             if (!W || !W.cats) return;
-            let near = true; try { near = Math.hypot(hub.p.x - W.x, hub.p.z - W.z) < 48; } catch (e) { }
+            // 人进了屋，墙和屋顶变半透明，镜头在墙外也看得见屋里
+            let ins = false; try { ins = eggsHouseInside(hub.p.x, hub.p.z); } catch (e) { }
+            W.fade = (W.fade || 0) + ((ins ? 1 : 0) - (W.fade || 0)) * Math.min(1, dt * 6);
+            let fk = W.fade < 0.02 ? 0 : W.fade, m = W.shell.material;
+            m.transparent = fk > 0; m.opacity = 1 - 0.78 * fk; m.depthWrite = fk < 0.5;
+            let W2 = function (lx, ly, lz) { let cr = Math.cos(W.rot), sr = Math.sin(W.rot); return { x: W.x + (lx * cr + lz * sr) * 1.8, y: ly * 1.8, z: W.z + (-lx * sr + lz * cr) * 1.8 }; };
             W.cats.forEach(function (c) {
-                c.g.visible = near; if (!near) return;
-                sleepCatAnim(c, dt, t);
+                if (!c.g.visible) return;
                 if (c.walk) {
                     let k = (Math.sin(t * 0.25 + c.walk.ph) + 1) / 2, nx = c.walk.x0 + (c.walk.x1 - c.walk.x0) * k, dir = Math.cos(t * 0.25 + c.walk.ph) > 0 ? 1 : -1;
-                    c.g.position.x = nx; c.g.rotation.y = dir > 0 ? Math.PI / 2 : -Math.PI / 2; c.g.position.y = c.baseY + 0.55 + Math.abs(Math.sin(t * 8)) * 0.05;
+                    let w = W2(nx, c.house.ly, c.house.lz);
+                    c.g.position.set(w.x, w.y + (0.55 + Math.abs(Math.sin(t * 8)) * 0.05) * 1.8, w.z); c.g.rotation.y = W.rot + (dir > 0 ? Math.PI / 2 : -Math.PI / 2);
                     c.eyes.forEach(function (e) { e.scale.y = 4.5; });
                     c.body.position.y = 0.3; c.body.scale.y = 1.1; c.head.position.y = 0.42;
                     c.legs.forEach(function (lg, i) { lg.rotation.x = Math.sin(t * 8 + i * Math.PI) * 0.7; });
@@ -122,6 +147,7 @@
             if (!R.eggs) {
                 R.eggs = { clock: eggsClockBuild(o.scene, o.clockPos.x, o.clockPos.z), win: eggsWindowBuild(o.scene, o.winPos.x, o.winPos.z, o.winPos.rot), spinAcc: 0, anchor: null, lastYaw: null, still: 0, winT: 0, fly: null, flyCd: 0, sleepT: 0 };
                 eggsBindVersion(); EGGX.win = R.eggs.win;
+                (R.eggs.win.cats || []).forEach(function (c) { R.cats.push(c); });   // 屋里的猫也算睡觉的猫：能摸、六点零七一起喵
             }
             let E = R.eggs;
             eggsHouseTick(E.win, dt, t); eggs67Tick(R, dt, p);
@@ -366,7 +392,7 @@
             if (!EGGX.clickBound) { EGGX.clickBound = true;
             window.addEventListener('mousedown', function (e) {
                 let R2 = SLEEPCAT.run; if (!R2 || !R2.o.clockPos || e.button !== 0) return;
-                let t = e.target; if (t && t.tagName && t.tagName !== 'CANVAS') return;
+                let t = e.target; if (!document.pointerLockElement && t && t.tagName && t.tagName !== 'CANVAS') return;   // 鼠标锁住后点击的 target 是 body，不能挡掉
                 let p = R2.o.pos && R2.o.pos(); if (eggsClockLook(R2, p)) eggsClockHit();
             }); }
             if (EGGX.clockBtn) return;
@@ -375,12 +401,34 @@
             b.onclick = function () { eggsClockHit(); };
             document.body.appendChild(b); EGGX.clockBtn = b;
         }
+        // 蹦六七：大星星一波接一波往外炸，头上冒一个大大的"六七！"，持续 3 秒多。星星用一个点云一次画完，字一张牌
+        function eggs67JumpShow(R, p) {
+            let N = 90, pos = new Float32Array(N * 3), vel = [], sc = R.o.scene;
+            for (let i = 0; i < N; i++) { let a = Math.random() * 6.283, sp = 8 + Math.random() * 14; vel.push({ x: Math.cos(a) * sp, z: Math.sin(a) * sp, y: 6 + Math.random() * 12, d: (i % 3) * 0.55 }); pos[i * 3] = p.x; pos[i * 3 + 1] = (p.y || 0) + 8; pos[i * 3 + 2] = p.z; }
+            let geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+            let mat = new THREE.PointsMaterial({ map: eggsStarTex(), size: 3, transparent: true, depthWrite: false, sizeAttenuation: true });
+            let pts = new THREE.Points(geo, mat); pts.frustumCulled = false; sc.add(pts);
+            let cv = document.createElement('canvas'); cv.width = 256; cv.height = 128; let c = cv.getContext('2d');
+            c.font = 'bold 96px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 12; c.strokeStyle = '#ffffff'; c.strokeText('六七！', 128, 66); c.fillStyle = '#ff7a00'; c.fillText('六七！', 128, 66);
+            let tx = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthTest: false })); tx.scale.set(14, 7, 1); tx.position.set(p.x, (p.y || 0) + 15, p.z); sc.add(tx);
+            try { sfxPlay([880, 1320, 1760], 0.35, 0.09, 'triangle'); setTimeout(function () { sfxPlay([1100, 1500, 2000], 0.3, 0.09, 'triangle'); }, 700); } catch (e) { }
+            let t0 = performance.now(), ox = p.x, oz = p.z, oy = (p.y || 0) + 8;
+            (function step() {
+                let t = (performance.now() - t0) / 1000;
+                if (t > 3.6) { sc.remove(pts); sc.remove(tx); geo.dispose(); mat.dispose(); tx.material.map.dispose(); tx.material.dispose(); return; }
+                let a = geo.attributes.position.array;
+                for (let i = 0; i < N; i++) { let v = vel[i], u = Math.max(0, t - v.d); a[i * 3] = ox + v.x * u; a[i * 3 + 2] = oz + v.z * u; a[i * 3 + 1] = oy + v.y * u - 9 * u * u; }
+                geo.attributes.position.needsUpdate = true; mat.opacity = Math.min(1, (3.6 - t) * 1.2);
+                tx.position.y = (p.y || 0) + 15 + Math.min(t, 1) * 3; tx.material.opacity = Math.min(1, (3.6 - t) * 1.5); tx.scale.setScalar(1); tx.scale.set(14 * (1 + 0.08 * Math.sin(t * 14)), 7 * (1 + 0.08 * Math.sin(t * 14)), 1);
+                requestAnimationFrame(step);
+            })();
+        }
         function eggsJumpCount() {
             let R = SLEEPCAT.run; if (!R || !R.o.clockPos) return;
             let nowT = performance.now(); E67.jt = (E67.jt || []).filter(function (x) { return nowT - x < 6700; }); E67.jt.push(nowT);
             if (E67.jt.length >= 6) {
                 E67.jt = [];
-                let p = R.o.pos(); if (p) eggsStarBurst(new THREE.Vector3(p.x, (p.y || 0) + 8, p.z));
+                let p = R.o.pos(); if (p) eggs67JumpShow(R, p);
                 try { blazeFlash('腿都蹦酸了'); } catch (e) { } achEgg('蹦六七');
             }
         }
