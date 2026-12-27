@@ -18191,10 +18191,10 @@ async function enterExit(tab, key) {
             if (!(await until(N, `!E67.cats`, 40000))) bad.push('猫没散掉');
             await N.eval(`E67.mid = 66.9; hub.p.set(0, 0, 0); true;`);
             if (!(await until(N, `!!E67.fish && !!achState().eggs['鱼干雨']`, 20000))) bad.push('站正中 67 秒没下鱼干雨');
-            await N.eval(`for (let i = 0; i < 7; i++) eggsJumpCount(); true;`);
-            if (!(await N.eval(`!!achState().eggs['蹦六七']`))) bad.push('6.7 秒内连跳 7 下没成就');
-            await N.eval(`(function () { let c = SLEEPCAT.run.o.clockPos; hub.p.set(c.x + 6, 0, c.z); for (let i = 0; i < 7; i++) eggsJumpCount(); return true; })()`);
-            if (!(await until(N, `!!achState().eggs['六点零七']`, 8000))) bad.push('钟旁边连跳 7 下没转到 6:07');
+            await N.eval(`for (let i = 0; i < 6; i++) eggsJumpCount(); true;`);
+            if (!(await N.eval(`!!achState().eggs['蹦六七']`))) bad.push('6.7 秒内连跳 6 下没成就');
+            await N.eval(`(function () { let c = SLEEPCAT.run.o.clockPos; hub.p.set(c.x + 6, 0, c.z); for (let i = 0; i < 7; i++) eggsClockHit(); return true; })()`);
+            if (!(await until(N, `!!achState().eggs['六点零七']`, 8000))) bad.push('点钟 7 下没转到 6:07');
             await N.eval(`(function () { let w = hub.wanderers[0]; w.name = '六七'; w.p.set(hub.p.x + 5, 0, hub.p.z); w.target = { x: w.p.x, z: w.p.z }; w.idleT = 99; return true; })()`);
             if (!(await until(N, `!!achState().eggs['路人六七']`, 8000))) bad.push('走到六七旁边没成就');
             if (N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));

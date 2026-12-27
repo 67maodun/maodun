@@ -100,7 +100,7 @@
             let R = SLEEPCAT.run; if (!R) return;
             SLEEPCAT.run = null;
             if (R.raf) cancelAnimationFrame(R.raf);
-            if (typeof EGGX !== 'undefined') EGGX.win = null;
+            if (typeof EGGX !== 'undefined') { EGGX.win = null; if (EGGX.clockBtn && EGGX.clockBtn.parentNode) EGGX.clockBtn.parentNode.removeChild(EGGX.clockBtn); EGGX.clockBtn = null; }
             R.cats.forEach(function (c) { if (c.g.parent) c.g.parent.remove(c.g); if (c.arm && c.arm.parent) c.arm.parent.remove(c.arm); });
             if (R.hint && R.hint.parentNode) R.hint.parentNode.removeChild(R.hint);
             if (R.sh) { if (R.sh.item && R.sh.item.parent) R.sh.item.parent.remove(R.sh.item); if (R.sh.mesh && R.sh.mesh.parent) R.sh.mesh.parent.remove(R.sh.mesh); if (R.sh.btn && R.sh.btn.parentNode) R.sh.btn.parentNode.removeChild(R.sh.btn); }
@@ -140,7 +140,7 @@
             R.shown = show ? near : null;
             R.hint.style.display = show ? 'block' : 'none';
             R.cats.forEach(function (c) { sleepCatAnim(c, dt, now / 1000); });
-            if (p) R.cats.forEach(function (c) { let dd = Math.hypot(c.g.position.x - p.x, c.g.position.z - p.z); c.g.visible = dd < 90; c.far = dd > 35; c.farz = dd > 70; c.sh.visible = !c.far; });
+            if (p) R.cats.forEach(function (c) { let dd = Math.hypot(c.g.position.x - p.x, c.g.position.z - p.z); c.g.visible = dd < 60; c.far = dd > 30; c.farz = dd > 55; c.sh.visible = !c.far; c.tail.visible = !c.far; c.eyes.forEach(function (e) { e.visible = !c.far; }); });
             if (p) {
                 (R.fish || []).forEach(function (f) { f.m.visible = Math.hypot(f.x - p.x, f.z - p.z) < 45; });
                 if (R.eggs) { if (R.eggs.win) R.eggs.win.g.visible = Math.hypot(R.eggs.win.g.position.x - p.x, R.eggs.win.g.position.z - p.z) < 110; if (R.eggs.clock) R.eggs.clock.visible = Math.hypot(R.eggs.clock.position.x - p.x, R.eggs.clock.position.z - p.z) < 110; }
