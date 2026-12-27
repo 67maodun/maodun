@@ -479,6 +479,12 @@
                 let m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: col }));
                 m.position.set(x, y, z); sym.add(m); return m;
             };
+            let sign = function (txt, fg, bg, w, h, x, y, z, rz) {
+                let cv = document.createElement('canvas'); cv.width = 128; cv.height = Math.round(128 * h / w); let cx = cv.getContext('2d');
+                cx.fillStyle = bg; cx.fillRect(0, 0, cv.width, cv.height); cx.fillStyle = fg; cx.font = 'bold ' + Math.round(cv.height * (txt.length > 1 ? 0.5 : 0.78)) + 'px system-ui,sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(txt, cv.width / 2, cv.height * 0.54);
+                let tm = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv) }), sm = new THREE.MeshLambertMaterial({ color: fg });
+                let m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.7), [sm, sm, sm, sm, tm, tm]); m.position.set(x, y, z); m.rotation.z = rz || 0; sym.add(m); return m;
+            };
             if (kind === 'hammer') {
                 part(new THREE.CylinderGeometry(0.48, 0.73, 7, 8), 0xae794c);
                 part(new THREE.CylinderGeometry(0.73, 0.82, 2.25, 8), 0x395a69, 0, -2.3, 0);
@@ -513,6 +519,7 @@
                 // 歪着的黄黑条纹大台子，三颗球往低处滚，一个大绿箭头
                 let slab = part(new THREE.BoxGeometry(10, 1.3, 8), 0xffc107, 0, 0, 0); slab.rotation.z = 0.5;
                 for (let i = -2; i <= 2; i += 2) { let st = part(new THREE.BoxGeometry(1.4, 1.4, 8.2), 0x212121, i * 1.6, 0, 0); st.rotation.z = 0.5; st.position.y = -i * 1.6 * 0.5 * 0.9 + 0.05; st.position.x = i * 1.6 * Math.cos(0.5); }
+                sign('歪', '#212121', '#ffc107', 6, 6, 0, 6, 0, 0.5);
                 part(new THREE.SphereGeometry(1.3, 10, 8), 0xe53935, -2.4, 4.2, 1.8);
                 part(new THREE.SphereGeometry(1.1, 10, 8), 0x1e88e5, -3.4, 4.8, -1.6);
                 part(new THREE.BoxGeometry(5, 1.5, 1.5), 0x00c853, 3.2, -3.4, 0).rotation.z = -0.5;
@@ -522,8 +529,7 @@
                 let tnt = document.createElement('canvas'); tnt.width = 128; tnt.height = 64; let tc = tnt.getContext('2d');
                 tc.fillStyle = '#fff'; tc.fillRect(0, 0, 128, 64); tc.fillStyle = '#b71c1c'; tc.font = 'bold 44px system-ui,sans-serif'; tc.textAlign = 'center'; tc.textBaseline = 'middle'; tc.fillText('TNT', 64, 34);
                 for (let k = -1; k <= 1; k++) part(new THREE.CylinderGeometry(1.6, 1.6, 7.6, 12), 0xe53935, k * 2.9, 0, k === 0 ? 1.1 : -0.3);
-                let lab = new THREE.Mesh(new THREE.PlaneGeometry(6.2, 3.1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(tnt), side: THREE.DoubleSide })); lab.position.set(0, 0, 2.8); sym.add(lab);
-                let lab2 = lab.clone(); lab2.position.z = -2; sym.add(lab2);
+                sign('TNT', '#b71c1c', '#ffffff', 6.2, 3.1, 0, 0, 2.7); sign('TNT', '#b71c1c', '#ffffff', 6.2, 3.1, 0, 0, -2.1).rotation.y = Math.PI;
                 part(new THREE.CylinderGeometry(0.3, 0.3, 3.4, 5), 0x6d4c41, 0.9, 5.4, 1.1).rotation.z = -0.5;
                 part(new THREE.OctahedronGeometry(1.4), 0xffeb3b, 2, 7.2, 1.1);
             } else if (kind === 'stance') {
@@ -537,6 +543,7 @@
             } else if (kind === 'reflect') {
                 // 乒乓球拍：大红拍面带白边，黄木手柄，橙色小球，两个反着的箭头
                 part(new THREE.CylinderGeometry(4.6, 4.6, 1, 24).rotateX(Math.PI / 2), 0xd50000, 0, 1.8, 0);
+                sign('弹', '#ffffff', '#d50000', 5.2, 5.2, 0, 1.8, 0.8); sign('弹', '#ffffff', '#d50000', 5.2, 5.2, 0, 1.8, -0.8).rotation.y = Math.PI;
                 part(new THREE.TorusGeometry(4.6, 0.5, 8, 24), 0xffffff, 0, 1.8, 0);
                 part(new THREE.CylinderGeometry(0.95, 1.15, 5.2, 8), 0xffb74d, 0, -4.1, 0);
                 part(new THREE.CylinderGeometry(1.2, 1.2, 1, 10), 0x4e342e, 0, -6.9, 0);
@@ -554,6 +561,7 @@
                 sym.rotation.y = -0.9;
                 // 电风扇：蓝底座、立杆、黄色圆框里三片大红扇叶，前面三道风
                 part(new THREE.CylinderGeometry(4, 4.4, 1.2, 16), 0x1565c0, 0, -5.2, 0);
+                sign('风', '#ffffff', '#0d47a1', 5.6, 3.4, 2.4, -4.6, 3.1).rotation.y = 0.9;
                 part(new THREE.CylinderGeometry(0.8, 0.8, 6.4, 8), 0xeceff1, 0, -2, 0);
                 part(new THREE.CylinderGeometry(1.8, 1.8, 2.2, 10).rotateZ(Math.PI / 2), 0x37474f, -0.6, 2.2, 0);
                 part(new THREE.TorusGeometry(5, 0.45, 8, 28).rotateY(Math.PI / 2), 0xffd600, 1.4, 2.2, 0);
