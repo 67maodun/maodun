@@ -54,20 +54,20 @@
                 part(19, 0.4, 15, 0, 0.2, -7.5, 0xc9a26b); part(20.4, 0.6, 15.6, 0, 12.2, -7.4, 0x7b5a3a);
                 part(2.4, 9.4, 4.8, 10.1, 4.7, -7.5, 0x5a3a1e); part(0.5, 0.5, 0.5, 10.5, 4.6, -5.6, 0xffd54f);
                 part(2, 4, 2, 5.5, 16, -10, 0x8d6e63);
+                part(16, 4.4, 3.6, 0, 2.2, -4.6, 0x8d6e63); part(5.2, 4.4, 4.4, 6.2, 2.2, -11.8, 0x6d4c41); part(4.6, 0.5, 3.8, 6.2, 4.65, -11.8, 0xd7ccc8);
                 let roof = new THREE.ConeGeometry(14.8, 8.4, 4); roof.rotateY(Math.PI / 4); roof.scale(1, 1, 0.82);
                 pts.push({ geo: roof, col: 0xc0533a, x: 0, y: 16.4, z: -7.4 });
             }
             let shell = sleepCatMerge(pts); g.add(shell);
-            let glass = new THREE.Mesh(new THREE.BoxGeometry(6, 6, 0.2), new THREE.MeshLambertMaterial({ color: 0xbfe6ff, transparent: true, opacity: 0.07, depthWrite: false }));
-            glass.position.set(0, 6, 0.3); g.add(glass);
             let cats = [];
             if (!wallOnly && typeof sleepCatMake === 'function') {
-                let mk = function (sc, col, px, py, pz, ry) { let c = sleepCatMake(sc, col); c.g.position.set(px, py, pz); c.g.rotation.y = ry; c.baseY = py; c.scale = sc; c.far = false; g.add(c.g); cats.push(c); return c; };
-                part2(g, 16, 4.4, 3.6, 0, 2.2, -4.6, 0x8d6e63); part2(g, 5.2, 4.4, 4.4, 6.2, 2.2, -11.8, 0x6d4c41); part2(g, 4.6, 0.5, 3.8, 6.2, 4.65, -11.8, 0xd7ccc8);
+                let mk = function (sc, col, px, py, pz, ry) { let c = sleepCatMake(sc, col); c.g.position.set(px, py, pz); c.g.rotation.y = ry; c.baseY = py; c.scale = sc; c.far = false; c.sh.visible = false; c.shOff = true; g.add(c.g); cats.push(c); return c; };
                 let sill = mk(1.3, 0xf0a64a, 1.4, 3.4, -0.2, 0.3); sill.awake = true; sill.farz = true;
                 let walker = mk(1.4, 0x9e9e9e, -4, 4.4, -4.6, Math.PI / 2); walker.walk = { x0: -6.5, x1: 6.5, ph: Math.random() * 6 }; walker.farz = true;
-                walker.legs = [[-0.35, 0.45], [0.35, 0.45], [-0.35, -0.45], [0.35, -0.45]].map(function (q) {
-                    let pv = new THREE.Group(); pv.position.set(q[0], 0.2, q[1]); let lb = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.6, 0.2), new THREE.MeshLambertMaterial({ color: 0x757575 })); lb.position.y = -0.3; pv.add(lb); walker.g.add(pv); return pv;
+                walker.legs = [0.45, -0.45].map(function (zz) {
+                    let pv = new THREE.Group(); pv.position.set(0, 0.2, zz);
+                    let lb = sleepCatMerge([{ geo: new THREE.BoxGeometry(0.2, 0.6, 0.2), col: 0x757575, x: -0.35, y: -0.3 }, { geo: new THREE.BoxGeometry(0.2, 0.6, 0.2), col: 0x757575, x: 0.35, y: -0.3 }]);
+                    pv.add(lb); walker.g.add(pv); return pv;
                 });
                 walker.body.scale.y = 1.2; walker.openEyes = true;
                 let sleeper = mk(1.4, 0xeceff1, 6.2, 5.1, -11.8, -0.6);
@@ -86,14 +86,16 @@
         function part2(g, w, h, d, x, y, z, col) { let m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color: col })); m.position.set(x, y, z); g.add(m); return m; }
         function eggsHouseTick(W, dt, t) {
             if (!W || !W.cats) return;
+            let near = true; try { near = Math.hypot(hub.p.x - W.x, hub.p.z - W.z) < 48; } catch (e) { }
             W.cats.forEach(function (c) {
+                c.g.visible = near; if (!near) return;
                 sleepCatAnim(c, dt, t);
                 if (c.walk) {
                     let k = (Math.sin(t * 0.25 + c.walk.ph) + 1) / 2, nx = c.walk.x0 + (c.walk.x1 - c.walk.x0) * k, dir = Math.cos(t * 0.25 + c.walk.ph) > 0 ? 1 : -1;
                     c.g.position.x = nx; c.g.rotation.y = dir > 0 ? Math.PI / 2 : -Math.PI / 2; c.g.position.y = c.baseY + 0.55 + Math.abs(Math.sin(t * 8)) * 0.05;
                     c.eyes.forEach(function (e) { e.scale.y = 4.5; });
                     c.body.position.y = 0.3; c.body.scale.y = 1.1; c.head.position.y = 0.42;
-                    c.legs.forEach(function (lg, i) { lg.rotation.x = Math.sin(t * 8 + (i % 2 ? 0 : Math.PI) + (i > 1 ? Math.PI : 0)) * 0.7; });
+                    c.legs.forEach(function (lg, i) { lg.rotation.x = Math.sin(t * 8 + i * Math.PI) * 0.7; });
                 }
                 if (c.awake) {
                     c.eyes.forEach(function (e) { e.scale.y = 4.5; });

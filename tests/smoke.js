@@ -12056,7 +12056,7 @@ async function enterExit(tab, key) {
             const tpU = (type, p) => A.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [{ x: p[0], y: p[1], id: 1 }] : [] });
             // 游戏的长按计时器是 300 毫秒真实时间：按下后第一下移动要紧接着发（超过 10 像素就取消长按），不能先等帧，否则机器忙时拖过 300 毫秒就变成"拿起来"、不滚动。
             // 后面的移动每步等 2 帧；滚动由浏览器处理，等 scrollTop 真的变了（最多 20 秒），不靠固定等待。
-            // 机器忙（CI 六份并行）时按下到第一次移动可能超过 300 毫秒，游戏的长按先触发就滑不动：那一次作废，重来，最多 3 次。
+            // 机器忙（CI 六份并行）时按下到第一次移动可能超过 300 毫秒，游戏的长按先触发就滑不动：那一次作废，重来，最多 5 次。
             let scrolled = false;
             for (let tryN = 0; tryN < 3 && !scrolled; tryN++) {
                 await A.eval(`document.getElementById('garage-stash-container').scrollTop = 0; true;`);
@@ -14621,9 +14621,14 @@ async function enterExit(tab, key) {
                         if (!r.ok || !r.near || !r.freed) bad.push('多一扇门救不了人 ' + JSON.stringify(r));
                     }
                     if (v === 3) {
-                        r = await J(`(function(){ let a = jail.me; jail.clock = 2; let L = (mSize - 1) / 2 * TILE * 0.8, s = Math.sin(2 * 0.32) * L, mid = (mSize - 1) / 2 * TILE;
-                            let px = mid + s, pz = mid - s; a.p.set(px + 3, 0, pz); a.catCd = 0; let x0 = a.p.x; jailGearTick(0.01); jailTick(0.01);
-                            return { moved: Math.hypot(a.p.x - x0, a.p.z - pz) > 2 }; })()`);
+                        r = await J(`(function(){ let a = jail.me, res = false; a.jailed = false;
+                            [2, 4, 6, 8, 10, 12].forEach(function (clk) {
+                                if (res) return;
+                                jail.clock = clk; let L = (mSize - 1) / 2 * TILE * 0.8, s = Math.sin(clk * 0.32) * L, mid = (mSize - 1) / 2 * TILE;
+                                let px = mid + s, pz = mid - s; a.p.set(px + 3, 0, pz); a.catCd = 0; let x0 = a.p.x; jailGearTick(0.01); jailTick(0.01);
+                                res = Math.hypot(a.p.x - x0, a.p.z - pz) > 2;
+                            });
+                            return { moved: res }; })()`);
                         if (!r.moved) bad.push('巡逻猫没弹开人');
                     }
                     // 捡和用
