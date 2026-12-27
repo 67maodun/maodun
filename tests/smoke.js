@@ -17825,10 +17825,25 @@ async function enterExit(tab, key) {
                 if (!r.back) bad.push('还原不干净');
                 if (!r.friendlyNone) bad.push('保护局也开了');
                 if (!r.seedSame || r.rand < 1 || r.rand > 3) bad.push('随机开的数不对 ' + r.rand);
+                let q = await J(`(function () {
+                    nightPassStart({ hole: 0, gate: 0, shut: 0, sky: true }); let sk = nightPass && nightPass.sky; if (!sk) return { nosky: true };
+                    let a = night.survivors[0], lo = sk.ramps.find(function (c) { return c.h === 6; }), hi = sk.ramps.find(function (c) { return c.h === 24; });
+                    a.p.x = lo.x * TILE; a.p.z = lo.z * TILE; a.gy = 0; a.level = 0;
+                    let dx = sk.horiz ? (hi.x > lo.x ? 1 : -1) : 0, dz = sk.horiz ? 0 : (hi.z > lo.z ? 1 : -1), top = 0, lv = 0;
+                    for (let i = 0; i < 160; i++) { nightStep(a, dx * 1.2, dz * 1.2); top = Math.max(top, a.gy || 0); if ((a.gy || 0) >= 24) lv = a.level; }
+                    let seen = nightCanHit({ x: 0, y: EYE_H, z: 0 }, { x: 5, y: EYE_H + 24, z: 0 }, 50);
+                    let n = Object.keys(gState.nightDeck.cells).length; nightPassStop(true);
+                    return { top: top, lv: lv, hit: seen, back: Object.keys(gState.nightDeck.cells).length < n, route: nightStairList().length > 0 }; })()`);
+                if (q.nosky) bad.push('高空通道排不出来');
+                else {
+                    if (q.top < 24 || q.lv !== 1) bad.push('走不上高空通道 ' + JSON.stringify(q));
+                    if (q.hit) bad.push('高低层居然打得着');
+                    if (!q.back) bad.push('高空通道没还原');
+                }
                 if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
             }
             await T.close();
-            report('NP1 猫盾追逃每局随机通道：楼墙上开 1 到 3 个门，地图连着，同种子一样，保护局不开，左上小地图', bad.length === 0, bad.join(' / '));
+            report('NP1 猫盾追逃每局随机通道：楼墙上开 1 到 3 个门，高空通道走得上去，地图连着，同种子一样，保护局不开，左上小地图', bad.length === 0, bad.join(' / '));
         }
 
         if (want('CM1')) {
@@ -18034,7 +18049,8 @@ async function enterExit(tab, key) {
                     R.sh.up = ${up}; R.sh.k = ${up ? 1 : 0};
                     hub.p.set(g.x + 1.5, 6, g.z); hub.vy = -10;
                     let x0 = hub.p.x, z0 = hub.p.z;
-                    await new Promise(function (r) { setTimeout(r, 1500); });
+                    for (let k = 0; k < 120; k++) { await new Promise(function (r) { setTimeout(r, 50); }); if (Math.hypot(hub.p.x - x0, hub.p.z - z0) > 2 || (gState.ach && gState.ach.done && gState.ach.done.nope)) break; }
+                    await new Promise(function (r) { setTimeout(r, 300); });
                     return JSON.stringify({ moved: Math.hypot(hub.p.x - x0, hub.p.z - z0), nope: !!(gState.ach && gState.ach.done && gState.ach.done.nope), up: R.sh.up });
                 })()`));
             };
