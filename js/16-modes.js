@@ -157,7 +157,7 @@
             let def = nm.def;
             if (a.actCd > 0) a.actCd -= dt;
             if (a.slipT > 0) a.slipT -= dt;
-            if (a.stunT > 0 || a.slipT > 0) {   // 被定住 / 踩了香蕉皮：不能动、不能推、蓄的力也没了
+            if (a.stunT > 0 || a.slipT > 0 || a.stanceT > 0 || a.hugT > 0) {   // 被定住 / 踩了香蕉皮：不能动、不能推、蓄的力也没了
                 if (a.stunT > 0) a.stunT -= dt;
                 a.chargeT = 0;
                 w = { x: 0, z: 0, jump: false, act: false, held: false, item: false, face: w.face };
@@ -200,6 +200,8 @@
             if (!b || b.out) return;
             if (nmMine(b)) {
                 if (b.shield && nm.def.popShield) { nm.def.popShield(nm, b); return; }   // 护盾挡掉这一下
+                if (b.stanceT > 0) { nmBurst(b.p.x, b.p.y, b.p.z, 0x90a4ae); if (b.isPlayer) blazeFlash('扎稳了，推不动'); return; }   // 扎马步：谁都推不动
+                if (b.reflectT > 0 && by && by !== b && !(by.reflectT > 0)) { nmBurst(b.p.x, b.p.y, b.p.z, 0xe040fb); if (b.isPlayer) blazeFlash('弹回去了！'); nmKnock(by, -ix, -iz, b, hop); return; }   // 弹回去：力气原样还给他
                 b.kx += ix; b.kz += iz; b.vy = Math.max(b.vy, hop || 16); b.onGround = false;
                 if (by) { b.lastHitBy = by.idx; b.lastHitT = nm.clock; }
             } else if (nm.net) {
@@ -456,8 +458,10 @@
         };
         const SUMO_KINDS = ['normal', 'ice', 'seesaw', 'hole'];
         const SUMO_HINT = { normal: '普通台子，把人推下去', ice: '冰面！起步和刹车都慢，别滑出去', seesaw: '跷跷板！人多的那边会往下沉', hole: '中间有个洞，台子从中间往外塌' };
-        const SUMO_ITEMS = { hammer: { n: '大锤', c: 0xe53935 }, banana: { n: '香蕉皮', c: 0xffeb3b }, shield: { n: '护盾', c: 0x42a5f5 }, spring: { n: '弹簧', c: 0x66bb6a } };
-        const SUMO_ITEM_KEYS = ['hammer', 'banana', 'shield', 'spring'];
+        const SUMO_ITEMS = { hammer: { n: '大锤', c: 0xe53935 }, banana: { n: '香蕉皮', c: 0xffeb3b }, shield: { n: '护盾', c: 0x42a5f5 }, spring: { n: '弹簧', c: 0x66bb6a },
+            tilt: { n: '歪一下', c: 0xffb300 }, chip: { n: '敲一块', c: 0xef6c00 }, stance: { n: '扎马步', c: 0x78909c },
+            reflect: { n: '弹回去', c: 0xe040fb }, hug: { n: '抱住', c: 0xf06292 }, wind: { n: '吹风机', c: 0x4fc3f7 } };
+        const SUMO_ITEM_KEYS = ['hammer', 'banana', 'shield', 'spring', 'tilt', 'chip', 'stance', 'reflect', 'hug', 'wind'];
         function sumoRadius(t) { return t < SUMO.shrinkAt ? SUMO.r0 : Math.max(SUMO.rMin, SUMO.r0 - (t - SUMO.shrinkAt) * SUMO.shrinkRate); }
         // 开洞的台子：由 25 圈环拼成，洞从中间一圈一圈往外扩（第 k 圈之内都是洞）
         function sumoHoleK(t) { return Math.min(SUMO.holeMaxK, SUMO.holeK0 + Math.floor(Math.max(0, t - SUMO.shrinkAt) * SUMO.holeRate / SUMO.holeW)); }
@@ -500,6 +504,39 @@
                     part(panel.clone().scale(0.8, 0.8, 0.48), c, 0, 0, d * 0.5 - 0.17);
                     part(new THREE.OctahedronGeometry(1.2).scale(0.88, 1.26, 0.19), 0xcaf4ee, 0, 0.24, d * 0.91);
                 }
+            } else if (kind === 'tilt') {
+                // 歪着的圆台，上面一个箭头往低的那边指
+                let disc = part(new THREE.CylinderGeometry(3.4, 3.4, 0.9, 20), 0xd7b98e); disc.rotation.z = 0.35;
+                let rim = part(new THREE.TorusGeometry(3.4, 0.22, 6, 24).rotateX(Math.PI / 2), 0xffffff, 0, 0, 0); rim.rotation.z = 0.35;
+                let ar = part(new THREE.ConeGeometry(1.1, 2.6, 8).rotateZ(-Math.PI / 2), c, 2.2, -0.9, 0);
+                part(new THREE.BoxGeometry(2.6, 0.7, 0.9), c, 0.2, -0.3, 0).rotation.z = 0.35;
+            } else if (kind === 'chip') {
+                // 缺了一块的圆台
+                let pie = part(new THREE.CylinderGeometry(3.6, 3.6, 1.6, 20, 1, false, 0.7, Math.PI * 2 - 1.5), 0xd7b98e);
+                part(new THREE.CylinderGeometry(3.62, 3.62, 0.5, 20, 1, false, 0.7, Math.PI * 2 - 1.5), c, 0, 0.55, 0);
+                for (let i = 0; i < 3; i++) part(new THREE.IcosahedronGeometry(0.4 + i * 0.12, 0), 0xa98b5f, 2.6 + i * 0.5, -1.8 - i * 0.7, 0.4 - i * 0.6);
+            } else if (kind === 'stance') {
+                // 秤砣：圆滚滚的铁疙瘩加一个提手
+                part(new THREE.SphereGeometry(2.7, 12, 9), 0x546e7a, 0, -0.6, 0);
+                part(new THREE.CylinderGeometry(1.9, 2.6, 1.1, 12), 0x37474f, 0, -3, 0);
+                part(new THREE.TorusGeometry(1.6, 0.4, 6, 14), 0x263238, 0, 2.7, 0);
+            } else if (kind === 'reflect') {
+                // 圆镜子，边上两个反着的箭头
+                part(new THREE.CylinderGeometry(3, 3, 0.7, 20).rotateX(Math.PI / 2), 0xe1f5fe, 0, 0, 0);
+                part(new THREE.TorusGeometry(3.1, 0.55, 8, 24), c, 0, 0, 0);
+                part(new THREE.ConeGeometry(0.9, 2, 6).rotateZ(-Math.PI / 2), 0xffffff, 4.3, 1.3, 0);
+                part(new THREE.ConeGeometry(0.9, 2, 6).rotateZ(Math.PI / 2), 0xffffff, -4.3, -1.3, 0);
+            } else if (kind === 'hug') {
+                // 红心：两个球加一个倒过来的锥
+                part(new THREE.SphereGeometry(1.7, 10, 8), c, -1.5, 1.1, 0);
+                part(new THREE.SphereGeometry(1.7, 10, 8), c, 1.5, 1.1, 0);
+                part(new THREE.ConeGeometry(3.05, 4.4, 10).rotateZ(Math.PI), c, 0, -1.4, 0);
+            } else if (kind === 'wind') {
+                // 吹风机：机身、喇叭口、手柄，前面三道风
+                part(new THREE.CylinderGeometry(1.8, 1.8, 4.4, 12).rotateZ(Math.PI / 2), 0xeceff1, -0.4, 1, 0);
+                part(new THREE.CylinderGeometry(2.6, 1.8, 2, 12).rotateZ(Math.PI / 2), c, 2.9, 1, 0);
+                part(new THREE.BoxGeometry(1.3, 3.8, 1.5), 0x455a64, -1, -1.8, 0).rotation.z = 0.2;
+                for (let i = -1; i <= 1; i++) part(new THREE.BoxGeometry(2.6, 0.32, 0.32), 0xb3e5fc, 6, 1 + i * 1.1, 0);
             } else {
                 let rings = [];
                 for (let i = 0; i <= 36; i++) rings.push(new THREE.Vector3(Math.cos(i * Math.PI / 6) * 2, -2.55 + 5.1 * i / 36, Math.sin(i * Math.PI / 6) * 2));
@@ -558,16 +595,91 @@
                 let mesh = sumoItemMesh('banana'); mesh.userData.sym.position.y = 0.8; mesh.userData.sym.rotation.x = -Math.PI / 2; mesh.children[1].visible = false;
                 mesh.position.set(m.x, 0.3, m.z); g.pg.add(mesh);
                 g.bananas.push({ id: m.id, x: m.x, z: m.z, owner: a.idx, t: 0, mesh: mesh });
+            } else if (m.k === 'tilt') { g.tiltFx = { dx: m.dx, dz: m.dz, t: 2, T: 2 }; nmBurst(a.p.x, a.p.y, a.p.z, 0xffb300); }
+            else if (m.k === 'chip') { sumoAddChip(g, m.ang); nmBurst(a.p.x + Math.sin(a.facing) * 8, a.p.y, a.p.z + Math.cos(a.facing) * 8, 0xef6c00); }
+            else if (m.k === 'stance') { a.stanceT = 3; a.kx = a.kz = a.mvx = a.mvz = 0; sumoAura(a, 'ring', 0x78909c); }
+            else if (m.k === 'reflect') { a.reflectT = 3; sumoAura(a, 'bubble', 0xe040fb); }
+            else if (m.k === 'hug') {
+                let b = g.actors[m.b]; if (!b || b.out) return;
+                a.hugT = b.hugT = 1.5; a.hugWith = b.idx; b.hugWith = a.idx; a.hugDx = b.hugDx = m.dx; a.hugDz = b.hugDz = m.dz;
+                b.lastHitBy = a.idx; b.lastHitT = g.clock;
+                sumoAura(a, 'ring', 0xf06292); sumoAura(b, 'ring', 0xf06292);
             }
+            else if (m.k === 'wind') { g.windFx = { dx: m.dx, dz: m.dz, t: 3, src: a.idx }; sumoWindVis(g, m.dx, m.dz); }
+        }
+        // 敲掉台边一块：groundAt 里按角度和半径判，台子上画一块水色盖住缺口
+        function sumoChipOf(g, x, z) {
+            let d = Math.hypot(x, z), an = Math.atan2(z, x);
+            for (let i = 0; i < g.chips.length; i++) {
+                let c = g.chips[i], df = Math.abs(((an - c.ang + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+                if (d > c.r0 && df < c.half) return true;
+            }
+            return false;
+        }
+        function sumoAddChip(g, ang) {
+            let r0 = Math.max(18, sumoRadius(g.clock) - 24), half = 0.5;
+            g.chips.push({ ang: ang, half: half, r0: r0 });
+            let pos = [], R = SUMO.r0 + 14, S = 10;
+            for (let i = 0; i < S; i++) {
+                let a0 = ang - half + 2 * half * i / S, a1 = ang - half + 2 * half * (i + 1) / S;
+                let p = function (r, an) { return [Math.cos(an) * r, 0.45, Math.sin(an) * r]; };
+                let q = [p(r0, a0), p(R, a0), p(R, a1), p(r0, a1)];
+                [0, 1, 2, 0, 2, 3].forEach(function (k) { pos.push(q[k][0], q[k][1], q[k][2]); });
+            }
+            let geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.computeVertexNormals();
+            let m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x4489a5, side: THREE.DoubleSide }));
+            g.pg.add(m);
+            let edge = new THREE.Mesh(new THREE.RingGeometry(r0 - 0.5, r0 + 0.7, 24, 1, 0, 0.1), new THREE.MeshBasicMaterial({ color: 0xff965d, side: THREE.DoubleSide }));
+            edge.visible = false; g.pg.add(edge);
+        }
+        // 身上的光圈：扎马步灰、抱住粉的圈贴在脚下，弹回去是一个粉色泡泡
+        function sumoAura(a, kind, col) {
+            if (a.auraMesh) { a.mesh.remove(a.auraMesh); disposeObject(a.auraMesh); a.auraMesh = null; }
+            let m = kind === 'bubble' ? new THREE.Mesh(new THREE.SphereGeometry(10.5, 14, 10), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.3 }))
+                : new THREE.Mesh(new THREE.RingGeometry(6, 8.2, 24), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.85, side: THREE.DoubleSide }));
+            if (kind === 'ring') { m.rotation.x = -Math.PI / 2; m.position.y = 0.5; } else m.position.y = 7;
+            a.mesh.add(m); a.auraMesh = m;
+        }
+        // 吹风机的风：一把白色细条，顺着风向掠过台面
+        function sumoWindVis(g, dx, dz) {
+            if (g.windMesh) { g.pg.remove(g.windMesh); disposeObject(g.windMesh); }
+            let grp = new THREE.Group(), mat = new THREE.MeshBasicMaterial({ color: 0xe1f5fe, transparent: true, opacity: 0.7 });
+            for (let i = 0; i < 18; i++) {
+                let s = new THREE.Mesh(new THREE.BoxGeometry(14, 0.35, 0.5), mat);
+                s.userData = { u: Math.random(), v: (Math.random() - 0.5) * 150, y: 2 + Math.random() * 9 };
+                grp.add(s);
+            }
+            grp.rotation.y = Math.atan2(-dz, dx); g.pg.add(grp); g.windMesh = grp;
         }
         function sumoUseItem(g, a) {
             if (!a.item || a.out) return;
-            let k = a.item; a.item = null;
-            if (k === 'spring') { a.vy = SUMO.springV; a.onGround = false; a.coyote = 0; nmBurst(a.p.x, a.p.y, a.p.z, 0x66bb6a); return; }
+            let k = a.item;
             let m = { ev: 'use', i: a.idx, k: k };
+            if (k === 'hug') {
+                let b = nmNearest(a, function (o) { return Math.hypot(o.p.x - a.p.x, o.p.z - a.p.z) < 16 && Math.abs(o.p.y - a.p.y) < 8; });
+                if (!b) { if (a.isPlayer) blazeFlash('旁边没人可抱'); return; }
+                m.b = b.b.idx; m.dx = +Math.sin(a.facing).toFixed(3); m.dz = +Math.cos(a.facing).toFixed(3);
+            }
+            a.item = null;
+            if (k === 'tilt' || k === 'wind') { m.dx = +Math.sin(a.facing).toFixed(3); m.dz = +Math.cos(a.facing).toFixed(3); }
+            if (k === 'chip') m.ang = +sumoChipAng(g, a).toFixed(3);
+            if (a.isPlayer) { try { sfxChime(k === 'wind' || k === 'tilt' ? 1 : 2); } catch (e) { } }
+            if (k === 'spring') { a.vy = SUMO.springV; a.onGround = false; a.coyote = 0; nmBurst(a.p.x, a.p.y, a.p.z, 0x66bb6a); return; }
             if (k === 'banana') { m.id = 'b' + a.idx + '-' + Math.floor(g.clock * 10); m.x = +a.p.x.toFixed(1); m.z = +a.p.z.toFixed(1); }
             sumoApplyUse(g, a, m);
             sumoSend(g, m);
+        }
+        // 敲哪一块：正前面那块台边；人在被敲的范围里就往旁边挪开，不砸自己
+        function sumoChipAng(g, a) {
+            let fx = Math.sin(a.facing), fz = Math.cos(a.facing);
+            let ang = Math.atan2(a.p.z + fz * 40, a.p.x + fx * 40);
+            let r0 = Math.max(18, sumoRadius(g.clock) - 24);
+            for (let k = 0; k < 6; k++) {
+                let df = Math.abs(((Math.atan2(a.p.z, a.p.x) - ang + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+                if (Math.hypot(a.p.x, a.p.z) < r0 - 2 || df > 0.62) break;
+                ang += 0.5;
+            }
+            return ang;
         }
         function sumoTakeItem(g, a, it) {
             g.taken[it.id] = 1; sumoRemoveItem(g, it.id);
@@ -618,6 +730,36 @@
                 sumoDropMesh(g, bn.mesh);
                 return false;
             });
+        }
+        function sumoFxTick(g, dt) {
+            g.actors.forEach(function (a) {
+                ['stanceT', 'reflectT', 'hugT'].forEach(function (k) { if (a[k] > 0) { a[k] -= dt; if (a[k] <= 0) a[k] = 0; } });
+                if (a.auraMesh) {
+                    if (a.out || !(a.stanceT > 0 || a.reflectT > 0 || a.hugT > 0)) { a.mesh.remove(a.auraMesh); disposeObject(a.auraMesh); a.auraMesh = null; }
+                    else a.auraMesh.material.opacity = 0.45 + 0.3 * Math.sin(g.clock * 9);
+                }
+                // 头上的道具小图标
+                let want = a.out ? null : a.item;
+                if (a.iconKind !== want) {
+                    if (a.iconMesh) { a.mesh.remove(a.iconMesh); disposeObject(a.iconMesh); a.iconMesh = null; }
+                    if (want) { let ic = sumoItemMesh(want); ic.children[1].visible = false; ic.userData.sym.position.y = 0; ic.scale.setScalar(0.42); ic.position.set(0, 21, 0); a.mesh.add(ic); a.iconMesh = ic; }
+                    a.iconKind = want;
+                }
+                if (a.iconMesh) a.iconMesh.userData.sym.rotation.y += dt * 2.5;
+            });
+            let ft = g.tiltFx;
+            if (ft) {
+                ft.t -= dt;
+                let k = ft.t > 0 ? Math.sin(Math.min(1, (ft.T - ft.t) / 0.3) * Math.PI / 2) * (ft.t < 0.3 ? ft.t / 0.3 : 1) : 0;
+                if (g.kind !== 'seesaw') g.pg.quaternion.setFromAxisAngle(new THREE.Vector3(ft.dz, 0, -ft.dx), 0.16 * k);
+                if (ft.t <= 0) { g.tiltFx = null; if (g.kind !== 'seesaw') g.pg.quaternion.identity(); }
+            }
+            let w = g.windFx;
+            if (w) {
+                w.t -= dt;
+                if (g.windMesh) g.windMesh.children.forEach(function (s) { let d = s.userData; d.u = (d.u + dt * 0.9) % 1; s.position.set(-90 + d.u * 180, d.y, d.v); s.material.opacity = 0.7; });
+                if (w.t <= 0) { g.windFx = null; if (g.windMesh) { g.pg.remove(g.windMesh); disposeObject(g.windMesh); g.windMesh = null; } }
+            }
         }
         function sumoGroundY(g, x, z) { let y = NM_DEFS.sumo.groundAt(g, x, z); return y > -1e8 ? y : 0; }
 
@@ -674,7 +816,7 @@
                 let kind = g.opt && g.opt.plat !== undefined ? SUMO_KINDS[g.opt.plat] : SUMO_KINDS[g.seed % 4];
                 g.kind = kind || 'normal';
                 g.tilt = 0; g.tiltDx = 1; g.tiltDz = 0; g.tvx = 0; g.tvz = 0;
-                g.items = []; g.bananas = []; g.taken = {}; g.itemSeq = 0; g.itemT = SUMO.itemFirst; g.hinted = false;
+                g.items = []; g.bananas = []; g.chips = []; g.tiltFx = null; g.windFx = null; g.windMesh = null; g.taken = {}; g.itemSeq = 0; g.itemT = SUMO.itemFirst; g.hinted = false;
                 let pg = new THREE.Group(); nmAdd(pg); g.pg = pg;   // 台子和台子上的东西挂在一起，跷跷板整个一起歪
                 let ice = g.kind === 'ice';
                 if (g.kind === 'hole') {
@@ -720,6 +862,7 @@
             camYaw: function (g) { return g.me.facing + Math.PI; },
             groundAt: function (g, x, z) {
                 let d = Math.hypot(x, z);
+                if (g.chips && g.chips.length && sumoChipOf(g, x, z)) return -1e9;
                 if (g.kind === 'hole') return (d <= SUMO.r0 && d >= sumoHoleK(g.clock) * SUMO.holeW) ? 0 : -1e9;
                 if (d > sumoRadius(g.clock)) return -1e9;
                 return g.kind === 'seesaw' ? -(x * g.tiltDx + z * g.tiltDz) * Math.tan(g.tilt) : 0;
@@ -727,6 +870,15 @@
             grip: function (g, a) { return g.kind === 'ice' && a.onGround ? 0.3 : 1; },
             speedMul: function (g, a) { return a.chargeT > 0 ? SUMO.chargeSlow : 1; },
             carry: function (g, a, dt) {   // 跷跷板：站在歪的台子上会往低的那边滑
+                if (a.stanceT > 0) return;   // 扎马步：风、歪台子都动不了
+                if (a.hugT > 0) {   // 抱住：两个一起往抱的人面朝的方向滚，贴在一起
+                    let p = g.actors[a.hugWith];
+                    a.kx += a.hugDx * 90 * dt; a.kz += a.hugDz * 90 * dt;
+                    if (p && !p.out) { let dx = p.p.x - a.p.x, dz = p.p.z - a.p.z, d = Math.hypot(dx, dz); if (d > 3) { a.kx += dx / d * 40 * dt; a.kz += dz / d * 40 * dt; } }
+                    return;
+                }
+                if (g.tiltFx && g.tiltFx.t > 0 && a.onGround) { a.kx += g.tiltFx.dx * 150 * dt; a.kz += g.tiltFx.dz * 150 * dt; }
+                if (g.windFx && g.windFx.t > 0 && a.idx !== g.windFx.src) { a.kx += g.windFx.dx * 120 * dt; a.kz += g.windFx.dz * 120 * dt; }
                 if (g.kind === 'seesaw' && g.tilt > 0.005 && a.onGround) {
                     let s = Math.sin(g.tilt) * SUMO.tiltSlide * dt;
                     a.kx += g.tiltDx * s; a.kz += g.tiltDz * s;
@@ -776,9 +928,13 @@
                     let k = a.item;
                     if (k === 'shield') w.item = true;
                     else if (k === 'hammer') { if (d < SUMO.pushRange + 6) w.item = true; }
+                    else if (k === 'stance' || k === 'reflect') { if (d < 17 && nmFacingDot(t.b, a) > 0.3) w.item = true; }
+                    else if (k === 'hug') { if (d < 12) w.item = true; }
                     else if (a.itemT <= 0) {
                         if (k === 'banana' && d < 26) w.item = true;
                         if (k === 'spring' && Math.random() < dt * 0.5) w.item = true;
+                        if ((k === 'tilt' || k === 'wind') && d < 45 && Math.random() < dt * 0.6) w.item = true;
+                        if (k === 'chip' && Math.random() < dt * 0.4) w.item = true;
                     }
                 }
                 if (Math.random() < dt * 0.15) w.jump = true;
@@ -818,6 +974,7 @@
                     if (a.hammerT > 0) { a.hammerT -= dt; if (a.hammerT <= 0) { a.hammerT = 0; sumoHammerVis(a, false); } }
                     if (a.shield && a.out) { a.shield = false; sumoShieldVis(a, false); }
                 });
+                sumoFxTick(g, dt);
                 sumoItemsTick(g, dt);
                 // 蓄力条
                 let cb = g.chargeBar;

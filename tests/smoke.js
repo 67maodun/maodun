@@ -18110,6 +18110,49 @@ async function enterExit(tab, key) {
             await N.close();
             report('HR1 寻宝准备好了和一键买一套', bad.length === 0, bad.join(' / '));
         }
+        if (want('SM1')) {
+            // SM1 推推乐六个新道具：歪一下、敲一块、扎马步、弹回去、抱住、吹风机，各自的效果、头上图标、没人可抱不吃掉
+            const bad = [];
+            const T = await openTab(chrome, url);
+            await T.eval(`${HIDE} selectGameMode('sumo'); nmBegin('sumo', [{ id: gState.id }], gState.id, 5, { plat: 0 }); NM_DEFS.sumo.ai = function () { return { x: 0, z: 0, jump: false, act: false, held: false, item: false }; }; true;`);
+            if (!(await until(T, `nm && nm.me && nm.actors.length >= 4 && nm.clock > 0.3`, 20000))) bad.push('没开局');
+            else {
+                const r = JSON.parse(await T.eval(`(function () {
+                    let o = {}, g = nm, me = g.me, ot = g.actors.filter(function (a) { return a !== me; });
+                    o.six = ['tilt', 'chip', 'stance', 'reflect', 'hug', 'wind'].every(function (k) { return SUMO_ITEMS[k] && SUMO_ITEM_KEYS.indexOf(k) >= 0 && !!sumoItemMesh(k); });
+                    g.actors.forEach(function (a, i) { a.p.set(i === 0 ? 0 : 40 + i * 3, 0, i === 0 ? 0 : 20 * i); a.kx = a.kz = 0; });
+                    me.facing = Math.PI / 2; me.p.set(0, 0, 0);
+                    // 歪一下
+                    me.item = 'tilt'; sumoUseItem(g, me); o.tilt = !!g.tiltFx && g.tiltFx.dx > 0.9 && !me.item;
+                    g.tiltFx = null;
+                    // 敲一块
+                    me.item = 'chip'; me.p.set(0, 0, 0); sumoUseItem(g, me);
+                    let c = g.chips[0]; o.chip = !!c && g.def.groundAt(g, Math.cos(c.ang) * 100, Math.sin(c.ang) * 100) < -1e8 && g.def.groundAt(g, 0, 0) > -1e8 && g.def.groundAt(g, -Math.cos(c.ang) * 100, -Math.sin(c.ang) * 100) > -1e8;
+                    // 扎马步
+                    me.item = 'stance'; sumoUseItem(g, me); me.kx = 0; nmKnock(me, 60, 0, ot[0], 20); o.stance = me.stanceT > 2.9 && me.kx === 0;
+                    me.stanceT = 0;
+                    // 弹回去
+                    me.item = 'reflect'; sumoUseItem(g, me); ot[0].kx = 0; nmKnock(me, 60, 0, ot[0], 20); o.reflect = me.kx === 0 && ot[0].kx < -50;
+                    me.reflectT = 0; ot[0].kx = 0;
+                    // 抱住：旁边没人先不吃掉
+                    me.item = 'hug'; ot.forEach(function (a, i) { a.p.set(80, 0, 60 + i * 5); }); sumoUseItem(g, me); o.hugNone = me.item === 'hug';
+                    ot[0].p.set(6, 0, 0); sumoUseItem(g, me); o.hug = me.hugT > 1.4 && ot[0].hugT > 1.4 && !me.item;
+                    me.hugT = ot[0].hugT = 0;
+                    // 吹风机
+                    me.item = 'wind'; sumoUseItem(g, me); o.wind = !!g.windFx && g.windFx.src === me.idx && !!g.windMesh;
+                    // 头上的图标
+                    me.item = 'banana'; sumoFxTick(g, 0.016); o.icon = !!me.iconMesh && me.iconKind === 'banana';
+                    return JSON.stringify(o);
+                })()`));
+                Object.keys(r).forEach(function (k) { if (!r[k]) bad.push(k); });
+                const e = JSON.parse(await T.eval(`(function () { let g = nm, me = g.me; g.windFx = null; g.tiltFx = null; me.hugT = 0; me.item = null; me.p.set(0, 0, 0); me.kx = 0; me.kz = 0; g.tiltFx = { dx: 1, dz: 0, t: 2, T: 2 }; let x0 = me.p.x; return JSON.stringify({ x0: x0 }); })()`));
+                if (!(await until(T, `nm.me.p.x > 3`, 6000))) bad.push('歪一下没让人往那边滑');
+            }
+            if (T.errors && T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
+            await T.eval(`${HIDE} nmExit(); true;`);
+            await T.close();
+            report('SM1 推推乐六个新道具', bad.length === 0, bad.join(' / '));
+        }
         if (want('BW1')) {
             // BW1 对战：大厅有入口，开始游戏进全屏壳，里面的页面跑起来、没报错，退出回大厅；第一次练习记进 tutSeen
             const bad = [];
