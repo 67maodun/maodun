@@ -323,7 +323,12 @@
             if (T > END) { if (C.im.parent) C.im.parent.remove(C.im); C.im.dispose(); E67.cats = null; }
         }
         function eggs67Fish(p, scene) {
-            let N = 67, im = new THREE.InstancedMesh(new THREE.BoxGeometry(1.8, 0.5, 0.9), new THREE.MeshLambertMaterial({ color: 0xf0a64a }), N);
+            let N = 67, bd = new THREE.SphereGeometry(1, 10, 8); bd.scale(1.5, 0.75, 0.6);
+            let tl = new THREE.ConeGeometry(0.75, 1.1, 3); tl.rotateZ(Math.PI / 2); tl.scale(1, 1, 0.3);
+            let fg = sleepCatMerge([{ geo: bd, col: 0xf0a64a }, { geo: new THREE.SphereGeometry(0.95, 8, 6).scale(1.4, 0.35, 0.55), col: 0xfff3e0, y: -0.38 },
+                { geo: tl, col: 0xe07b2a, x: -1.9 }, { geo: new THREE.SphereGeometry(0.14, 6, 5), col: 0x222222, x: 1.0, y: 0.2, z: 0.5 }, { geo: new THREE.SphereGeometry(0.14, 6, 5), col: 0x222222, x: 1.0, y: 0.2, z: -0.5 },
+                { geo: new THREE.BoxGeometry(0.2, 1.1, 1.1), col: 0xc2611b, x: 0.2 }, { geo: new THREE.BoxGeometry(0.2, 1.0, 1.0), col: 0xc2611b, x: -0.5 }]).geometry;
+            let im = new THREE.InstancedMesh(fg, new THREE.MeshLambertMaterial({ vertexColors: true }), N);
             im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
             let list = [];
             for (let i = 0; i < N; i++) { let a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * 34; list.push({ x: p.x + Math.cos(a) * r, z: p.z + Math.sin(a) * r, y0: 50 + Math.random() * 50, v: 18 + Math.random() * 10, rot: Math.random() * 6.283, w: 2 + Math.random() * 4 }); }
@@ -337,7 +342,7 @@
                 let y = f.y0 - f.v * F.t, hide = y < 0.3 && F.t - (f.y0 - 0.3) / f.v > 2.5; if (!hide) alive++;
                 if (y < 0.4) y = 0.4;
                 eu.set(0, f.rot + F.t * f.w * (y > 0.5 ? 1 : 0.1), y > 0.5 ? F.t * f.w : 0.2); q.setFromEuler(eu);
-                pos.set(f.x, y, f.z); sc.setScalar(hide ? 0.001 : 1.4); m.compose(pos, q, sc); F.im.setMatrixAt(i, m);
+                pos.set(f.x, y, f.z); sc.setScalar(hide ? 0.001 : 1.7); m.compose(pos, q, sc); F.im.setMatrixAt(i, m);
             });
             F.im.instanceMatrix.needsUpdate = true;
             if (!alive) { if (F.im.parent) F.im.parent.remove(F.im); F.im.dispose(); E67.fish = null; }
