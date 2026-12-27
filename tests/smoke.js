@@ -1046,18 +1046,19 @@ async function enterExit(tab, key) {
                         }
                     }).observe(document.getElementById('race-board'), { attributes: true });
                     true;`);
+                await M.eval(`(function () { let e = document.querySelector('#race-only button[onclick^="raceBoardOpen"]'); if (e) e.scrollIntoView({ block: 'center' }); return true; })()`); await W(150);
                 const p = await mouseAt(M, '#race-only button[onclick^="raceBoardOpen"]');
                 if (!p) { bad.push('找不到记录榜按钮'); break; }
                 await M.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: p[0], y: p[1], id: 1 }] });
                 await M.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-                await W(800);
+                await until(M, `!!window.__f2.t3`, 5000);   // 不靠固定等待，机器忙时慢一点也等
                 const r = JSON.parse(await M.eval(`JSON.stringify(window.__f2)`));
                 if (!r.t3) { bad.push('面板没出来 ' + JSON.stringify(r)); break; }
                 times.push({ end2click: +(r.tc - r.t0).toFixed(1), hand: +r.hand.toFixed(1), logic: +(r.t1 - r.t0).toFixed(1), paint: +(r.t3 - r.t0).toFixed(1), start2end: +(r.t0 - r.ts).toFixed(1) });
             }
             console.log('      F2 点击到面板：' + JSON.stringify(times));
             // 机器忙的时候单次会偶尔慢，取三次里最好的一次；真退化的话三次都慢
-            { const best = times.reduce((m, t) => (t.paint < m.paint ? t : m), times[0]); if (best.paint > 200 || times.some((t) => t.hand > 50)) bad.push('点到面板可见最好也要 ' + best.paint + ' 毫秒，点击处理 ' + Math.max(...times.map((t) => t.hand)) + ' 毫秒'); }
+            if (times.length) { const best = times.reduce((m, t) => (t.paint < m.paint ? t : m), times[0]); if (best.paint > 200 || times.some((t) => t.hand > 50)) bad.push('点到面板可见最好也要 ' + best.paint + ' 毫秒，点击处理 ' + Math.max(...times.map((t) => t.hand)) + ' 毫秒'); }
             if (M.errors.length) bad.push(M.errors.slice(0, 2).join(' / '));
             await M.close();
             report('F2 触屏 iPad 尺寸点“记录榜”到面板可见 ≤ 200 毫秒', bad.length === 0, bad.join(' / '));
