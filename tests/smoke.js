@@ -14561,6 +14561,64 @@ async function enterExit(tab, key) {
             report('IND257 荒野联机 W9a W9b：收到邀请弹卡片、存档键分开、画出别人、掉线撤掉', bad.length === 0, bad.join(' / '));
         }
 
+        if (want('JG1')) {
+            // JG1 监狱救援场上道具和每局变化（作者 12-27）：三种道具中心对称、捡、用；四种变化各自生效；AI 会捡会用；联机事件
+            const bad = [];
+            let T = await openTab(chrome, url, { query: 'hcdebug=1' }); await T.eval(`${HIDE} true;`);
+            for (let v = 0; v < 4; v++) {
+                await T.eval(`if (jail) jailExit(); ${HIDE} jailBegin(null, null, ${v}); true;`);
+                if (!(await until(T, `!!jail && jail.actors && jail.actors.length === 10 && jail.variant === ${v} && !!jail.gears`, 20000))) { bad.push('变化 ' + v + ' 进不去'); continue; }
+                try {
+                    const J = async (e) => JSON.parse(await T.eval(`JSON.stringify(${e})`));
+                    let r = await J(`(function(){ let mid = mSize - 1, o = { n: jail.gears.length, sym: true, k: {} };
+                        jail.gears.forEach(function (g) { o.k[g.kind] = (o.k[g.kind] || 0) + 1;
+                            if (!jail.gears.some(function (h) { return h.kind === g.kind && Math.abs(h.x - (mid * TILE - g.x)) < 0.01 && Math.abs(h.z - (mid * TILE - g.z)) < 0.01; })) o.sym = false; });
+                        return o; })()`);
+                    if (r.n !== 6 || !r.sym || r.k.smoke !== 2 || r.k.shoes !== 2 || r.k.box !== 2) bad.push('道具摆放不对 ' + JSON.stringify(r));
+                    if (v === 1 && !(await T.eval(`jail.vision === 32 && scene.fog.density > 0.015`))) bad.push('停电没生效');
+                    if (v === 2) {
+                        r = await J(`(function(){ let d = jail.doors, o = { ok: !!(d && d[0] && d[1]) };
+                            let a = jail.actors.filter(function (x) { return x.team === 0; })[0]; jailCapture(a);
+                            let p = { x: d[0].x, z: d[0].z }; o.near = jailNearRescue(0, p);
+                            let m = jail.actors.filter(function (x) { return x.team === 0 && !x.jailed; })[0]; m.p.set(d[0].x, 0, d[0].z); jailRescueTick(0.1); o.freed = !a.jailed; return o; })()`);
+                        if (!r.ok || !r.near || !r.freed) bad.push('多一扇门救不了人 ' + JSON.stringify(r));
+                    }
+                    if (v === 3) {
+                        r = await J(`(function(){ let a = jail.me; jail.clock = 2; let L = (mSize - 1) / 2 * TILE * 0.8, s = Math.sin(2 * 0.32) * L, mid = (mSize - 1) / 2 * TILE;
+                            let px = mid + s, pz = mid - s; a.p.set(px + 3, 0, pz); a.catCd = 0; let x0 = a.p.x; jailGearTick(0.01); jailTick(0.01);
+                            return { moved: Math.hypot(a.p.x - x0, a.p.z - pz) > 2 }; })()`);
+                        if (!r.moved) bad.push('巡逻猫没弹开人');
+                    }
+                    // 捡和用
+                    r = await J(`(function(){ let o = {}; let a = jail.me; a.p.set(jail.gears[0].x, 0, jail.gears[0].z); jailGearTick(0.01); o.pick = a.gear === jail.gears[0].kind && !jail.gears[0].on;
+                        let sm = jail.gears.filter(function (g) { return g.kind === 'smoke'; })[0]; a.gear = 'smoke'; a.p.set(0, 0, 0); jailGearUse(a); o.smoke = jail.smokes.length === 1 && !a.gear;
+                        let b = jail.actors.filter(function (x) { return x.team === 1; })[0]; b.p.set(jail.smokes[0].x + 4, 0, jail.smokes[0].z); a.p.set(jail.smokes[0].x + 60, 0, jail.smokes[0].z);
+                        o.hid = jailHidden(b, a) && !jailHidden(b, b); o.aiBlind = !jailSees(a, b, 60) && true;
+                        let c = jail.actors[2]; c.gear = 'shoes'; jailGearUse(c); o.shoes = c.perkSpeed > 0 && blazeSpeed(c) > BLAZE.speed * 1.4;
+                        let d = jail.actors[3]; d.gear = 'box'; d.mvx = 0; d.mvz = 0; jailGearUse(d); jailGearTick(0.5); o.box = d.boxOn && !jailSees(b, d, 10);
+                        d.mvx = 20; jailGearTick(0.1); o.boxOff = !d.boxOn; return o; })()`);
+                    Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('v' + v + ' ' + k); });
+                    if (v === 0) {
+                        // AI 自己捡、自己用：AI 站在道具上能捡到，带着烟雾弹遇到近处的对面会扔
+                        r = await J(`(function(){ let o = {}; let a = jail.actors.filter(function (x) { return !x.isPlayer && x.team === 0; })[0]; let g = jail.gears[2];
+                            a.p.set(g.x, 0, g.z); a.gear = null; g.on = true; jailGearTick(0.01); o.aiPick = !!a.gear;
+                            let e = jail.actors.filter(function (x) { return x.team === 1; })[0]; a.gear = 'smoke'; a.gearT = 0; a.p.set(jail.homeCorner[1].x * TILE - 20, 0, jail.homeCorner[1].z * TILE - 20); e.p.set(a.p.x + 15, 0, a.p.z); e.boxOn = false;
+                            jailGearAi(a, 0.1); o.aiUse = !a.gear && jail.smokes.length > 0; return o; })()`);
+                        Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('AI ' + k); });
+                        // 联机事件：对方捡了、用了，这边照做
+                        r = await J(`(function(){ let o = {}; jail.gears[4].on = true; let k = jail.gears[4].kind; jailOnEv({ sender: 'x', ev: 'gpick', g: 4, by: 7 }); o.p = jail.actors[7].gear === k && !jail.gears[4].on;
+                            jailOnEv({ sender: 'x', ev: 'guse', by: 7, kind: k }); o.u = !jail.actors[7].gear; return o; })()`);
+                        Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('联机 ' + k); });
+                    }
+                    // 跑一阵不报错
+                    await T.eval(`(function(){ for (let i = 0; i < 300; i++) jailTick(1 / 30); return true; })()`);
+                    if (T.errors.length) bad.push('v' + v + ' ' + T.errors.slice(0, 2).join(' / '));
+                } catch (e) { bad.push('异常 ' + e.message); }
+            }
+            await T.close();
+            report('JG1 监狱救援场上道具（烟雾弹、加速鞋、纸箱）和四种每局变化', bad.length === 0, bad.join(' / '));
+        }
+
         if (want('JL1')) {
             // JL1 监狱救援矮墙箱子栏杆（作者 12-19）：每队一样多、摆法定死；走路过不去，跳起来能过；AI 不会跳，会绕过去，不穿墙
             const bad = [];

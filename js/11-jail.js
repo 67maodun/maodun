@@ -168,11 +168,11 @@
         // 出征该去干嘛：队友被关着就先去救人，没人要救就去偷对方还没被拿走的物品，
         // 都没有的话（几乎不会发生，物品抢光了比赛也该结束了）就没什么好去的。
         // 手里已经扛着东西的人不再找新目标——扛回家才是唯一的事。
-        function jailRaidTarget(myHome) {
+        function jailRaidTarget(myHome, who) {
             let jailedMate = jail.actors.some(function (x) { return x.team === myHome && x.jailed; });
             if (jailedMate) {
                 let j = jail.jails[myHome];
-                return { x: j.x * TILE, z: j.z * TILE };
+                return who && jail.doors ? jailDoorGoal(who, j.x * TILE, j.z * TILE) : { x: j.x * TILE, z: j.z * TILE };
             }
             let stealTarget = jail.items.find(function (it) { return it.team !== myHome && !it.carrier; });
             if (stealTarget) return { x: stealTarget.mesh.position.x, z: stealTarget.mesh.position.z };
@@ -342,16 +342,17 @@
             let myHome = a.team;
             let inEnemy = jailHome(a.p) !== myHome;
             let live = jail.actors.filter(function (x) { return !x.jailed; });
+            if (jailGearAi(a, dt)) return;
             if (inEnemy) {
                 // 只看视野范围内的敌人——看不见的人，AI 压根不知道他存在
                 let nearestD = 1e9;
                 live.forEach(function (b) {
                     if (b.team === myHome) return;
                     let d = Math.hypot(a.p.x - b.p.x, a.p.z - b.p.z);
-                    if (d < JAIL.aiVision && d < nearestD) nearestD = d;
+                    if (jailSees(a, b, d) && d < nearestD) nearestD = d;
                 });
                 let danger = nearestD < JAIL.dangerRadius;
-                let goal = jailRaidTarget(myHome);
+                let goal = jailRaidTarget(myHome, a);
                 if (goal && (!danger || nearestD < JAIL.handRange * 1.5)) {
                     blazeAdvance(a, goal.x, goal.z, dt);
                 } else {
@@ -364,13 +365,13 @@
                     if (b.team === myHome) return;
                     if (jailHome(b.p) !== myHome) return;
                     let d = Math.hypot(a.p.x - b.p.x, a.p.z - b.p.z);
-                    if (d < JAIL.aiVision && d < bestD) { bestD = d; target = b; }
+                    if (jailSees(a, b, d) && d < bestD) { bestD = d; target = b; }
                 });
                 if (target) {
                     blazeAdvance(a, target.p.x, target.p.z, dt);
                 } else if (a.raiding > 0) {
                     a.raiding -= dt;
-                    let goal = jailRaidTarget(myHome);
+                    let goal = jailRaidTarget(myHome, a);
                     if (goal) blazeAdvance(a, goal.x, goal.z, dt); else a.raiding = 0;
                 } else {
                     // 出征要给够时间：对角线横穿整张图差不多要 20 多秒，
@@ -464,7 +465,7 @@
                     if (a.team !== myTeam || a.jailed) return false;
                     let mine = a.isPlayer || (!a.netId && amHost);
                     if (!mine) return false;
-                    return Math.hypot(a.p.x - jx, a.p.z - jz) < JAIL.rescueRange;
+                    return jailNearRescue(myTeam, a.p);
                 });
                 if (!rescuer) return;
                 jailDoRescue(myTeam, rescuer.idx);
@@ -619,6 +620,7 @@
                 // 扛着物品的人脚下的圈发亮标记出来——普通渲染，会被墙挡住，不是那种能穿墙看见的效果
                 if (u.ring) u.ring.material.color.setHex(a.carrying ? 0xffee58 : a.col);
             });
+            jailGearTick(dt);
             let me = jail.me;
             let camPos = jailCameraPos(me);
             camera.position.set(camPos.x, camPos.y, camPos.z);
@@ -651,7 +653,7 @@
             humans.slice(0, JAIL.teamSize).forEach(function (h, i) { plan[i].id = h.id; });
             return plan;
         }
-        function jailBegin(plan, hostId) {
+        function jailBegin(plan, hostId, variant) {
             plan = plan || jailPlan([{ id: gState.id }]);
             hostId = hostId || gState.id;
             showModeIntroIfFirstTime('jail');
@@ -748,6 +750,7 @@
                 }
             });
             jail.me = jail.actors.filter(function (a) { return a.isPlayer; })[0] || jail.actors[0];
+            jailGearInit(variant || 0);
             camera.rotation.set(0, Math.PI * 0.75, 0);   // 从队伍0 的角落大致朝对角线中心看
 
             document.body.onmousedown = function (e) {
@@ -764,6 +767,7 @@
         function jailExit() {
             if (!jail) return;
             jail.over = true;
+            try { jailGearExit(); } catch (e) { }
             if (jail.raf) cancelAnimationFrame(jail.raf);
             if (document.pointerLockElement) document.exitPointerLock();
             (jail.fx || []).forEach(function (f) { scene.remove(f.o); });
@@ -786,14 +790,16 @@
             if (lobbyParty.length > 0) {
                 let ids = [gState.id].concat(lobbyParty.slice(0, JAIL.teamSize - 1));
                 let plan = jailPlan(ids.map(function (id) { return { id: id }; }));
-                if (ids.length > 1) bc.postMessage({ type: 'JAIL_START', target: '*', sender: gState.id, plan: plan, host: gState.id });
-                jailBegin(plan, gState.id);
+                let vr = jailPickVariant();
+                if (ids.length > 1) bc.postMessage({ type: 'JAIL_START', target: '*', sender: gState.id, plan: plan, host: gState.id, variant: vr });
+                jailBegin(plan, gState.id, vr);
                 return;
             }
             mmStart('jail', JAIL.teamSize, function (ids) {
                 let plan = jailPlan(ids.map(function (id) { return { id: id }; }));
-                if (ids.length > 1) bc.postMessage({ type: 'JAIL_START', target: '*', sender: gState.id, plan: plan, host: gState.id });
-                jailBegin(plan, gState.id);
+                let vr = jailPickVariant();
+                if (ids.length > 1) bc.postMessage({ type: 'JAIL_START', target: '*', sender: gState.id, plan: plan, host: gState.id, variant: vr });
+                jailBegin(plan, gState.id, vr);
             });
         }
         function jailOnStart(m) {
@@ -801,7 +807,7 @@
             if (!netStartAllowed('jail', m)) return;
             mmCancel();
             if (jail) { if (jail.raf) cancelAnimationFrame(jail.raf); jail = null; }
-            jailBegin(m.plan, m.host);
+            jailBegin(m.plan, m.host, m.variant);
         }
         const JAIL_ME_HZ = 15, JAIL_W_HZ = 10;
         function jailNetTick(dt) {
@@ -857,6 +863,7 @@
             else if (m.ev === 'rescue') jailApplyRescue(m.team, m.by);
             else if (m.ev === 'pickup') jailApplyPickup(m.i, m.by);
             else if (m.ev === 'deliver') jailApplyDeliver(m.i, m.team, m.by);
+            else jailGearOnEv(m);
         }
 
         // ══ 矮墙、箱子、栏杆（作者 12-19）：走路过不去，跳能过去，追的 AI 不会跳要绕路。
