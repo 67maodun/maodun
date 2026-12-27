@@ -137,7 +137,7 @@ function keyCodeOf(k) {
 ['sumo', 'push', 'e', '推'], ['sumo', 'item', 'q', '道具'], ['tower', 'push', 'e', '推'], ['tower', 'item', 'q', '道具']].forEach(function (a) {
     keyRegister(a[0], a[1], a[2], a[3], null, { legacy: true });
 });
-function keyModeName(m) { if (m === 'all') return '通用'; let p = typeof MODE_NAME_LIST !== 'undefined' ? MODE_NAME_LIST.filter(function (q) { return q[0] === m; })[0] : null; return p ? p[1] : m; }
+function keyModeName(m) { if (m === 'all') return '通用'; if (m === 'hub') return '大厅'; let p = typeof MODE_NAME_LIST !== 'undefined' ? MODE_NAME_LIST.filter(function (q) { return q[0] === m; })[0] : null; return p ? p[1] : m; }
 
 // ── 设置页 ──
 const SET_TABS = ['声音', '操作', '显示', '游戏'];
