@@ -1692,11 +1692,11 @@
         (function () { let v = document.getElementById('lobby-version'); if (v) v.innerText = '版本 ' + GAME_VERSION; })();
         const CHANGELOG = [
             {
-                id: '2026.11.5-348', date: '12 月 26 日', title: '最近更新', items: [
-                    '监狱救援场上有烟雾弹、加速鞋、纸箱，每局还有个变化',
+                id: '2026.11.5-349', date: '12 月 26 日', title: '最近更新', items: [
                     '推推乐被推出台边能扒住边爬回来，台上的人能踩爪子',
                     '躲避球有大场地了，有掩体和高地',
-                    '猫盾追逃也有段位了，升段送称号'
+                    '猫盾追逃也有段位了，升段送称号',
+                    '寻宝仓库有展示架了，摆宝物给别人看'
                 ]
             },
             {
