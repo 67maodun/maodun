@@ -124,7 +124,7 @@
             setTimeout(function () {
                 let o = document.createElement('div'); o.textContent = '换口味了';
                 o.style.cssText = 'position:fixed;left:50%;top:16%;transform:translateX(-50%);z-index:200;padding:8px 20px;border-radius:20px;background:rgba(30,30,50,.85);color:#fff;font:700 20px system-ui,sans-serif;pointer-events:none;transition:opacity .7s;';
-                document.body.appendChild(o); try { if (!localStorage.getItem('TH_egg_mini')) { localStorage.setItem('TH_egg_mini', '1'); o.textContent = '换口味了　成就：换口味了'; } } catch (e) { }
+                document.body.appendChild(o); if (typeof achEgg === 'function') { try { achEgg('换口味了'); } catch (e) { } } else { try { if (!localStorage.getItem('TH_egg_mini')) { localStorage.setItem('TH_egg_mini', '1'); o.textContent = '换口味了　成就：换口味了'; } } catch (e) { } }   /* 主游戏成就页的彩蛋分组（js/05-shop.js achEgg）；老存档的 TH_egg_mini 留着当没有 achEgg 时的兼容 */
                 setTimeout(function () { o.style.opacity = '0'; }, 1600); setTimeout(function () { if (o.parentNode) o.parentNode.removeChild(o); }, 2400);
             }, 500);
         }
