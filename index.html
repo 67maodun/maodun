@@ -189,9 +189,9 @@
             body.pad-ui #chat-panel { width: min(250px, calc(100vw - 200px)) !important; }
         }
         /* 手机进了局：发言条缩成底边中间一个小气泡图标，不压跑按钮、技能按钮和体力条；展开后才是输入面板 */
-        body.pad-ui:not(:has(#screen-lobby:not(.hidden))) #chat-panel { right: auto !important; left: 50%; transform: translateX(-50%); }
-        body.pad-ui:not(:has(#screen-lobby:not(.hidden))) #chat-log { left: 50% !important; transform: translateX(-50%); bottom: 56px !important; width: min(260px, calc(100vw - 300px)) !important; max-height: 72px !important; }
-        body.pad-ui:not(:has(#screen-lobby:not(.hidden))) #chat-toggle:not([data-m="1"]):not([data-m="2"]) { font-size: 0; width: 34px; height: 34px; padding: 0; margin: 0 auto; border-radius: 50%; position: relative; opacity: 0.8; }
+        body.pad-ui:not(:has(#screen-lobby:not(.hidden))) #chat-panel { right: 8px !important; bottom: auto !important; top: 50%; transform: translateY(-50%); }
+        body.pad-ui:not(:has(#screen-lobby:not(.hidden))) #chat-log { left: 12px !important; bottom: 190px !important; width: min(230px, calc(100vw - 220px)) !important; max-height: 72px !important; }
+        body.pad-ui:not(:has(#screen-lobby:not(.hidden))) #chat-toggle:not([data-m="1"]):not([data-m="2"]) { font-size: 0 !important; width: 34px; height: 34px; padding: 0 !important; margin: 0 0 0 auto; border-radius: 50%; position: relative; opacity: 0.8; }
         body.pad-ui:not(:has(#screen-lobby:not(.hidden))) #chat-toggle:not([data-m="1"]):not([data-m="2"])::before { content: ''; position: absolute; left: 8px; top: 9px; width: 18px; height: 12px; border-radius: 5px; background: #fff; }
         body.pad-ui:not(:has(#screen-lobby:not(.hidden))) #chat-toggle:not([data-m="1"]):not([data-m="2"])::after { content: ''; position: absolute; left: 11px; top: 20px; border: 4px solid transparent; border-top: 5px solid #fff; border-bottom: 0; }
         /* 横屏：左边那列改成顶上一排，能左右滑，摇杆就不压它了；"跳"挪到底栏上面，别顶到开始游戏 */
@@ -235,8 +235,9 @@
         @media (max-width: 520px) {
             #ui-layer #top-hud { flex-wrap: wrap; padding: 6px 8px; }
             /* 左上角有帧数小框，数据往下让一行；右边小地图更高，顶栏不会因此变高 */
-            #ui-layer #stats-left { gap: 1px; font-size: 12px; width: auto; flex: 1 1 0; min-width: 0; padding-top: 15px; }
-            #ui-layer #stats-left > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            #ui-layer #stats-left { display: grid; grid-template-columns: auto auto; justify-content: start; column-gap: 12px; row-gap: 0; font-size: 11px; width: auto; flex: 1 1 0; min-width: 0; padding-top: 15px; }
+            #ui-layer #stats-left #hunt-task-txt, #ui-layer #stats-left #hunt-quit-btn { grid-column: 1 / span 2; justify-self: start; }
+            #ui-layer #stats-left > div { white-space: nowrap; overflow: visible; }
             #ui-layer #stats-left #hunt-quit-btn { margin-top: 3px !important; }
             #ui-layer #bars-center { order: 3; flex: 1 1 100%; margin: 6px 0 0; padding-top: 0; gap: 5px; }
             #ui-layer #hud-right { gap: 6px; }
@@ -1958,7 +1959,7 @@
 
     <script>
         // B4：版本号。每次发版手动加一（同一天多次发版就把最后的 -N 加一）。B5 拆文件后，脚本地址也带这个版本号。
-        const GAME_VERSION = '2026.11.5-388';
+        const GAME_VERSION = '2026.11.5-389';
         // B5：脚本拆到 js/ 下面，按这个顺序执行（顺序不能乱，后面的文件要用前面定义的东西）。
         // 地址后面带 ?v=版本号，发新版时浏览器一定拿新文件，不会一半新一半旧。
         // L1：所有文件同时下载（异步），页面上显示"加载中 n/17"；全部到齐、页面也解析完以后再执行。
