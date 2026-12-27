@@ -124,7 +124,8 @@
             // 跳到猫身上：猫惊醒挠一爪，把人往外推一小下，不扣血（只在休闲的地方，ctx.scratch 给了才挠）
             if (ctx && ctx.scratch && pp) SLC.list.forEach(function (c) {
                 if (c.cool > 0) c.cool -= dt;
-                if (c.pushT > 0) { c.pushT -= dt; let f = 1 - Math.max(0, c.pushT) / 0.28; ctx.push(c.px0 + (c.px1 - c.px0) * f, c.pz0 + (c.pz1 - c.pz0) * f); }
+                if (c.pushT > 0) { c.pushT -= dt; let f = 1 - Math.max(0, c.pushT) / 0.28, nx = c.px0 + (c.px1 - c.px0) * f, nz = c.pz0 + (c.pz1 - c.pz0) * f, can = true; try { if (ctx.ok) can = ctx.ok(nx, nz, pp); } catch (e) { can = false; }   /* 每一步都问能不能走：撞墙、炉子、地图边就停，不推进去 */
+                    if (can) ctx.push(nx, nz); else c.pushT = 0; }
                 if (!(c.cool > 0) && c.g.parent && Math.hypot(pp.x - c.x, pp.z - c.z) < 0.8 * c.sc && pp.y > c.y + 0.2 && pp.y < c.y + 1.1 && (pp.vy || 0) <= 0.5) {
                     let a0 = Math.atan2(pp.z - c.z, pp.x - c.x), tx = 0, tz = 0, found = false;
                     [0, 0.8, -0.8, 1.6, -1.6, 2.4, -2.4, 3.14].some(function (da) { tx = pp.x + Math.cos(a0 + da) * 1.5; tz = pp.z + Math.sin(a0 + da) * 1.5; return (found = !ctx.ok || ctx.ok(tx, tz, pp)); });   // 往外推，那边不行就换个方向
