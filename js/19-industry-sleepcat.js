@@ -1,4 +1,4 @@
-        // ── 睡觉的方块猫（作者 12-26）：摆设，蜷着睡，走近了按回车（手机点小按钮）摸摸。
+        // ── 睡觉的方块猫（作者 12-26）：摆设，蜷着睡，走近了按 V（手机点小按钮）摸摸。
         // 纯动画：不给东西、不存档、不进碰撞、AI 和追捕者不理它、联机各画各的。样子照 docs/brawl-proto.html 的方块猫。
         // 用法：slcAdd(addFn, x, y, z, rotY, scale)；addFn 是 indAdd 或 labAddObj。每帧调 slcTick(dt, 玩家位置, 要不要藏提示)。
         const SLC = { list: [], last: 0, near: null, hint: null, tex: {} };
@@ -81,11 +81,11 @@
             }
             return null;
         }
-        try { keyRegister('all', 'sleepcat', 'enter', '摸睡觉的猫', function () { if (typeof sleepCatPetNear === 'function') sleepCatPetNear(); }); } catch (e) { }   // 设置里能改；E 永远是背包
-        function slcKeyName() { let k = 'enter'; try { k = keyOf('all', 'sleepcat') || 'enter'; } catch (e) { } return k === 'enter' ? '回车' : k === ' ' ? '空格' : k.toUpperCase(); }
+        try { keyRegister('all', 'sleepcat', 'v', '摸睡觉的猫', function () { if (typeof sleepCatPetNear === 'function') sleepCatPetNear(); }); } catch (e) { }   // 设置里能改；E 永远是背包
+        function slcKeyName() { let k = 'v'; try { k = keyOf('all', 'sleepcat') || 'v'; } catch (e) { } return k === 'enter' ? '回车' : k === ' ' ? '空格' : k.toUpperCase(); }
         window.addEventListener('keydown', function (e) {   // 捕获阶段先接：按钮亮着（站住半秒）时按这个键才算摸
             let t = e.target && e.target.tagName; if (t === 'INPUT' || t === 'TEXTAREA' || t === 'SELECT' || (e.target && e.target.isContentEditable)) return;
-            let ok = false; try { ok = keyIs(e, 'all', 'sleepcat'); } catch (er) { ok = (e.key || '').toLowerCase() === 'enter'; }
+            let ok = false; try { ok = keyIs(e, 'all', 'sleepcat'); } catch (er) { ok = (e.key || '').toLowerCase() === 'v'; }
             if (!ok || e.repeat || e.ctrlKey || e.metaKey || e.altKey || !SLC.near || performance.now() - SLC.last > 250) return;
             e.preventDefault(); e.stopImmediatePropagation(); slcPet(SLC.near);
         }, true);
