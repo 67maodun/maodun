@@ -17205,12 +17205,11 @@ async function enterExit(tab, key) {
                     const pj = await pos('跳'), pr = await pos('跑'), pa = await pos('左键动作');
                     if (!(pj && pj[2] && pr && pr[2] && pa && pa[2])) bad.push('跳、跑、左键动作按钮没画出来或被盖住 ' + JSON.stringify([pj, pr, pa]));
                     else {
-                        const tapBtn = async (t) => {   // 按钮会因为"踢""全捡"这些按钮出现消失而挪位：量位置、确认那个点上真是这个按钮，再点；不是就等一下重量
-                            for (let i = 0; i < 40; i++) {
-                                const q = await pos(t);
-                                if (q && await M.eval(`(function(){ let e = document.elementFromPoint(${q[0]}, ${q[1]}); while (e && e.tagName !== 'BUTTON') e = e.parentElement; return !!e && e.textContent.indexOf(${JSON.stringify(t)}) === 0; })()`)) { await ts(q[0], q[1]); return true; }
-                                await W(100);
-                            }
+                        const tapBtn = async (t) => {   // 按钮会因为"踢""全捡"这些按钮出现消失而挪位：在按钮的矩形里找一个点，那个点上真是这个按钮，再点；找不到就等一下重量
+                            const find = () => M.eval(`(function(){ let e = [...document.querySelectorAll('#ind-hud button')].find(function (x) { return x.textContent.indexOf(${JSON.stringify(t)}) === 0 && x.offsetParent; }); if (!e) return null; let r = e.getBoundingClientRect(); for (let fy = 0.5; fy <= 0.9; fy += 0.2) for (let fx = 0.5; fx <= 0.9; fx += 0.2) { let x = r.x + r.width * fx, y = r.y + r.height * fy, h = document.elementFromPoint(x, y); while (h && h.tagName !== 'BUTTON') h = h.parentElement; if (h === e) return [x, y]; } return null; })()`);
+                            for (let i = 0; i < 40; i++) { const q = await find(); if (q) { await ts(q[0], q[1]); return true; } await W(100); }
+                            const dump = await M.eval(`JSON.stringify([...document.querySelectorAll('#ind-hud button')].filter(function (x) { return x.offsetParent; }).map(function (x) { let r = x.getBoundingClientRect(); return x.textContent.slice(0, 4) + ':' + [r.x, r.y, r.width, r.height].map(Math.round).join(','); }).slice(-12))`);
+                            bad.push('点不到 ' + t + ' ' + dump);
                             const q = await pos(t); if (q) await ts(q[0], q[1]); return false;
                         };
                         // 短点一下也要跳
