@@ -1535,7 +1535,7 @@
             let me = race.racers[0];
             let sk = raceCardDef(me.skill), bf = raceCardDef(me.buff);
             let line = '开跑！' + (sk ? '　「' + sk.name + '」' : '');
-            if (sk) introOnce('race.skill', '技能', kTxt('按 <b>E</b> 或 <b>右键</b> 放出这轮选的技能。', '点右下角的 <b>技能</b> 按钮放出这轮选的技能。') + '用完要等一会儿。');
+            if (sk) introOnce('race.skill', '技能', kTxt('按 <b>E</b> 或 <b>右键</b> 放你选的技能。', '点右下角的 <b>技能</b> 按钮，放你选的技能。') + '<br>放完要等一会儿才能再放。');
             if (bf) line += '　+「' + bf.name + '」';
             if (ev && ev.id !== 'none') {
                 line += '　' + '本轮：' + ev.name;
@@ -1984,11 +1984,16 @@
                 // 平板/手机右侧那一列是 道具/冲刺/技能/跳 四个键，排位板原来就压在按键上面。
                 // 矮屏（手机横屏）挪到左上角只列前 3 + 自己；平板竖屏往下挪，让开顶上那行说明。
                 let short = padOn() && window.innerHeight < 600, narrow = window.innerWidth < 1000;
+                // 手机竖屏：顶上那行说明本身就占了半个屏宽、三四行高，排位板放右上会压在它上面。
+                // 改成贴在说明下面、靠左，只列前 3 + 自己。
+                let tall = padOn() && !short && window.innerWidth < 600;
+                let rd = document.getElementById('blaze-round'), rdBottom = 0;
+                if (tall && rd) { let rc = rd.getBoundingClientRect(); rdBottom = rc.height ? rc.bottom : 0; }
                 // 原始位置写在元素自己的 style 属性里（right:12px; width:190px; top:44px），清空会连它一起清掉，得写回原值
-                bd.style.left = short ? '10px' : ''; bd.style.right = short ? 'auto' : '12px';
-                bd.style.width = short ? '150px' : '190px';
-                bd.style.top = short ? '80px' : (narrow ? '96px' : '44px');
-                let n = short ? 3 : 8;
+                bd.style.left = (short || tall) ? '10px' : ''; bd.style.right = (short || tall) ? 'auto' : '12px';
+                bd.style.width = (short || tall) ? '150px' : '190px';
+                bd.style.top = short ? '80px' : tall ? Math.max(130, Math.round(rdBottom + 8)) + 'px' : (narrow ? '96px' : '44px');
+                let n = (short || tall) ? 3 : 8;
                 let rows = order.slice(0, n).map(function (r, i) { return [r, i]; });
                 if (myIdx >= n) rows.push([me, myIdx]);   // 自己掉到前几名以外也要能看到自己第几
                 bd.innerHTML = '<div style="color:#ffd54f;">本轮排位</div>' +
