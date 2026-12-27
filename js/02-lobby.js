@@ -641,6 +641,9 @@
             if (m === 'blaze' && typeof ladderOf === 'function') {
                 let l = ladderOf();
                 el.innerText = '段位：' + LADDER_TIERS[l.t].name + ' ' + l.s + '/' + LADDER_STARS + ' 星　 · AI 强度跟着你的水平走';
+            } else if (m === 'night' && typeof ladderNightOf === 'function') {
+                let l = ladderNightOf();
+                el.innerText = '段位：' + NIGHT_TIERS[l.t].name + ' ' + l.s + '/' + LADDER_STARS + ' 星　 · AI 强度跟着你的水平走';
             } else el.innerText = 'AI 强度跟着你的水平走，分数不公开';
         }
 
