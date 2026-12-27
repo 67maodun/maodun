@@ -464,8 +464,8 @@
         const SUMO_KINDS = ['normal', 'ice', 'seesaw', 'hole'];
         const SUMO_HINT = { normal: '普通台子，把人推下去', ice: '冰面！起步和刹车都慢，别滑出去', seesaw: '跷跷板！人多的那边会往下沉', hole: '中间有个洞，台子从中间往外塌' };
         const SUMO_ITEMS = { hammer: { n: '大锤', c: 0xe53935 }, banana: { n: '香蕉皮', c: 0xffeb3b }, shield: { n: '护盾', c: 0x42a5f5 }, spring: { n: '弹簧', c: 0x66bb6a },
-            tilt: { n: '歪一下', c: 0xffb300 }, chip: { n: '敲一块', c: 0xef6c00 }, stance: { n: '扎马步', c: 0x78909c },
-            reflect: { n: '弹回去', c: 0xe040fb }, hug: { n: '抱住', c: 0xf06292 }, wind: { n: '吹风机', c: 0x4fc3f7 } };
+            tilt: { n: '歪一下', c: 0xffb300 }, chip: { n: '炸一块', c: 0xef6c00 }, stance: { n: '铁锚', c: 0x78909c },
+            reflect: { n: '弹回去', c: 0xe040fb }, hug: { n: '抱住', c: 0xf06292 }, wind: { n: '电风扇', c: 0x4fc3f7 } };
         const SUMO_ITEM_KEYS = ['hammer', 'banana', 'shield', 'spring', 'tilt', 'chip', 'stance', 'reflect', 'hug', 'wind'];
         function sumoRadius(t) { return t < SUMO.shrinkAt ? SUMO.r0 : Math.max(SUMO.rMin, SUMO.r0 - (t - SUMO.shrinkAt) * SUMO.shrinkRate); }
         // 开洞的台子：由 25 圈环拼成，洞从中间一圈一圈往外扩（第 k 圈之内都是洞）
@@ -517,36 +517,43 @@
                 part(new THREE.BoxGeometry(3.6, 1.1, 1.1), 0x2e7d32, 2.4, -3.2, 0).rotation.z = -0.45;
                 part(new THREE.ConeGeometry(1.7, 2.6, 8).rotateZ(-Math.PI / 2), 0x2e7d32, 5.2, -4.2, 0).rotation.z = -0.45;
             } else if (kind === 'chip') {
-                // 一块方砖裂开，掉下一角，碎渣往下掉
-                part(new THREE.BoxGeometry(7.4, 1.4, 7.4), 0xd7b98e, -0.6, -0.4, 0);
-                part(new THREE.BoxGeometry(7.5, 1.45, 0.45), 0x3e2723, -0.6, -0.35, 0.2).rotation.y = 0.5;
-                part(new THREE.BoxGeometry(7.5, 1.45, 0.45), 0x3e2723, -1.6, -0.35, -1.4).rotation.y = -0.4;
-                let chunk = part(new THREE.BoxGeometry(3, 1.4, 3), 0xc9a26b, 4.4, -2.4, 3.4); chunk.rotation.set(0.5, 0.6, 0.4);
-                for (let i = 0; i < 3; i++) part(new THREE.BoxGeometry(0.9, 0.9, 0.9), 0xb0bec5, 3 + i * 1.1, -3.6 - i * 0.4, 1 - i);
+                // 炸药：三根红圆柱捆一起，顶上一根引线冒火花
+                for (let k = -1; k <= 1; k++) part(new THREE.CylinderGeometry(1.35, 1.35, 6.4, 12), 0xd32f2f, k * 2.5, 0, k === 0 ? 0.9 : -0.2);
+                part(new THREE.CylinderGeometry(3.9, 3.9, 1, 12).rotateZ(Math.PI / 2).rotateY(Math.PI / 2), 0xfff176, 0, 0.4, 0.4).scale.set(1.3, 1, 0.5);
+                part(new THREE.CylinderGeometry(0.2, 0.2, 3, 5), 0x6d4c41, 0.8, 4.6, 0.9).rotation.z = -0.5;
+                part(new THREE.OctahedronGeometry(1), 0xffc107, 1.7, 6.2, 0.9);
             } else if (kind === 'stance') {
-                // 杠铃：一根杆，两头各两个大铁片
-                part(new THREE.CylinderGeometry(0.55, 0.55, 11, 8).rotateZ(Math.PI / 2), 0xcfd8dc, 0, 0, 0);
-                for (let s of [-1, 1]) { part(new THREE.CylinderGeometry(3.3, 3.3, 1.2, 14).rotateZ(Math.PI / 2), 0x37474f, s * 3.7, 0, 0); part(new THREE.CylinderGeometry(2.3, 2.3, 1.2, 14).rotateZ(Math.PI / 2), c, s * 4.8, 0, 0); }
+                // 铁锚：竖杆、顶上的环、横杆、两个弯钩加尖
+                part(new THREE.CylinderGeometry(0.6, 0.6, 9, 8), 0x37474f, 0, 0, 0);
+                part(new THREE.TorusGeometry(1.2, 0.35, 6, 12), 0x37474f, 0, 5.3, 0);
+                part(new THREE.CylinderGeometry(0.5, 0.5, 5.6, 8).rotateZ(Math.PI / 2), 0x455a64, 0, 3.3, 0);
+                part(new THREE.TorusGeometry(3.6, 0.65, 8, 20, Math.PI).rotateZ(Math.PI), 0x546e7a, 0, -1.2, 0);
+                part(new THREE.ConeGeometry(1.1, 2.4, 6).rotateZ(Math.PI / 2 + 0.5), 0x78909c, 3.9, -2.4, 0);
+                part(new THREE.ConeGeometry(1.1, 2.4, 6).rotateZ(-Math.PI / 2 - 0.5), 0x78909c, -3.9, -2.4, 0);
             } else if (kind === 'reflect') {
-                // 圆镜子，边上两个反着的箭头
-                part(new THREE.CylinderGeometry(3, 3, 0.7, 20).rotateX(Math.PI / 2), 0xe1f5fe, 0, 0, 0);
-                part(new THREE.TorusGeometry(3.1, 0.55, 8, 24), c, 0, 0, 0);
-                part(new THREE.ConeGeometry(0.9, 2, 6).rotateZ(-Math.PI / 2), 0xffffff, 4.3, 1.3, 0);
-                part(new THREE.ConeGeometry(0.9, 2, 6).rotateZ(Math.PI / 2), 0xffffff, -4.3, -1.3, 0);
+                // 乒乓球拍：红色圆拍面，木手柄，一颗白球，两个反着的箭头
+                part(new THREE.CylinderGeometry(3.6, 3.6, 0.7, 24).rotateX(Math.PI / 2), 0xe53935, 0, 1.4, 0);
+                part(new THREE.TorusGeometry(3.6, 0.3, 6, 24), 0xf5f5f5, 0, 1.4, 0);
+                part(new THREE.CylinderGeometry(0.75, 0.9, 4, 8), 0xc89b64, 0, -3.1, 0);
+                part(new THREE.SphereGeometry(1, 10, 8), 0xffffff, 5, 4.4, 0.8);
+                part(new THREE.ConeGeometry(0.8, 1.8, 6).rotateZ(-Math.PI / 2), c, 5.2, -1, 0);
+                part(new THREE.ConeGeometry(0.8, 1.8, 6).rotateZ(Math.PI / 2), c, -5.2, 5, 0);
             } else if (kind === 'hug') {
-                // 红心：两个球加一个倒过来的锥
-                part(new THREE.SphereGeometry(1.7, 10, 8), c, -1.5, 1.1, 0);
-                part(new THREE.SphereGeometry(1.7, 10, 8), c, 1.5, 1.1, 0);
-                part(new THREE.ConeGeometry(3.05, 4.4, 10).rotateZ(Math.PI), c, 0, -1.4, 0);
+                // 套索：一圈粗绳，一个绳结，一截绳尾
+                part(new THREE.TorusGeometry(3.4, 0.7, 8, 24), 0xc8a165, 0, 1.2, 0);
+                part(new THREE.TorusGeometry(3.4, 0.7, 8, 24), 0xa07a44, 0, 1.2, 0).scale.set(0.82, 0.82, 1);
+                part(new THREE.SphereGeometry(1.2, 8, 6), 0x8d6e63, 0, -2.4, 0);
+                part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0, -2.4, 0), new THREE.Vector3(1.5, -4, 0.6), new THREE.Vector3(0.2, -5.8, -0.4), new THREE.Vector3(2.4, -7.4, 0.3)]), 12, 0.42, 6, false), 0xc8a165);
+                part(new THREE.TorusGeometry(1.5, 0.45, 6, 14), 0xc8a165, 0, 2.3, 0).rotation.x = 1.2;
             } else if (kind === 'wind') {
-                // 吹风机：粗圆筒机身，前面出风口，手柄，后面一圈电线，前面三道风
-                part(new THREE.CylinderGeometry(3, 3, 6.4, 14).rotateZ(Math.PI / 2), 0xf06292, -0.6, 1.8, 0);
-                part(new THREE.CylinderGeometry(3.7, 3, 1.4, 14).rotateZ(Math.PI / 2), 0xeceff1, 3.3, 1.8, 0);
-                part(new THREE.CylinderGeometry(2.6, 2.6, 0.5, 14).rotateZ(Math.PI / 2), 0x212121, 4.1, 1.8, 0);
-                part(new THREE.BoxGeometry(2.4, 6, 2.6), 0xec407a, -1.6, -3, 0).rotation.z = 0.2;
-                part(new THREE.TorusGeometry(1.8, 0.35, 6, 16), 0x37474f, -4.6, -2.6, 0);
-                part(new THREE.BoxGeometry(0.5, 0.5, 0.5), 0x37474f, -3.2, -5.6, 0);
-                for (let i = -1; i <= 1; i++) part(new THREE.BoxGeometry(3.8 - Math.abs(i) * 0.8, 0.55, 0.55), 0x4fc3f7, 7.6 + Math.abs(i) * 0.5, 1.8 + i * 1.7, 0);
+                // 电风扇：底座、立杆、圆框里三片扇叶，前面三道风
+                part(new THREE.CylinderGeometry(3.4, 3.8, 0.9, 14), 0x546e7a, 0, -4.4, 0);
+                part(new THREE.CylinderGeometry(0.6, 0.6, 5.4, 8), 0xcfd8dc, 0, -1.8, 0);
+                part(new THREE.CylinderGeometry(1.4, 1.4, 1.8, 10).rotateZ(Math.PI / 2), 0x37474f, -0.4, 1.8, 0);
+                part(new THREE.TorusGeometry(3.8, 0.28, 6, 24).rotateY(Math.PI / 2), 0xeceff1, 1.2, 1.8, 0);
+                for (let k = 0; k < 3; k++) { let bl = part(new THREE.BoxGeometry(0.3, 3.2, 1.5), 0x4fc3f7, 0.9, 1.8, 0); bl.position.y = 1.8 + Math.cos(k * 2.094) * 1.7; bl.position.z = Math.sin(k * 2.094) * 1.7; bl.rotation.x = -k * 2.094; }
+                part(new THREE.SphereGeometry(0.6, 8, 6), 0xffffff, 1.1, 1.8, 0);
+                for (let i = -1; i <= 1; i++) part(new THREE.BoxGeometry(3.4 - Math.abs(i) * 0.8, 0.5, 0.5), 0x81d4fa, 6.4 + Math.abs(i) * 0.5, 1.8 + i * 1.8, 0);
             } else {
                 let rings = [];
                 for (let i = 0; i <= 36; i++) rings.push(new THREE.Vector3(Math.cos(i * Math.PI / 6) * 2, -2.55 + 5.1 * i / 36, Math.sin(i * Math.PI / 6) * 2));
@@ -558,9 +565,17 @@
             base.rotation.x = -Math.PI / 2; base.position.y = 0.4; grp.add(base);
             return grp;
         }
+        // 道具头上的小牌子：彩色圆角底加名字，一眼知道是啥
+        function sumoNameTag(kind) {
+            let cv = document.createElement('canvas'); cv.width = 128; cv.height = 48; let c = cv.getContext('2d'), col = '#' + ('000000' + SUMO_ITEMS[kind].c.toString(16)).slice(-6);
+            c.fillStyle = col; c.beginPath(); c.moveTo(10, 4); c.lineTo(118, 4); c.quadraticCurveTo(124, 4, 124, 10); c.lineTo(124, 38); c.quadraticCurveTo(124, 44, 118, 44); c.lineTo(10, 44); c.quadraticCurveTo(4, 44, 4, 38); c.lineTo(4, 10); c.quadraticCurveTo(4, 4, 10, 4); c.fill();
+            c.strokeStyle = '#fff'; c.lineWidth = 3; c.stroke(); c.fillStyle = '#fff'; c.font = 'bold 26px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(SUMO_ITEMS[kind].n, 64, 25);
+            let sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthTest: false }));
+            sp.scale.set(10, 3.75, 1); sp.position.y = 15; return sp;
+        }
         function sumoAddItem(g, id, kind, x, z) {
             if (g.items.some(function (it) { return it.id === id; })) return;
-            let mesh = sumoItemMesh(kind); mesh.position.set(x, 0, z); g.pg.add(mesh);
+            let mesh = sumoItemMesh(kind); mesh.scale.setScalar(1.5); mesh.add(sumoNameTag(kind)); mesh.position.set(x, 0, z); g.pg.add(mesh);
             g.items.push({ id: id, kind: kind, x: x, z: z, mesh: mesh, t: Math.random() * 6 });
         }
         function sumoDropMesh(g, mesh) { g.pg.remove(mesh); disposeObject(mesh); }

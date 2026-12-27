@@ -106,7 +106,7 @@
             let out = [];
             while (out.length < take && pool.length) {
                 let i = Math.floor(rnd() * pool.length), c = pool.splice(i, 1)[0];
-                if (out.some(function (o) { return Math.abs(o.x - c.x) + Math.abs(o.z - c.z) < 3; })) continue;
+                if (out.some(function (o) { return Math.abs(o.x - c.x) + Math.abs(o.z - c.z) < 2; })) continue;
                 out.push(c);
             }
             return out;

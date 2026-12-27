@@ -586,7 +586,7 @@
                 }
                 if (!ok) continue;
                 let px = x * TILE, pz = z * TILE;
-                let m = new THREE.Mesh(new THREE.CylinderGeometry(CAKE.platformHalf, CAKE.platformHalf, 2, 16),
+                let m = new THREE.Mesh(new THREE.BoxGeometry(CAKE.platformHalf * 2, 2, CAKE.platformHalf * 2),
                     new THREE.MeshLambertMaterial({ color: 0x5d4037 }));
                 m.position.set(px, CAKE.platformH, pz); scene.add(m);
                 let leg = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, CAKE.platformH, 8),
@@ -694,8 +694,8 @@
             if (mp === 0) { cakeAddBuildings(); cakeAddPlatforms(); }
             else if (mp === 1) { cakeMapAlley(); CAKE.platformCount = 2; cakeAddPlatforms(); }
             else if (mp === 2) { cakeMapMill(); CAKE.platformCount = 2; cakeAddPlatforms(); }
-            else { CAKE.buildingCount = 2; CAKE.platformCount = 9; cakeAddBuildings(); cakeAddPlatforms(); }
-            CAKE.buildingCount = b0; CAKE.platformCount = p0;
+            else { CAKE.buildingCount = 2; CAKE.platformCount = 6; CAKE.platformHalf = 10; cakeAddBuildings(); cakeAddPlatforms(); }
+            CAKE.buildingCount = b0; CAKE.platformCount = p0; CAKE.platformHalf = 6.5;
             cakeMapIdx = mp;
             cakeAddDecor();
         }

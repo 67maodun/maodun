@@ -12,7 +12,7 @@
         ];
         const JAIL_GEAR = {
             smoke: { name: '烟雾弹', col: 0x90a4ae, tip: '扔下一团烟，烟里看不见人。' },
-            shoes: { name: '加速鞋', col: 0xffca28, tip: '5 秒跑得快。' },
+            shoes: { name: '小火箭', col: 0xffca28, tip: '5 秒跑得快。' },
             box: { name: '纸箱', col: 0xa1887f, tip: '钻进去站着不动，对面看不见你，一动就露馅。' }
         };
         const JAIL_GEAR_KINDS = ['smoke', 'shoes', 'box'];
@@ -36,15 +36,16 @@
                     puff.position.set(p[0], p[1], p[2]); body.add(puff);
                 });
             } else if (kind === 'shoes') {
-                let M = function (w, h, d, c, x, y, z) { let q = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m(c)); q.position.set(x, y, z); body.add(q); return q; };
-                M(9.4, 1.5, 4, 0xffffff, 0, -2.8, 0);
-                M(3.6, 2.2, 3.6, 0x1e88e5, 3, -1.2, 0);
-                M(5, 4.6, 3.6, 0x1e88e5, -1.6, -0.3, 0);
-                M(1.6, 0.8, 3, 0x212121, -2.4, 2.2, 0);
-                M(2.4, 0.5, 3, 0xffffff, 1, 0.5, 0).rotation.z = -0.5;
-                for (let i = 0; i < 3; i++) M(0.45, 0.45, 3.9, 0xffffff, 0.4 + i * 1.0, 0.1 - i * 0.55, 0);
-                M(1.6, 1.6, 3.8, 0xffeb3b, -2.6, -0.9, 0).rotation.z = 0.78;
-                M(2, 0.5, 4.2, 0xe53935, 0.4, -2.2, 0);
+                let R = new THREE.Group(); R.rotation.z = 0.7; body.add(R);
+                let add = function (geo, c, x, y, z) { let q = new THREE.Mesh(geo, m(c)); q.position.set(x, y, z); R.add(q); return q; };
+                add(new THREE.CylinderGeometry(1.7, 1.7, 6, 12), 0xeceff1, 0, 0, 0);
+                add(new THREE.ConeGeometry(1.7, 3, 12), 0xe53935, 0, 4.5, 0);
+                add(new THREE.CylinderGeometry(1.75, 1.75, 0.8, 12), 0xe53935, 0, 1.2, 0);
+                [0, 1, 2].forEach(function (i) { let f = add(new THREE.BoxGeometry(0.4, 2.6, 2.2), 0x1e88e5, Math.cos(i * 2.094) * 2, -2.6, Math.sin(i * 2.094) * 2); f.rotation.y = -i * 2.094; });
+                add(new THREE.SphereGeometry(0.7, 8, 6), 0x90caf9, 0, 1.8, 1.6);
+                add(new THREE.ConeGeometry(1.5, 4, 10).rotateX(Math.PI), 0xffa000, 0, -5.2, 0);
+                add(new THREE.ConeGeometry(0.8, 3, 8).rotateX(Math.PI), 0xfff59d, 0, -4.8, 0);
+                let strap = new THREE.Mesh(new THREE.TorusGeometry(2.1, 0.3, 6, 14), m(0x5d4037)); strap.rotation.x = Math.PI / 2; strap.position.y = 0.6; R.add(strap);
             } else {
                 let box = new THREE.Mesh(new THREE.BoxGeometry(6.4, 5.2, 6.4), m(0xc9a26b)); body.add(box);
                 let tape = new THREE.Mesh(new THREE.BoxGeometry(1.3, 5.3, 6.5), m(0x8d6e63)); body.add(tape);
