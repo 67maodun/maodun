@@ -40,22 +40,59 @@
             EGGX.clockTex.needsUpdate = true;
         }
         // 窗：一堵墙，开一个窗洞，窗外有蓝天
-        function eggsWindowBuild(scene, x, z, rot) {
+        // 一座立体的小房子：前墙有窗洞，四面墙、屋顶、地板、天花板、侧面一扇门，绕着走哪边都是完整的。窗洞里看得见屋里的猫。
+        // 本地坐标：前墙在 z=0，房子往 -z 方向伸 15，宽 20；窗在前墙正中，窗台高 3。整个放大 1.8 倍。
+        function eggsWindowBuild(scene, x, z, rot, wallOnly) {
             let g = new THREE.Group();
-            let pts = [];
-            let part = function (w, h, px, py, col) { pts.push({ geo: new THREE.BoxGeometry(w, h, 1.4), col: col, x: px, y: py }); };
-            part(7, 12, -6.5, 6, 0xe8d5b5); part(7, 12, 6.5, 6, 0xe8d5b5); part(6, 3, 0, 1.5, 0xe8d5b5); part(6, 3, 0, 10.5, 0xe8d5b5);
-            part(6.4, 0.5, 0, 3.1, 0x8d5a2b); part(6.4, 0.5, 0, 8.9, 0x8d5a2b); part(0.5, 6, -3.1, 6, 0x8d5a2b); part(0.5, 6, 3.1, 6, 0x8d5a2b); part(0.3, 6, 0, 6, 0x8d5a2b); part(6, 0.3, 0, 6, 0x8d5a2b);
-            pts.push({ geo: new THREE.PlaneGeometry(6, 6), col: 0xbfe6ff, y: 6, z: -3 }, { geo: new THREE.CircleGeometry(0.9, 14), col: 0xfff3a0, x: -1.6, y: 7.6, z: -2.95 });
-            let sky = sleepCatMerge(pts); g.add(sky);
+            let pts = [], C = 0xe8d5b5, T = 0x8d5a2b;
+            let part = function (w, h, d, px, py, pz, col) { pts.push({ geo: new THREE.BoxGeometry(w, h, d), col: col, x: px, y: py, z: pz }); };
+            part(7, 12, 1.4, -6.5, 6, 0, C); part(7, 12, 1.4, 6.5, 6, 0, C); part(6, 3, 1.4, 0, 1.5, 0, C); part(6, 3, 1.4, 0, 10.5, 0, C);
+            part(6.8, 0.6, 1.9, 0, 3.1, 0.2, T); part(6.8, 0.5, 1.7, 0, 8.9, 0.1, T); part(0.5, 6, 1.7, -3.1, 6, 0.1, T); part(0.5, 6, 1.7, 3.1, 6, 0.1, T); part(0.3, 6, 0.6, 0, 6, 0, T); part(6, 0.3, 0.6, 0, 6, 0, T);
+            if (wallOnly) { part(8, 8, 0.5, 0, 6, -2.5, 0xbfe6ff); }
+            else {
+                part(20, 12, 1.2, 0, 6, -15, C); part(1.2, 12, 15, -9.4, 6, -7.5, C); part(1.2, 12, 15, 9.4, 6, -7.5, C);
+                part(19, 0.4, 15, 0, 0.2, -7.5, 0xc9a26b); part(20.4, 0.6, 15.6, 0, 12.2, -7.4, 0x7b5a3a);
+                part(2.4, 9.4, 4.8, 10.1, 4.7, -7.5, 0x5a3a1e); part(0.5, 0.5, 0.5, 10.5, 4.6, -5.6, 0xffd54f);
+                part(2, 4, 2, 5.5, 16, -10, 0x8d6e63);
+                let roof = new THREE.ConeGeometry(14.8, 8.4, 4); roof.rotateY(Math.PI / 4); roof.scale(1, 1, 0.82);
+                pts.push({ geo: roof, col: 0xc0533a, x: 0, y: 16.4, z: -7.4 });
+            }
+            let shell = sleepCatMerge(pts); g.add(shell);
+            let glass = new THREE.Mesh(new THREE.BoxGeometry(6, 6, 0.2), new THREE.MeshLambertMaterial({ color: 0xbfe6ff, transparent: true, opacity: 0.16, depthWrite: false }));
+            glass.position.set(0, 6, 0.3); g.add(glass);
+            let cats = [];
+            if (!wallOnly && typeof sleepCatMake === 'function') {
+                let mk = function (sc, col, px, py, pz, ry) { let c = sleepCatMake(sc, col); c.g.position.set(px, py, pz); c.g.rotation.y = ry; c.baseY = py; c.scale = sc; c.far = false; g.add(c.g); cats.push(c); return c; };
+                let sill = mk(0.8, 0xf0a64a, 1.4, 3.4, -0.2, 0.3);
+                let walker = mk(0.9, 0x9e9e9e, -4, 0.4, -6, Math.PI / 2); walker.walk = { x0: -6.5, x1: 6.5, ph: Math.random() * 6 };
+                let sleeper = mk(0.9, 0xeceff1, 6.5, 0.4, -11, -0.6);
+                walker.farz = true;
+            }
             g.position.set(x, 0, z); g.rotation.y = rot; g.scale.setScalar(1.8); scene.add(g);
             let fx = Math.sin(rot), fz = Math.cos(rot);
-            return { g: g, x: x, z: z, fx: fx, fz: fz, sky: sky };
+            return { g: g, x: x, z: z, rot: rot, fx: fx, fz: fz, sky: shell, cats: cats };
+        }
+        // 房子是实心的，人走不进去：把人的位置换到房子本地坐标，落在墙体范围里就算撞上
+        function eggsHouseBlocks(px, pz) {
+            let W = EGGX.win; if (!W || !W.g.parent) return false;
+            let dx = px - W.x, dz = pz - W.z, c = Math.cos(W.rot), s = Math.sin(W.rot);
+            let lx = (dx * c - dz * s) / 1.8, lz = (dx * s + dz * c) / 1.8;
+            return lx > -11.5 && lx < 12.5 && lz > -17 && lz < 1.8;
+        }
+        function eggsHouseTick(W, dt, t) {
+            if (!W || !W.cats) return;
+            W.cats.forEach(function (c) {
+                sleepCatAnim(c, dt, t);
+                if (c.walk) {
+                    let k = (Math.sin(t * 0.25 + c.walk.ph) + 1) / 2, nx = c.walk.x0 + (c.walk.x1 - c.walk.x0) * k, dir = Math.cos(t * 0.25 + c.walk.ph) > 0 ? 1 : -1;
+                    c.g.position.x = nx; c.g.rotation.y = dir > 0 ? Math.PI / 2 : -Math.PI / 2; c.g.position.y = c.baseY + Math.abs(Math.sin(t * 7)) * 0.12;
+                }
+            });
         }
         function eggsFlyBy(W, scene) {
             let cat = (typeof sleepCatMake === 'function') ? sleepCatMake(0.55, 0xf0a64a) : null; if (!cat) return null;
             cat.g.children.forEach(function (ch) { if (ch.isSprite) ch.visible = false; });
-            let fish = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.8), new THREE.MeshBasicMaterial({ map: sleepCatFishTex(), transparent: true, side: THREE.DoubleSide }));
+            let fish = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.5, 0.5), new THREE.MeshLambertMaterial({ color: 0xd9a35c }));
             W.g.add(cat.g); W.g.add(fish);
             return { cat: cat, fish: fish, t: 0 };
         }
@@ -68,9 +105,10 @@
             let o = R.o, now = EGGX.nowFn ? EGGX.nowFn() : new Date();
             if (!R.eggs) {
                 R.eggs = { clock: eggsClockBuild(o.scene, o.clockPos.x, o.clockPos.z), win: eggsWindowBuild(o.scene, o.winPos.x, o.winPos.z, o.winPos.rot), spinAcc: 0, anchor: null, lastYaw: null, still: 0, winT: 0, fly: null, flyCd: 0, sleepT: 0 };
-                eggsBindVersion();
+                eggsBindVersion(); EGGX.win = R.eggs.win;
             }
             let E = R.eggs;
+            eggsHouseTick(E.win, dt, t);
             // 钟走字，6:07 全场猫一起喵一次
             if (now.getMinutes() !== EGGX.clockMin) { EGGX.clockMin = now.getMinutes(); eggsClockDraw(now); }
             let key = now.getHours() * 60 + now.getMinutes();
@@ -109,7 +147,7 @@
             if (E.winT > 60 && !E.fly) { E.fly = eggsFlyBy(W, o.scene); }
             if (E.fly) {
                 let F = E.fly; F.t += dt; let k = F.t / 4.5;
-                F.cat.g.position.set(-5 + k * 10, 2.4, -1.8); F.cat.g.rotation.y = Math.PI / 2; F.fish.position.set(-5 + k * 10 + 2.6, 3.4 + Math.sin(F.t * 6) * 0.2, -1.8); F.fish.rotation.y = 0;
+                F.cat.g.position.set(-5 + k * 10, 3.5, -1.8); F.cat.g.rotation.y = Math.PI / 2; F.fish.position.set(-5 + k * 10 + 2.6, 4.6 + Math.sin(F.t * 6) * 0.2, -1.8); F.fish.rotation.y = 0;
                 F.cat.legsT = (F.cat.legsT || 0) + dt; F.cat.g.rotation.z = Math.sin(F.t * 16) * 0.12;
                 if (k >= 1) { W.g.remove(F.cat.g); W.g.remove(F.fish); E.fly = null; E.winT = -9999; achEgg('看风景'); }
             }
@@ -156,7 +194,7 @@
             let E = { held: false, fly: null, ask: false, ui: null, cd: 0, bubT: 0 };
             let table = new THREE.Mesh(new THREE.BoxGeometry(9, 4.5, 6), new THREE.MeshLambertMaterial({ color: 0x7b4a2d })); table.position.set(-46, 2.25, -60); S.scene.add(table);
             E.table = table; E.prop = eggsGavelMesh(); E.prop.position.set(-46, 5.4, -60); S.scene.add(E.prop);
-            E.win = eggsWindowBuild(S.scene, -104, 28, Math.PI / 2);
+            E.win = eggsWindowBuild(S.scene, -104, 28, Math.PI / 2, true);
             let host = S.host || (S.renderer.domElement.parentNode);
             if (host && getComputedStyle(host).position === 'static') host.style.position = 'relative';
             let b = document.createElement('button'); b.type = 'button';

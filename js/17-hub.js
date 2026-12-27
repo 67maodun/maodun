@@ -374,6 +374,9 @@
             if (!blockedBySide && hubInHill(newX, prevY, newZ)) {
                 if (!hubInHill(newX, prevY, hub.p.z)) newZ = hub.p.z; else if (!hubInHill(hub.p.x, prevY, newZ)) newX = hub.p.x; else { newX = hub.p.x; newZ = hub.p.z; }
             }
+            if (!blockedBySide && typeof eggsHouseBlocks === 'function' && eggsHouseBlocks(newX, newZ)) {
+                if (!eggsHouseBlocks(newX, hub.p.z)) newZ = hub.p.z; else if (!eggsHouseBlocks(hub.p.x, newZ)) newX = hub.p.x; else { newX = hub.p.x; newZ = hub.p.z; }
+            }
             if (!blockedBySide) { hub.p.x = newX; hub.p.z = newZ; }
             let half = HUB.plazaHalf - 2;
             hub.p.x = Math.max(-half, Math.min(half, hub.p.x));

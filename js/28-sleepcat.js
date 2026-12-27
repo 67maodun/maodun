@@ -100,6 +100,7 @@
             let R = SLEEPCAT.run; if (!R) return;
             SLEEPCAT.run = null;
             if (R.raf) cancelAnimationFrame(R.raf);
+            if (typeof EGGX !== 'undefined') EGGX.win = null;
             R.cats.forEach(function (c) { if (c.g.parent) c.g.parent.remove(c.g); if (c.arm && c.arm.parent) c.arm.parent.remove(c.arm); });
             if (R.hint && R.hint.parentNode) R.hint.parentNode.removeChild(R.hint);
             if (R.sh) { if (R.sh.item && R.sh.item.parent) R.sh.item.parent.remove(R.sh.item); if (R.sh.mesh && R.sh.mesh.parent) R.sh.mesh.parent.remove(R.sh.mesh); if (R.sh.btn && R.sh.btn.parentNode) R.sh.btn.parentNode.removeChild(R.sh.btn); }
