@@ -17754,6 +17754,49 @@ async function enterExit(tab, key) {
             await N.close();
             report('NR1 猫盾追逃稀有事件：停电、多一只追捕者、猫罐头雨，概率两成，联机同种子一样', bad.length === 0, bad.join(' / '));
         }
+        if (want('PF1')) {
+            // PF1 个人主页（作者 12-27）：我的主页画得出、点赞留言过滤、开关关了别人只看到不给看、AI 主页同名一样能点赞留言、真人互看、存档
+            const bad = [];
+            let T = await openTab(chrome, url, { query: 'hcdebug=1' }); await T.eval(`${HIDE} true;`);
+            const J = async (e) => JSON.parse(await T.eval(`JSON.stringify(${e})`));
+            let r = await J(`(function () {
+                let o = {};
+                profOpenMine(); o.mine = !!document.getElementById('prof-cv') && /我的主页/.test(document.getElementById('prof-box').textContent); profClose();
+                o.txt = profText('你好（哈哈）[x]保底') ; o.long = profText('一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十').length;
+                let d = profPublic(); o.full = !!d.lad && !!d.shelf && !!d.msgs;
+                SETTINGS.reg = SETTINGS.reg || {}; settingsSet('prof_lad', false); settingsSet('prof_shelf', false); settingsSet('prof_msgs', false);
+                d = profPublic(); o.hid = !d.lad && !d.nlad && !d.shelf && !d.msgs;
+                profOpen({ d: d, own: false, id: 'someone' }); o.hidTxt = (document.getElementById('prof-box').textContent.match(/不给看/g) || []).length; profClose();
+                settingsSet('prof_lad', true); settingsSet('prof_shelf', true); settingsSet('prof_msgs', true);
+                let a = profAi('路人甲'), b = profAi('路人甲'); o.aiSame = a.lad.t === b.lad.t && a.ach === b.ach && a.shelf.length > 0;
+                profVisitAi('路人甲'); let l0 = profView.d.likes; profLike(); o.aiLike = profView.d.likes === l0 + 1;
+                document.getElementById('prof-in').value = '来看看'; profSend(); o.aiMsg = gState.aiProf['路人甲'].msgs.length === 1; profClose();
+                profOnMsg({ type: 'PROF_LIKE', sender: 'bob', target: gState.id }); profOnMsg({ type: 'PROF_LIKE', sender: 'bob', target: gState.id }); o.likes = profMine().likes;
+                profOnMsg({ type: 'PROF_MSG', sender: 'bob', target: gState.id, text: '嗨（你好）' }); o.msg = profMine().msgs.length === 1 && profMine().msgs[0].t === '嗨你好';
+                settingsSet('prof_msgs', false); profOnMsg({ type: 'PROF_MSG', sender: 'carl', target: gState.id, text: '嗨' }); o.msgOff = profMine().msgs.length === 1; settingsSet('prof_msgs', true);
+                profPending = 'bob'; profOnMsg({ type: 'PROF', sender: 'bob', d: { name: 'x', lad: { t: 99, s: 99 }, shelf: [], likes: -5, msgs: [{ n: 'a', t: '<b>hi</b>' }], title: '称号' } });
+                o.peer = !!profView && profView.d.lad.t === LADDER_TIERS.length - 1 && profView.d.likes === 0 && document.getElementById('prof-box').innerHTML.indexOf('<b>hi</b>') < 0; profClose();
+                saveProgress(); let keep = profMine().likes; gState.profile = null; loadProgress(gState.id); o.save = profMine().likes === keep && profMine().msgs.length === 1;
+                profOpenMine(); profDelMsg(0); o.del = profMine().msgs.length === 0; profClose();
+                return o; })()`);
+            if (!r.mine) bad.push('我的主页没画出来');
+            if (r.txt !== '你好哈哈x') bad.push('留言没过滤 ' + r.txt);
+            if (r.long !== 30) bad.push('留言没限长 ' + r.long);
+            if (!r.full) bad.push('默认应该都给看');
+            if (!r.hid) bad.push('开关关了还露出来');
+            if (r.hidTxt < 3) bad.push('关了没显示不给看 ' + r.hidTxt);
+            if (!r.aiSame) bad.push('AI 主页同名不一样或没展示架');
+            if (!r.aiLike || !r.aiMsg) bad.push('AI 点赞留言不行');
+            if (r.likes !== 1) bad.push('同一个人点两次赞应只算一次 ' + r.likes);
+            if (!r.msg || !r.msgOff) bad.push('留言收不到或关了还收');
+            if (!r.peer) bad.push('真人资料没清洗或没画');
+            if (!r.save) bad.push('存档不对');
+            if (!r.del) bad.push('删不了留言');
+            if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
+            await T.close();
+            report('PF1 个人主页：画得出、点赞留言过滤、三个开关、AI 主页、真人互看、存档', bad.length === 0, bad.join(' / '));
+        }
+
         if (want('NP1')) {
             // NP1 猫盾追逃每局随机通道（作者 12-27）：开洞后墙变空地、地图还连着、AI 找路变近；同种子开的一样；保护局不开；还原干净；左上有张小地图
             const bad = [];
