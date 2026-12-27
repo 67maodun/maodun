@@ -385,7 +385,9 @@
             }
         }
         function eggs67Tick(R, dt, p) {
-            eggs67CatsTick(dt); eggs67FishTick(dt);
+            // 猫潮和鱼干雨按真实时间走：慢手机上帧少，每帧步长有上限会拖很久，这里自己量真实间隔（最多 0.5 秒一步）
+            let tn = performance.now(), rdt = Math.min(0.5, Math.max(dt, E67.lt ? (tn - E67.lt) / 1000 : dt)); E67.lt = tn;
+            eggs67CatsTick(rdt); eggs67FishTick(rdt);
             // 站在广场正中不动
             if (Math.hypot(p.x, p.z) < 7 && R.still > 0.3 && !E67.fish) E67.mid += dt; else if (Math.hypot(p.x, p.z) >= 7) E67.mid = 0;
             if (E67.mid > 6.7) { E67.mid = -9999; eggs67Fish(p, R.o.scene); }

@@ -17752,7 +17752,7 @@ async function enterExit(tab, key) {
                 night.rare.t = NRARE.extraT + 1; nightRareTick(0.1); o.extraGone = !night.rare.extra;
                 nightRareStart('cans'); nightRareTick(0.1); o.cans = night.rare.cans.length;
                 let me = night.survivors[0]; me.hp = 1; let c = night.rare.cans[0]; me.p.set(c.x, me.p.y, c.z); me.gy = 0;
-                for (let i = 0; i < 20; i++) { me.downed = false; me.out = false; me.onChair = false; me.escaped = false; if (me.hp < 2) me.hp = 1; me.p.set(c.x, me.p.y, c.z); nightRareTick(0.1); }   // 局还在后台跑，慢机器上追捕者可能这几帧把人打倒，每步复位
+                for (let i = 0; i < 20; i++) { me.downed = false; me.out = false; me.onChair = false; me.escaped = false; if (me.hp < 2) me.hp = 1; me.p.set(c.x, 0, c.z); nightRareTick(0.1); }   // 局还在后台跑，慢机器上追捕者可能这几帧把人打倒，每步复位
                 o.healed = me.hp === 2;
                 let a = nightRareRoll(12345, true), b = nightRareRoll(12345, true); o.same = a === b;
                 let hits = 0; for (let i = 1; i <= 2000; i++) if (nightRareRoll(i * 7919, false)) hits++; o.rate = hits / 2000;
