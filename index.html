@@ -1362,13 +1362,11 @@
                 <button id="btn-mode-auction" onclick="selectGameMode('auction')" style="margin:0; font-size:11px; padding:7px 2px;">拍卖行</button>
                 <button id="btn-mode-brawl" onclick="selectGameMode('brawl')" style="margin:0; font-size:11px; padding:7px 2px;">对战</button>
                 <button id="btn-mode-crazy" onclick="crazyOpen()" style="margin:0; font-size:11px; padding:7px 2px; background:#6a1b9a; color:#fff;">疯狂</button>
-                <!-- 作者决定先藏起来：监狱救援、躲避球、合作密室、推推乐、爬塔（代码都在，只是大厅里不放入口；要放回来就取消注释）
-                <button id="btn-mode-jail" onclick="selectGameMode('jail')" style="margin:0; font-size:11px; padding:7px 2px;">监狱救援</button>
-                <button id="btn-mode-dodge" onclick="selectGameMode('dodge')" style="margin:0; font-size:11px; padding:7px 2px;">躲避球</button>
-                <button id="btn-mode-escape" onclick="selectGameMode('escape')" style="margin:0; font-size:11px; padding:7px 2px;">合作密室</button>
-                <button id="btn-mode-sumo" onclick="selectGameMode('sumo')" style="margin:0; font-size:11px; padding:7px 2px;">推推乐</button>
-                <button id="btn-mode-tower" onclick="selectGameMode('tower')" style="margin:0; font-size:11px; padding:7px 2px;">爬塔</button>
-                -->
+                <button id="btn-mode-jail" onclick="modePick('jail')" style="margin:0; font-size:11px; padding:7px 2px;">监狱救援</button>
+                <button id="btn-mode-dodge" onclick="modePick('dodge')" style="margin:0; font-size:11px; padding:7px 2px;">躲避球</button>
+                <button id="btn-mode-escape" onclick="modePick('escape')" style="margin:0; font-size:11px; padding:7px 2px;">合作密室</button>
+                <button id="btn-mode-sumo" onclick="modePick('sumo')" style="margin:0; font-size:11px; padding:7px 2px;">推推乐</button>
+                <button id="btn-mode-tower" onclick="modePick('tower')" style="margin:0; font-size:11px; padding:7px 2px;">爬塔</button>
                 <button id="btn-mode-park" onclick="modePick('park')" style="margin:0; font-size:11px; padding:7px 2px;">猫盾乐园</button>
                 <button id="btn-mode-cake" onclick="modePick('cake')" style="margin:0; font-size:11px; padding:7px 2px;">松饼大作战</button>
             </div>
@@ -1965,7 +1963,7 @@
 
     <script>
         // B4：版本号。每次发版手动加一（同一天多次发版就把最后的 -N 加一）。B5 拆文件后，脚本地址也带这个版本号。
-        const GAME_VERSION = '2026.11.5-397';
+        const GAME_VERSION = '2026.11.5-398';
         // B5：脚本拆到 js/ 下面，按这个顺序执行（顺序不能乱，后面的文件要用前面定义的东西）。
         // 地址后面带 ?v=版本号，发新版时浏览器一定拿新文件，不会一半新一半旧。
         // L1：所有文件同时下载（异步），页面上显示"加载中 n/17"；全部到齐、页面也解析完以后再执行。
