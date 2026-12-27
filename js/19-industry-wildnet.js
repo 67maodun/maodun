@@ -140,7 +140,7 @@
                 let mods = W.nmods[k] || (W.nmods[k] = {}), cur = mods[id]; if (cur !== undefined) v = Math.min(cur, v);
                 mods[id] = v; S.n[k + ':' + id] = v;
                 let L = W.cn[k]; if (!L) return;
-                for (let i = 0; i < L.length; i++) { let o = L[i]; if (o.id !== id) continue; if (v <= 0) { if (!o.dead) { o.dead = true; o.n = 0; ind.nodes = ind.nodes.filter(function (x) { return x !== o; }); if (o.tree) ind.stumps.push({ x: o.x, z: o.z, y: o.y }); } } else o.n = Math.min(o.n, v); ind.nodeDirty = true; break; }
+                for (let i = 0; i < L.length; i++) { let o = L[i]; if (o.id !== id) continue; if (v <= 0) { if (!o.dead) { o.dead = true; o.n = 0; if (o.tree) ind.stumps.push({ x: o.x, z: o.z, y: o.y }); } ind.nodes = ind.nodes.filter(function (x) { return x !== o; }); } /* 不管之前是不是已经标了 dead，都要从节点表里拿掉 */ else o.n = Math.min(o.n, v); ind.nodeDirty = true; break; }
             });
             (Array.isArray(m.g) ? m.g : []).forEach(function (e) {
                 let k = String(e[0]), id = +e[1]; if (!/^-?\d+,-?\d+$/.test(k) || !isFinite(id)) return;
