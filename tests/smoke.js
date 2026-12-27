@@ -17769,6 +17769,17 @@ async function enterExit(tab, key) {
                 let seen = {}; for (let i = 0; i < 3000; i++) seen[aiRandomTitle()] = 1; o.ai = !!seen.lad4;
                 gState.ladder = { t: 4, s: 4 }; a = ladderResult(true); o.top = a.t1 === 4 && a.s1 === 5 && !a.up;
                 saveProgress(); gState.ladder = null; loadProgress(gState.id); o.save = gState.ladder && gState.ladder.t === 4 && gState.ladder.s === 5;
+                // 追逃段位
+                gState.ladderNight = null; gState.titles = {};
+                a = ladderNightResult(true); o.n1 = a.s1 === 1 && a.t1 === 0;
+                a = ladderNightResult(false); a = ladderNightResult(false); o.n2 = a.s1 === 0 && a.t1 === 0;
+                for (let i = 0; i < 4; i++) ladderNightResult(true);
+                a = ladderNightResult(true); o.n3 = a.up && a.t1 === 1 && a.reward === TITLES.nl1.name && titleOwned('nl1');
+                o.n4 = ladderHtml(a, NIGHT_TIERS).indexOf(NIGHT_TIERS[1].name) > 0;
+                seen = {}; for (let i = 0; i < 4000; i++) seen[aiRandomTitle()] = 1; o.n5 = !!seen.nl4;
+                saveProgress(); gState.ladderNight = null; loadProgress(gState.id); o.n6 = !!gState.ladderNight && gState.ladderNight.t === 1;
+                gState.gameMode = 'night'; refreshRankUI(); o.n7 = document.getElementById('lobby-rank').innerText.indexOf(NIGHT_TIERS[1].name) >= 0; gState.gameMode = 'blaze';
+                gState.ladderNight = null;
                 gState.ladder = null; return JSON.stringify(o);
             })()`));
             Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('段位 ' + k + ' 不对'); });

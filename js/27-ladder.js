@@ -28,9 +28,9 @@
             return { t0: b.t, s0: b.s, t1: t, s1: s, win: !!win, up: up, reward: reward };
         }
         // 结算框里的段位条：星星一颗颗亮起来，赢了有新星飞进条里，升段整条闪一下、段位名放大
-        function ladderHtml(r) {
+        function ladderHtml(r, tiers) {
             if (!r) return '';
-            let T = LADDER_TIERS[r.t1], col = T.col;
+            let T = (tiers || LADDER_TIERS)[r.t1], col = T.col;
             let star = function (on, anim, i) {
                 return '<svg width="30" height="30" viewBox="0 0 24 24" style="margin:0 2px; ' + (anim ? 'animation:' + anim + '; animation-delay:' + (0.15 + i * 0.08) + 's; ' : '') + '"><path d="M12 2l3 6.5 7 .9-5.1 4.9 1.3 7L12 17.8 5.8 21.3l1.3-7L2 9.4l7-.9z" fill="' + (on ? '#ffca28' : '#cfd8dc') + '" stroke="' + (on ? '#b8860b' : '#90a4ae') + '" stroke-width="1.2" stroke-linejoin="round"/></svg>';
             };
@@ -48,4 +48,30 @@
                 '<div style="margin:12px 0 4px; padding:10px 6px; border-radius:10px; background:#263238; color:#eceff1; text-align:center;' + (r.up ? ' box-shadow:0 0 18px ' + col + ';' : '') + '">' +
                 '<div style="font-size:16px; margin-bottom:6px;">' + head + '</div><div>' + row + '</div>' +
                 '<div style="font-size:12px; color:#b0bec5; margin-top:4px;">' + note + '</div></div>';
+        }
+
+        // ════════════════════════════════════════════════════════
+        //  猫盾追逃段位（作者 12-27）：规矩跟竞技一样，赢加 1 星输扣 1 星，5 星升一段，不掉段，升段送称号。
+        //  逃的逃出去算赢；追的放跑不超过 1 人算赢（跟排位分一个算法）。朋友局不算。
+        //  存档在 gState.ladderNight = { t, s }。
+        // ════════════════════════════════════════════════════════
+        const NIGHT_TIERS = [
+            { name: '夜猫新人', col: '#b0bec5' }, { name: '摸黑的', col: '#9fa8da' }, { name: '墙根溜客', col: '#80cbc4' },
+            { name: '追风猫', col: '#ffab91' }, { name: '夜王', col: '#ce93d8' }
+        ];
+        function ladderNightOf() {
+            let l = gState.ladderNight;
+            return { t: Math.max(0, Math.min(NIGHT_TIERS.length - 1, (l && l.t) | 0)), s: Math.max(0, Math.min(LADDER_STARS, (l && l.s) | 0)) };
+        }
+        function ladderNightResult(win) {
+            if (gState.tutorial) return null;
+            let b = ladderNightOf(), t = b.t, s = b.s, up = false, reward = null, top = t === NIGHT_TIERS.length - 1;
+            if (win) {
+                if (top) s = Math.min(LADDER_STARS, s + 1);
+                else { s++; if (s >= LADDER_STARS) { t++; s = 0; up = true; } }
+            } else s = Math.max(0, s - 1);
+            gState.ladderNight = { t: t, s: s };
+            if (up && TITLES['nl' + t]) { titleGrant('nl' + t); reward = TITLES['nl' + t].name; }
+            saveProgress();
+            return { t0: b.t, s0: b.s, t1: t, s1: s, win: !!win, up: up, reward: reward };
         }

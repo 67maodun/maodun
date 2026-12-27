@@ -354,6 +354,7 @@
                 let won0 = night.side === 'survivor' ? !!(me0 && me0.escaped)
                     : (night.survivors || []).filter(function (q) { return q.escaped; }).length <= 1;
                 coinsSettle('night', won0); text += '<br>' + coinsLine();
+                if (!night.friendly) text += ladderHtml(ladderNightResult(won0), NIGHT_TIERS);
             }
             if (night.raf) cancelAnimationFrame(night.raf);
             nightShowAllBodies();

@@ -561,7 +561,11 @@
             lad1: { name: '住猫窝的', col: '#ffcc80', lad: 1 },
             lad2: { name: '爬架一霸', col: '#a5d6a7', lad: 2 },
             lad3: { name: '别墅业主', col: '#90caf9', lad: 3 },
-            lad4: { name: '城堡主', col: '#ffd54f', lad: 4 }
+            lad4: { name: '城堡主', col: '#ffd54f', lad: 4 },
+            nl1: { name: '摸黑溜达的', col: '#9fa8da', nlad: 1 },
+            nl2: { name: '墙根一霸', col: '#80cbc4', nlad: 2 },
+            nl3: { name: '抓人专业户', col: '#ffab91', nlad: 3 },
+            nl4: { name: '夜里的王', col: '#ce93d8', nlad: 4 }
         };
         // ── 猫盾追逃奖励（M7）──
         // 逃出 10 次（逃生者撤离成功）解锁「发光眼」表情；当追捕者累计抓 30 人解锁称号「夜间猎手」。
@@ -819,6 +823,7 @@
                                     T.night ? '<span style="font-size:11px; color:#9e9e9e;">猫盾追逃当追捕者累计抓 ' + NIGHT_CATCH_GOAL + ' 人送，' + Math.min(NIGHT_CATCH_GOAL, nightStatOf().catch) + '/' + NIGHT_CATCH_GOAL + '</span>' :
                                 T.book ? '<span style="font-size:11px; color:#9e9e9e;">猫盾竞技加成图鉴点满送，' + perkBookLit() + '/' + BLAZE_PERKS.length + '</span>' :
                                     T.grant ? '<span style="font-size:11px; color:#9e9e9e;">' + T.grant + '</span>' :
+                                    T.nlad ? '<span style="font-size:11px; color:#9e9e9e;">猫盾追逃段位升到「' + NIGHT_TIERS[T.nlad].name + '」送</span>' :
                                     T.lad ? '<span style="font-size:11px; color:#9e9e9e;">猫盾竞技段位升到「' + LADDER_TIERS[T.lad].name + '」送</span>' :
                                     T.bz ? '<span style="font-size:11px; color:#9e9e9e;">' + BLAZE_CHARS[T.bz].name + '赢 ' + T.need + ' 场送，' + Math.min(T.need, blazeMasteryOf(T.bz).w) + '/' + T.need + '</span>' :
                                         '<span style="font-size:11px; color:#9e9e9e;">成就「' + ACH_LIST.filter(function (a) { return a.id === T.ach; })[0].name + '」送</span>';
