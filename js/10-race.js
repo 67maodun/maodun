@@ -360,7 +360,7 @@
             }
             let tex = new THREE.CanvasTexture(cv);
             let g = new THREE.Group(), steel = raceMat(0x263943);
-            let board = new THREE.Mesh(new THREE.PlaneGeometry(30, 22.5), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
+            let board = solidSign(30, 22.5, new THREE.MeshBasicMaterial({ map: tex }), 1.6);
             board.position.set(0, 40, 0); g.add(board);
             racePropBox(g, steel, 2.4, 28, 2.4, -12.5, 14, 0); racePropBox(g, steel, 2.4, 28, 2.4, 12.5, 14, 0);
             g.position.set(x, 0, z); g.rotation.y = Math.PI; raceDeco(g);
@@ -415,7 +415,7 @@
             }
             let tex = new THREE.CanvasTexture(cv); tex.wrapS = THREE.RepeatWrapping; tex.repeat.x = 8;
             let checker = new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide });
-            let banner = new THREE.Mesh(new THREE.PlaneGeometry(w - 20, 6.5), checker);
+            let banner = solidSign(w - 20, 6.5, checker, 0.8);
             banner.position.set(0, 40, -3.08); group.add(banner);
             let line = new THREE.Mesh(new THREE.PlaneGeometry(w - 9, 9), checker);
             line.rotation.x = -Math.PI / 2; line.position.y = 0.045; group.add(line);

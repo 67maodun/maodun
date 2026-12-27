@@ -18352,7 +18352,7 @@ async function enterExit(tab, key) {
                     document.getElementById('sys-modal').classList.add('hidden'); introQ.length = 0; introOpen = false;
                     race.racers[0].isPlayer = false; race.phase = 'sim'; race.gateUp = 1;
                     let f = race.forks[0], t = 0, rec = {}, end = f.z1 - (f.z1 - f.z0) * 0.14, signs = 0;
-                    scene.traverse(function (o) { if (o.material && o.material.map && o.geometry && o.geometry.type === 'PlaneGeometry' && Math.abs(o.geometry.parameters.width - 30) < 0.1) signs++; });
+                    scene.traverse(function (o) { if (o.geometry && (o.geometry.type === 'PlaneGeometry' || o.geometry.type === 'BoxGeometry') && Math.abs(o.geometry.parameters.width - 30) < 0.1 && Math.abs(o.geometry.parameters.height - 22.5) < 0.1) signs++; });
                     for (let k = 0; k < 9000; k++) {
                         t += 0.03; raceTickTrack(0.03); raceBoxTick(0.03);
                         race.racers.forEach(function (x, i) { raceTickRacer(x, 0.03); let o = rec[i] = rec[i] || {}; if (o.a === undefined && x.p.z > f.lz) { o.a = t; o.lane = x.lane; } if (o.a !== undefined && o.d === undefined && x.p.z > end) o.d = t - o.a; });

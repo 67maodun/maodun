@@ -1873,3 +1873,10 @@
                 if (p && p.catch) p.catch(function () { });
             } catch (e) { }
         }
+
+// 立着的牌子、横幅：做成有厚度的实心薄板，正反两面都贴图，绕到侧面是一条有厚度的边，不是平片。（作者 12-27：3D 世界里不要平片）
+function solidSign(w, h, faceMat, depth) {
+    let sd = new THREE.MeshLambertMaterial({ color: 0x4a3a2a });
+    let m = new THREE.Mesh(new THREE.BoxGeometry(w, h, depth || 0.8), [sd, sd, sd, sd, faceMat, faceMat]);
+    return m;
+}

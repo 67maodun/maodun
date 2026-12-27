@@ -26,7 +26,7 @@ function auhPlaque(text, me) {
         c.fillStyle = me ? '#1f5fae' : '#3e2723'; c.fillRect(0, 0, w, h); c.strokeStyle = '#e6b84a'; c.lineWidth = 6; c.strokeRect(5, 5, w - 10, h - 10);
         c.fillStyle = '#fff'; c.font = "bold 54px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(text, w / 2, h / 2 + 3);
     });
-    return new THREE.Mesh(new THREE.PlaneGeometry(12, 3.7), new THREE.MeshBasicMaterial({ map: t }));
+    return solidSign(12, 3.7, new THREE.MeshBasicMaterial({ map: t }), 0.6);
 }
 function auhBubble(text) {
     let t = auhTex(512, 128, function (c, w, h) {
@@ -117,7 +117,7 @@ function auHallBuild(G, host) {
         c.fillStyle = '#2a1a14'; c.fillRect(0, 0, w, h); c.strokeStyle = '#e6b84a'; c.lineWidth = 8; c.strokeRect(6, 6, w - 12, h - 12);
         c.fillStyle = '#ffe28a'; c.font = 'bold 56px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(G.v.name, w / 2, h / 2 + 3);
     });
-    let board = new THREE.Mesh(new THREE.PlaneGeometry(64, 16), new THREE.MeshBasicMaterial({ map: sign })); board.position.set(0, 58, -112.8); scene.add(board);
+    let board = solidSign(64, 16, new THREE.MeshBasicMaterial({ map: sign }), 1.6); board.position.set(0, 58, -112.4); scene.add(board);
     // 吊灯：三盏，轻轻摇
     let lamps = [];
     [-50, 0, 50].forEach(function (x, k) {

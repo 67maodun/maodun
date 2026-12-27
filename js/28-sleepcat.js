@@ -291,21 +291,22 @@
             return (SLEEPCAT.tex.fishdry = new THREE.CanvasTexture(cv));
         }
         function sleepCatFishMesh() {
-            let m = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.6), new THREE.MeshBasicMaterial({ map: sleepCatFishTex(), transparent: true, side: THREE.DoubleSide, depthWrite: false }));
-            m.rotation.x = -Math.PI / 2; return m;
+            let top = new THREE.MeshBasicMaterial({ map: sleepCatFishTex(), transparent: true }), sd = new THREE.MeshLambertMaterial({ color: 0xd9a35c });
+            let m = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.5, 1.6), [sd, sd, top, sd, sd, sd]);
+            return m;
         }
         function sleepCatFishTopUp(R, n) {
             if (sleepCatFedLeft() <= 0) return;
             while (R.fish.length < n && R.fish.length + R.carry < 3) {
                 let sp = R.o.freeSpot ? R.o.freeSpot() : null; if (!sp) return;
-                let m = sleepCatFishMesh(); m.position.set(sp.x, (sp.y || 0) + 0.25, sp.z); m.rotation.z = Math.random() * 6.28;
+                let m = sleepCatFishMesh(); m.position.set(sp.x, (sp.y || 0) + 0.25, sp.z); m.rotation.y = Math.random() * 6.28;
                 R.o.scene.add(m); R.fish.push({ m: m, x: sp.x, z: sp.z, y: sp.y || 0 });
             }
         }
         function sleepCatFeedTick(R, dt, t, p, busy) {
             if (!R.fat) return;
             let left = sleepCatFedLeft();
-            R.fish.forEach(function (f, i) { f.m.position.y = f.y + 0.3 + Math.sin(t * 3 + i) * 0.1; f.m.rotation.z += dt * 0.6; });
+            R.fish.forEach(function (f, i) { f.m.position.y = f.y + 0.3 + Math.sin(t * 3 + i) * 0.1; f.m.rotation.y += dt * 0.6; });
             if (R.pend && R.pend.length) { for (let i = R.pend.length - 1; i >= 0; i--) { if ((R.pend[i] -= dt) <= 0) { R.pend.splice(i, 1); sleepCatFishTopUp(R, 3); } } }
             if (p && left > 0) {
                 for (let i = R.fish.length - 1; i >= 0; i--) {
