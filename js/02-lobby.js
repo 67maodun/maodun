@@ -1964,16 +1964,44 @@
         }
         function buySetPrice(items) { let c = 0; Object.keys(items).forEach(function (n) { c += (shopItems[n].price || shopItems[n].v) * items[n]; }); return c; }
         function buySetText(items) { return Object.keys(items).map(function (n) { return n + (items[n] > 1 ? ' ' + items[n] : ''); }).join('、'); }
+        // 套装按钮上的道具小图：六样东西各画一个小 SVG（24 像素）
+        const BUY_SVG = {
+            '猫罐头': '<rect x="5" y="7" width="14" height="12" rx="2" fill="#cfd8dc" stroke="#546e7a"/><rect x="5" y="10" width="14" height="6" fill="#f48fb1"/><path d="M8 13 Q12 10 16 13 Q12 16 8 13Z" fill="#fff"/><ellipse cx="12" cy="7" rx="7" ry="2" fill="#eceff1" stroke="#546e7a"/>',
+            '鱼骨棒': '<path d="M7 12 H18" stroke="#90a4ae" stroke-width="2.6"/><path d="M9 12 L7 6 M12 12 L10 5 M15 12 L13 5 M9 12 L7 18 M12 12 L10 19 M15 12 L13 19" stroke="#90a4ae" stroke-width="2"/><path d="M18 12 L22 7 V17Z" fill="#90a4ae"/><circle cx="5" cy="12" r="3.6" fill="#90a4ae"/><circle cx="4" cy="11" r="0.9" fill="#37474f"/><path d="M1 22 L9 18" stroke="#8d6e63" stroke-width="2"/>',
+            '挎包': '<path d="M7 9 Q12 -1 17 9" fill="none" stroke="#6d4c41" stroke-width="1.8"/><path d="M5 9 H19 L20 20 H4Z" fill="#c68642" stroke="#6d4c41"/><rect x="10" y="12" width="4" height="4" rx="1" fill="#ffd54f" stroke="#6d4c41"/>',
+            '猫薄荷': '<path d="M12 21 V9" stroke="#2e7d32" stroke-width="1.8"/><path d="M12 12 Q5 11 5 5 Q11 5 12 12Z M12 14 Q19 13 19 7 Q13 7 12 14Z M12 9 Q9 4 12 2 Q15 4 12 9Z" fill="#66bb6a" stroke="#2e7d32"/>',
+            '能量糖': '<path d="M3 8 L8 12 L3 16Z M21 8 L16 12 L21 16Z" fill="#ffca28" stroke="#f57f17"/><circle cx="12" cy="12" r="6" fill="#ef5350" stroke="#b71c1c"/><path d="M9 10 Q12 8 15 10" stroke="#fff" stroke-width="1.4" fill="none"/>',
+            '回家哨': '<circle cx="9" cy="14" r="6" fill="#8e44ad" stroke="#4a148c"/><circle cx="9" cy="14" r="2" fill="#ede7f6"/><path d="M14 11 L21 8 V13 L14 16Z" fill="#ab47bc" stroke="#4a148c"/><path d="M9 8 V4" stroke="#4a148c" stroke-width="1.6"/>'
+        };
+        function buySetIcon(n) { return BUY_SVG[n] ? '<svg viewBox="0 0 24 24" width="24" height="24" style="vertical-align:middle;" fill="none" stroke-linejoin="round" stroke-linecap="round">' + BUY_SVG[n] + '</svg>' : ''; }
+        function buySetIcons(items) {
+            return Object.keys(items).map(function (n) { return buySetIcon(n) + (items[n] > 1 ? '<small>x' + items[n] + '</small>' : ''); }).join('') + ' ';
+        }
+        // 买到了：小图从点的那一下飞向仓库
+        function buySetFly(names, fromEl) {
+            try {
+                let to = document.getElementById('garage-stash-container'); if (!to || !fromEl) return;
+                let a = fromEl.getBoundingClientRect(), b = to.getBoundingClientRect();
+                names.forEach(function (n, i) {
+                    let u = buySetIcon(n); if (!u) return;
+                    let im = document.createElement('div'); im.innerHTML = u;
+                    im.style.cssText = 'position:fixed; z-index:99999; width:28px; height:28px; pointer-events:none; left:' + (a.left + a.width / 2 - 14) + 'px; top:' + (a.top + a.height / 2 - 14) + 'px; transition:transform 0.7s ease-in, opacity 0.7s; transition-delay:' + (i * 0.08) + 's;';
+                    document.body.appendChild(im);
+                    requestAnimationFrame(function () { requestAnimationFrame(function () { im.style.transform = 'translate(' + (b.left + 20 + (i % 6) * 22 - a.left - a.width / 2) + 'px,' + (b.top + 20 - a.top - a.height / 2) + 'px) scale(0.6)'; im.style.opacity = '0.2'; }); });
+                    setTimeout(function () { im.remove(); }, 1100 + i * 80);
+                });
+            } catch (e) { }
+        }
         function buySetFind(name) {
             return BUY_SETS.filter(function (s) { return s.name === name; })[0] || (gState.buySets || []).filter(function (s) { return s.name === name; })[0] || null;
         }
         function shopSetsRender() {
             let box = document.getElementById('shop-sets'); if (!box) return;
             let h = BUY_SETS.map(function (s) {
-                return '<div class="shop-item" onclick="buySet(\'' + s.name + '\')" style="text-align:center; background:' + s.col + '; margin-bottom:4px;"><b>' + s.name + '</b>　' + buySetText(s.items) + '　$' + buySetPrice(s.items).toLocaleString() + '</div>';
+                return '<div class="shop-item" onclick="buySet(\'' + s.name + '\')" style="text-align:center; background:' + s.col + '; margin-bottom:4px;"><b>' + s.name + '</b>　' + buySetIcons(s.items) + buySetText(s.items) + '　$' + buySetPrice(s.items).toLocaleString() + '</div>';
             }).join('');
             (gState.buySets || []).forEach(function (s, i) {
-                h += '<div class="shop-item" style="display:flex; gap:6px; align-items:center; background:#fffde7; margin-bottom:4px;"><span onclick="buySet(\'' + s.name + '\')" style="flex:1; text-align:center;"><b>' + s.name + '</b>　' + buySetText(s.items) + '　$' + buySetPrice(s.items).toLocaleString() + '</span>' +
+                h += '<div class="shop-item" style="display:flex; gap:6px; align-items:center; background:#fffde7; margin-bottom:4px;"><span onclick="buySet(\'' + s.name + '\')" style="flex:1; text-align:center;"><b>' + s.name + '</b>　' + buySetIcons(s.items) + buySetText(s.items) + '　$' + buySetPrice(s.items).toLocaleString() + '</span>' +
                     '<button onclick="buySetEdit(' + i + ')" style="margin:0; padding:2px 8px; font-size:12px;">改</button><button onclick="buySetDel(' + i + ')" style="margin:0; padding:2px 8px; font-size:12px; background:#c62828; color:#fff; border:none;">删</button></div>';
             });
             if ((gState.buySets || []).length < BUY_SET_MAX) h += '<div class="shop-item" onclick="buySetEdit(-1)" style="text-align:center; background:#eee; margin-bottom:4px;">自己配一套 ' + (gState.buySets || []).length + '/' + BUY_SET_MAX + '</div>';
@@ -2034,6 +2062,7 @@
             lack.forEach(function (n) { let i = gState.garage.findIndex(function (it) { return it === null; }); gState.garage[i] = { ...shopItems[n], isShop: true }; });
             if (!HUNT_TEST_MONEY) gState.money -= cost;
             initGarage(); blazeFlash('买了' + name + '，花 $' + cost.toLocaleString());
+            buySetFly(lack, window.event && window.event.target && window.event.target.closest ? window.event.target.closest('.shop-item') : null);
         }
         function repairSelected() {
 
