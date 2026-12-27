@@ -17950,6 +17950,46 @@ async function enterExit(tab, key) {
             await N.close();
             report('LD1 猫盾竞技段位：赢加星输扣星、5 星升段送称号、0 星不掉段、AI 戴得到、存档', bad.length === 0, bad.join(' / '));
         }
+        if (want('TB2')) {
+            // TB2 触屏按钮不叠：十一个模式开局后，所有看得见的固定位置按钮和摇杆两两不重叠（重叠面积超过小的那个的 30% 算叠），手机竖屏和横屏各量一遍
+            const bad = [];
+            const M = await openTab(chrome, url, { mobile: true });
+            for (const sz of [[390, 844], [844, 390]]) {
+                await M.send('Emulation.setDeviceMetricsOverride', { width: sz[0], height: sz[1], deviceScaleFactor: 2, mobile: true });
+                for (const key of Object.keys(MODES)) {
+                    await M.eval(`${HIDE} selectGameMode('${key}'); ${MODES[key].start}; true;`);
+                    if (!(await until(M, `chatActiveModeKey() === '${key}'`, 30000))) { bad.push(sz.join('x') + ' ' + key + ' 没开起来'); continue; }
+                    await frames(M, 40); await M.eval(`${HIDE} true;`); await frames(M, 5);
+                    const r = JSON.parse(await M.eval(`(function () {
+                        let list = [];
+                        document.querySelectorAll('button, .action-btn, .joystick-zone').forEach(function (e) {
+                            let cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || e.offsetParent === null && cs.position !== 'fixed') return;
+                            if (e.closest('#sys-modal, .modal, #intro-banner, #game-over')) return;
+                            let b = e.getBoundingClientRect(); if (b.width < 24 || b.height < 24 || b.right < 0 || b.bottom < 0 || b.left > innerWidth || b.top > innerHeight) return;
+                            if (parseFloat(cs.opacity) < 0.05) return;
+                            let pa = e.parentElement; while (pa && !pa.id && pa !== document.body) pa = pa.parentElement;
+                            list.push({ id: (e.id || e.className || e.innerText.slice(0, 6)) + (e.id ? '' : '@' + (pa ? pa.id : '')), l: b.left, r: b.right, t: b.top, b: b.bottom });
+                        });
+                        let o = [];
+                        for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+                            let a = list[i], c = list[j], w = Math.min(a.r, c.r) - Math.max(a.l, c.l), h = Math.min(a.b, c.b) - Math.max(a.t, c.t);
+                            if (w <= 0 || h <= 0) continue;
+                            let small = Math.min((a.r - a.l) * (a.b - a.t), (c.r - c.l) * (c.b - c.t));
+                            if (w * h > small * 0.3) o.push(String(a.id).slice(0, 30) + '/' + String(c.id).slice(0, 30));
+                        }
+                        window.__tbN = list.length; window.__tbJoy = list.some(function (q) { return q.id === 'joystick-left'; });
+                        return JSON.stringify(o);
+                    })()`));
+                    const tbn = await M.eval(`window.__tbN + ',' + window.__tbJoy`); if (process.env.TB_DEBUG) console.log(sz.join('x'), key, tbn);
+                    if (r.length) bad.push(sz.join('x') + ' ' + key + ' 叠了 ' + r.slice(0, 3).join(','));
+                    await M.eval(`${HIDE} ${MODES[key].exit}; true;`);
+                    await until(M, `chatActiveModeKey() === 'hub'`, 30000); await frames(M, 5); await M.eval(`${HIDE} true;`);
+                }
+            }
+            if (M.errors.length) bad.push(M.errors.slice(0, 2).join(' / '));
+            await M.close();
+            report('TB2 触屏按钮不叠：十一个模式开局后按钮和摇杆两两不重叠，竖屏横屏都量', bad.length === 0, bad.join(' / '));
+        }
         if (want('KD1')) {
             // KD1 按键不重复：同一个场景（通用加该模式）里没有两个功能用同一个键；摸猫不用回车；盾按钮不压摇杆
             const bad = [];
