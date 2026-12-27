@@ -58,15 +58,19 @@
                 pts.push({ geo: roof, col: 0xc0533a, x: 0, y: 16.4, z: -7.4 });
             }
             let shell = sleepCatMerge(pts); g.add(shell);
-            let glass = new THREE.Mesh(new THREE.BoxGeometry(6, 6, 0.2), new THREE.MeshLambertMaterial({ color: 0xbfe6ff, transparent: true, opacity: 0.16, depthWrite: false }));
+            let glass = new THREE.Mesh(new THREE.BoxGeometry(6, 6, 0.2), new THREE.MeshLambertMaterial({ color: 0xbfe6ff, transparent: true, opacity: 0.07, depthWrite: false }));
             glass.position.set(0, 6, 0.3); g.add(glass);
             let cats = [];
             if (!wallOnly && typeof sleepCatMake === 'function') {
                 let mk = function (sc, col, px, py, pz, ry) { let c = sleepCatMake(sc, col); c.g.position.set(px, py, pz); c.g.rotation.y = ry; c.baseY = py; c.scale = sc; c.far = false; g.add(c.g); cats.push(c); return c; };
-                let sill = mk(0.8, 0xf0a64a, 1.4, 3.4, -0.2, 0.3);
-                let walker = mk(0.9, 0x9e9e9e, -4, 0.4, -6, Math.PI / 2); walker.walk = { x0: -6.5, x1: 6.5, ph: Math.random() * 6 };
-                let sleeper = mk(0.9, 0xeceff1, 6.5, 0.4, -11, -0.6);
-                walker.farz = true;
+                part2(g, 16, 4.4, 3.6, 0, 2.2, -4.6, 0x8d6e63); part2(g, 5.2, 4.4, 4.4, 6.2, 2.2, -11.8, 0x6d4c41); part2(g, 4.6, 0.5, 3.8, 6.2, 4.65, -11.8, 0xd7ccc8);
+                let sill = mk(1.3, 0xf0a64a, 1.4, 3.4, -0.2, 0.3); sill.awake = true; sill.farz = true;
+                let walker = mk(1.4, 0x9e9e9e, -4, 4.4, -4.6, Math.PI / 2); walker.walk = { x0: -6.5, x1: 6.5, ph: Math.random() * 6 }; walker.farz = true;
+                walker.legs = [[-0.35, 0.45], [0.35, 0.45], [-0.35, -0.45], [0.35, -0.45]].map(function (q) {
+                    let pv = new THREE.Group(); pv.position.set(q[0], 0.2, q[1]); let lb = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.6, 0.2), new THREE.MeshLambertMaterial({ color: 0x757575 })); lb.position.y = -0.3; pv.add(lb); walker.g.add(pv); return pv;
+                });
+                walker.body.scale.y = 1.2;
+                let sleeper = mk(1.4, 0xeceff1, 6.2, 5.1, -11.8, -0.6);
             }
             g.position.set(x, 0, z); g.rotation.y = rot; g.scale.setScalar(1.8); scene.add(g);
             let fx = Math.sin(rot), fz = Math.cos(rot);
@@ -79,13 +83,21 @@
             let lx = (dx * c - dz * s) / 1.8, lz = (dx * s + dz * c) / 1.8;
             return lx > -11.5 && lx < 12.5 && lz > -17 && lz < 1.8;
         }
+        function part2(g, w, h, d, x, y, z, col) { let m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color: col })); m.position.set(x, y, z); g.add(m); return m; }
         function eggsHouseTick(W, dt, t) {
             if (!W || !W.cats) return;
             W.cats.forEach(function (c) {
                 sleepCatAnim(c, dt, t);
                 if (c.walk) {
                     let k = (Math.sin(t * 0.25 + c.walk.ph) + 1) / 2, nx = c.walk.x0 + (c.walk.x1 - c.walk.x0) * k, dir = Math.cos(t * 0.25 + c.walk.ph) > 0 ? 1 : -1;
-                    c.g.position.x = nx; c.g.rotation.y = dir > 0 ? Math.PI / 2 : -Math.PI / 2; c.g.position.y = c.baseY + Math.abs(Math.sin(t * 7)) * 0.12;
+                    c.g.position.x = nx; c.g.rotation.y = dir > 0 ? Math.PI / 2 : -Math.PI / 2; c.g.position.y = c.baseY + 0.55 + Math.abs(Math.sin(t * 8)) * 0.05;
+                    c.body.position.y = 0.3; c.body.scale.y = 1.1; c.head.position.y = 0.42;
+                    c.legs.forEach(function (lg, i) { lg.rotation.x = Math.sin(t * 8 + (i % 2 ? 0 : Math.PI) + (i > 1 ? Math.PI : 0)) * 0.7; });
+                }
+                if (c.awake) {
+                    c.eyes.forEach(function (e) { e.scale.y = 4.5; });
+                    c.tail.rotation.y = 2.4 + Math.sin(t * 3.2) * 0.7; c.head.rotation.y = Math.sin(t * 0.7) * 0.5;
+                    c.zs.forEach(function (q) { q.visible = false; });
                 }
             });
         }
