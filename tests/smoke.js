@@ -17754,6 +17754,42 @@ async function enterExit(tab, key) {
             await N.close();
             report('NR1 猫盾追逃稀有事件：停电、多一只追捕者、猫罐头雨，概率两成，联机同种子一样', bad.length === 0, bad.join(' / '));
         }
+        if (want('SH1')) {
+            // SH1 寻宝展示架（作者 12-27）：摆上去、收回来、存档、3D 画出来、能拿起来看、别人只能看、AI 有架子、真人要得到
+            const bad = [];
+            const N = await openTab(chrome, url);
+            const r = JSON.parse(await N.eval(`(function () {
+                let o = {}; gState.garage = new Array(gState.garage.length).fill(null); gState.shelf = null;
+                gState.garage[0] = { n: itemPool.gold[0].n, v: itemPool.gold[0].v, w: itemPool.gold[0].w, tex: itemPool.gold[0].tex, c: itemPool.gold[0].c };
+                gState.garage[1] = { n: '猫罐头', v: 10000, w: 1, isShop: true };
+                shelfOpenMine(); o.open = !document.getElementById('shelf-modal').classList.contains('hidden');
+                shelfCell(0); o.pick = shelfView.pick === true; shelfPlace(1); o.shopNo = !shelfMine()[0];
+                shelfPlace(0); o.placed = !!shelfMine()[0] && shelfMine()[0].n === itemPool.gold[0].n && !gState.garage.some(function (x) { return x && x.n === itemPool.gold[0].n; });
+                shelfCell(0); o.inspect = shelfView.inspect === 0 && !!document.getElementById('shelf-big');
+                let cv = document.getElementById('shelf-big'); shelfDraw(cv, shelfMine()[0], 1, 1.5);
+                let d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data, n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++; o.drawn = n > 2000;
+                saveProgress(); gState.shelf = null; loadProgress(gState.id); o.save = !!gState.shelf && !!gState.shelf[0] && gState.shelf[0].n === itemPool.gold[0].n;
+                shelfOpenMine(); shelfTake(0); o.take = !shelfMine()[0] && gState.garage.some(function (x) { return x && x.n === itemPool.gold[0].n; });
+                // 别人的：只读，没有收回
+                shelfOpen({ items: shelfAiOf('路人甲'), own: false, title: 'x' }); let n2 = shelfView.items.filter(function (x) { return x; }).length; o.ai = n2 >= 1;
+                let j = 0; while (!shelfView.items[j]) j++; shelfCell(j); o.ro = document.getElementById('shelf-box').innerHTML.indexOf('收回仓库') < 0 && document.getElementById('shelf-box').innerHTML.indexOf('拿不走') > 0;
+                o.aiSame = JSON.stringify(shelfAiOf('路人甲')) === JSON.stringify(shelfAiOf('路人甲'));
+                // 真人：请求和回复
+                let sent = []; let ob = bc.postMessage; bc.postMessage = function (m) { sent.push(m); };
+                gState.shelf = shelfClean([{ n: '黄金书', v: 30000, w: 3, tex: 'book', c: 0xffeb3b }]); shelfOnMsg({ type: 'SHELF_REQ', sender: 'peer-a' });
+                o.reply = sent.length === 1 && sent[0].type === 'SHELF' && sent[0].target === 'peer-a' && sent[0].items[0].n === '黄金书';
+                shelfVisit('peer-a'); o.req = sent[1] && sent[1].type === 'SHELF_REQ';
+                shelfOnMsg({ type: 'SHELF', sender: 'peer-a', items: [{ n: '金苹果', v: 50000, w: 2, tex: 'apple', c: 0xffeb3b }] });
+                o.got = shelfView && !shelfView.own && shelfView.items[0].n === '金苹果';
+                bc.postMessage = ob; shelfClose(); o.close = document.getElementById('shelf-modal').classList.contains('hidden');
+                gState.shelf = null; return JSON.stringify(o);
+            })()`));
+            Object.keys(r).forEach(function (k) { if (!r[k]) bad.push(k); });
+            if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
+            await N.close();
+            report('SH1 寻宝展示架：摆、收、存档、3D 画出来、拿起来看、别人只能看、AI 有架子、真人参观', bad.length === 0, bad.join(' / '));
+        }
+
         if (want('LD1')) {
             // LD1 猫盾竞技段位：赢 +1 星、输 -1 星、5 星升段并送称号；0 星不掉段；存档带着；AI 戴得到新称号；结算有段位条
             const bad = [];

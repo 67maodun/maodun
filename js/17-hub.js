@@ -495,6 +495,10 @@
                 hubProximityTick();
             }, 900 + Math.random() * 600);
         }
+        function hubViewShelf() {
+            if (!hub || !hub.nearby) return;
+            if (hub.nearby.isAI) shelfVisitAi(hub.nearby.name); else shelfVisit(hub.nearby.name);
+        }
         function hubAddFriend() {
             if (!hub || !hub.nearby || hub.nearby.isAI) return;
             friendAdd(hub.nearby.name);
