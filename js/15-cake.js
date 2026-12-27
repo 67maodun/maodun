@@ -465,6 +465,7 @@
                 if (a.isPlayer) cakePlayerMove(a, dt); else cakeAi(a, dt);
             });
             cakeLerpRemotes(dt);
+            cakeMillTick(dt);
             cake.actors.forEach(function (a) {
                 if (a.out) return;
                 a.spd = Math.hypot(a.p.x - px0[a.idx], a.p.z - pz0[a.idx]) / dt;
@@ -629,7 +630,7 @@
 
         // ══ 地上的摆设（作者 12-19，界面审查：地面一整片灰绿太空）：地板铺成餐布格子，撒一些糖浆、黄油、草莓、蓝莓和小松饼。
         // 全是平的或很矮的装饰，不挡路不算碰撞，用 seededRandom 摆，联机每台机器长得一样。
-        let cakeDecor = null;
+        let cakeDecor = null, cakeMapIdx = 0;
         function cakeFloorTex() {
             let c = document.createElement('canvas'); c.width = c.height = 128; let g = c.getContext('2d');
             g.fillStyle = '#f7dcaa'; g.fillRect(0, 0, 128, 128);
@@ -688,8 +689,14 @@
         function cakeBuildArena() {
             blazeBuildArena(true, false, false);
             cakeClearRandomWalls();
-            cakeAddBuildings();
-            cakeAddPlatforms();
+            cakeMillsClear();
+            let mp = cakeMapPick(), b0 = CAKE.buildingCount, p0 = CAKE.platformCount;
+            if (mp === 0) { cakeAddBuildings(); cakeAddPlatforms(); }
+            else if (mp === 1) { cakeMapAlley(); CAKE.platformCount = 2; cakeAddPlatforms(); }
+            else if (mp === 2) { cakeMapMill(); CAKE.platformCount = 2; cakeAddPlatforms(); }
+            else { CAKE.buildingCount = 2; CAKE.platformCount = 9; cakeAddBuildings(); cakeAddPlatforms(); }
+            CAKE.buildingCount = b0; CAKE.platformCount = p0;
+            cakeMapIdx = mp;
             cakeAddDecor();
         }
 
@@ -875,6 +882,7 @@
             scene.fog = new THREE.FogExp2(0xfff3cd, 0.0012);
             gameSeed = seed;   // 建楼/建台子都用 seededRandom，全员种子一样地图就长一样
             cakeBuildArena();
+            setTimeout(function () { if (cake) blazeFlash('地图：' + CAKE_MAPS[cakeMapIdx]); }, 500);
 
             let n = CAKE.playerCount;
             let spawns = cakeEvenSpawns(n);
@@ -931,6 +939,7 @@
             cake.buffs.forEach(function (b) { scene.remove(b.mesh); disposeObject(b.mesh); });
             cake.fx.forEach(function (f) { scene.remove(f.o); f.mat.dispose(); });
             if (cakeDecor) { scene.remove(cakeDecor); cakeDecor = null; }
+            cakeMillsClear();
             clearMazeMeshes();   // 松饼地图自己搭的楼房/跳台也在这一并清掉，不然回大厅还看得见
             cake = null;
             cakeTouchUI(false);

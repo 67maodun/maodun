@@ -17754,6 +17754,41 @@ async function enterExit(tab, key) {
             await N.close();
             report('NR1 猫盾追逃稀有事件：停电、多一只追捕者、猫罐头雨，概率两成，联机同种子一样', bad.length === 0, bad.join(' / '));
         }
+        if (want('CM1')) {
+            // CM1 松饼大作战四张地图（作者 12-27）：同一个种子每台机器挑同一张；小巷有墙挡人；风车转着、扇叶推人、AI 不赖在底下；每张都能跑一阵不报错、AI 不卡死
+            const bad = [];
+            let T = await openTab(chrome, url, { query: 'hcdebug=1' }); await T.eval(`${HIDE} true;`);
+            const J = async (e) => JSON.parse(await T.eval(`JSON.stringify(${e})`));
+            let picks = await J(`(function(){ let o = []; for (let s = 1; s <= 40; s++) { gameSeed = s * 977; o.push(cakeMapPick()); } return o; })()`);
+            if ([0, 1, 2, 3].some(function (k) { return picks.indexOf(k) < 0; })) bad.push('四张图没都挑到 ' + picks.join(''));
+            for (let mp = 0; mp < 4; mp++) {
+                await T.eval(`if (cake) cakeExit(); ${HIDE} window.__mp = ${mp}; cakeMapPick = function () { return window.__mp; }; cakeBegin(null, null, 777); true;`);
+                if (!(await until(T, `!!cake && cake.actors.length >= 6 && cakeMapIdx === ${mp}`, 20000))) { bad.push('地图 ' + mp + ' 进不去'); continue; }
+                try {
+                    let r = await J(`(function(){ let o = { walls: 0, mills: cakeMills.length }; for (let z = 0; z < mSize; z++) for (let x = 0; x < mSize; x++) if (maze[0][z][x] && maze[0][z][x].type === 1) o.walls++; return o; })()`);
+                    if (mp === 1 && r.walls < 120) bad.push('小巷墙太少 ' + r.walls);
+                    if (mp === 2 && r.mills !== 5) bad.push('风车数不对 ' + r.mills);
+                    if (mp === 2) {
+                        r = await J(`(function(){ let m = cakeMills[0], a = cake.me, o = {}; let a0 = cakeMillAngle(m); cake.clock += 1; o.turn = Math.abs(cakeMillAngle(m) - a0) > 0.5;
+                            let ang = cakeMillAngle(m); a.p.set(m.x + Math.cos(ang) * 30, 0, m.z + Math.sin(ang) * 30); a.p.y = 0; let x0 = a.p.x, z0 = a.p.z;
+                            for (let i = 0; i < 6; i++) cakeMillTick(0.03); o.push = Math.hypot(a.p.x - x0, a.p.z - z0) > 3;
+                            a.p.set(m.x + Math.cos(ang + 0.78) * 30, 0, m.z + Math.sin(ang + 0.78) * 30); x0 = a.p.x; z0 = a.p.z; cakeMillTick(0.03); o.free = Math.hypot(a.p.x - x0, a.p.z - z0) < 0.01;
+                            return o; })()`);
+                        if (!r.turn) bad.push('风车没转'); if (!r.push) bad.push('扇叶没推人'); if (!r.free) bad.push('两片叶子中间也被推');
+                    }
+                    r = await J(`(function(){ let a0 = cake.actors.map(function (a) { return [a.p.x, a.p.z]; }), path = cake.actors.map(function () { return 0; }), prev = a0.slice(); cake.me.out = true;
+                        for (let i = 0; i < 900; i++) { cakeTick(1 / 30); cake.actors.forEach(function (a, k) { path[k] += Math.hypot(a.p.x - prev[k][0], a.p.z - prev[k][1]); prev[k] = [a.p.x, a.p.z]; }); }
+                        let st = 0, still = 0; cake.actors.forEach(function (a, k) { if (!isFinite(a.p.x + a.p.z)) st = 99; if (!a.out && !a.isPlayer && path[k] < 40) still++; });
+                        return { st: st, still: still, alive: cake.actors.filter(function (a) { return !a.out; }).length }; })()`);
+                    if (r.st) bad.push('地图 ' + mp + ' 坐标坏了');
+                    if (r.still > 1) bad.push('地图 ' + mp + ' 有 ' + r.still + ' 个 AI 30 秒走不到 40，卡住了');
+                    if (T.errors.length) bad.push('地图 ' + mp + ' ' + T.errors.slice(0, 2).join(' / '));
+                } catch (e) { bad.push('异常 ' + e.message); }
+            }
+            await T.close();
+            report('CM1 松饼大作战四张地图：老广场、小巷、风车广场、台子堆，风车转着推人，AI 不卡死', bad.length === 0, bad.join(' / '));
+        }
+
         if (want('SH1')) {
             // SH1 寻宝展示架（作者 12-27）：摆上去、收回来、存档、3D 画出来、能拿起来看、别人只能看、AI 有架子、真人要得到
             const bad = [];
