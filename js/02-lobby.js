@@ -1937,19 +1937,88 @@
             if (emptyIdx === -1) { showSysModal('仓库满了', '仓库没空位了，先卖掉点东西再买。', [{ label: '知道了' }]); return; }
             if (!HUNT_TEST_MONEY) gState.money -= cost; gState.garage[emptyIdx] = { ...shopItems[n], isShop: true }; initGarage();
         }
-        // 一键买一套：背包和仓库里已经有的不重复买，缺的一起买；钱不够或者仓库放不下就一个都不买
-        const BUY_SETS = {
-            '新手一套': { '鱼骨棒': 1, '猫罐头': 1, '能量糖': 1 },
-            '打怪一套': { '鱼骨棒': 1, '猫罐头': 2, '猫薄荷': 1 },
-            '跑得快一套': { '能量糖': 2, '猫罐头': 1, '挎包': 1 }
-        };
+        // 一键买一套：背包和仓库里已经有的不重复买，缺的一起买；钱不够或者仓库放不下就一个都不买。
+        // 固定几套 + 玩家自己配的（最多 3 套，存档 gState.buySets）
+        const BUY_SETS = [
+            { name: '新手一套', items: { '鱼骨棒': 1, '猫罐头': 1, '能量糖': 1 }, col: '#e3f2fd' },
+            { name: '打怪一套', items: { '鱼骨棒': 1, '猫罐头': 2, '猫薄荷': 1 }, col: '#fce4ec' },
+            { name: '跑得快一套', items: { '能量糖': 2, '猫罐头': 1, '挎包': 1 }, col: '#e8f5e9' },
+            { name: '省钱打怪', items: { '鱼骨棒': 1, '猫罐头': 1 }, col: '#fff3e0' },
+            { name: '省钱回家', items: { '能量糖': 1, '猫罐头': 1 }, col: '#f3e5f5' }
+        ];
+        const BUY_SET_ITEMS = ['猫罐头', '鱼骨棒', '挎包', '猫薄荷', '能量糖', '回家哨'], BUY_SET_MAX = 3;
+        function buySetsClean(raw) {
+            if (!Array.isArray(raw)) return [];
+            return raw.slice(0, BUY_SET_MAX).map(function (s) {
+                if (!s || typeof s.name !== 'string' || !s.items || typeof s.items !== 'object') return null;
+                let it = {}, n = 0;
+                BUY_SET_ITEMS.forEach(function (k) { let v = Math.floor(+s.items[k]); if (v > 0) { it[k] = Math.min(4, v); n += it[k]; } });
+                return n ? { name: s.name.replace(/[<>&"'（）()【】\[\]]/g, '').slice(0, 8) || '我的一套', items: it } : null;
+            }).filter(Boolean);
+        }
+        function buySetPrice(items) { let c = 0; Object.keys(items).forEach(function (n) { c += (shopItems[n].price || shopItems[n].v) * items[n]; }); return c; }
+        function buySetText(items) { return Object.keys(items).map(function (n) { return n + (items[n] > 1 ? ' ' + items[n] : ''); }).join('、'); }
+        function buySetFind(name) {
+            return BUY_SETS.filter(function (s) { return s.name === name; })[0] || (gState.buySets || []).filter(function (s) { return s.name === name; })[0] || null;
+        }
+        function shopSetsRender() {
+            let box = document.getElementById('shop-sets'); if (!box) return;
+            let h = BUY_SETS.map(function (s) {
+                return '<div class="shop-item" onclick="buySet(\'' + s.name + '\')" style="text-align:center; background:' + s.col + '; margin-bottom:4px;"><b>' + s.name + '</b>　' + buySetText(s.items) + '　$' + buySetPrice(s.items).toLocaleString() + '</div>';
+            }).join('');
+            (gState.buySets || []).forEach(function (s, i) {
+                h += '<div class="shop-item" style="display:flex; gap:6px; align-items:center; background:#fffde7; margin-bottom:4px;"><span onclick="buySet(\'' + s.name + '\')" style="flex:1; text-align:center;"><b>' + s.name + '</b>　' + buySetText(s.items) + '　$' + buySetPrice(s.items).toLocaleString() + '</span>' +
+                    '<button onclick="buySetEdit(' + i + ')" style="margin:0; padding:2px 8px; font-size:12px;">改</button><button onclick="buySetDel(' + i + ')" style="margin:0; padding:2px 8px; font-size:12px; background:#c62828; color:#fff; border:none;">删</button></div>';
+            });
+            if ((gState.buySets || []).length < BUY_SET_MAX) h += '<div class="shop-item" onclick="buySetEdit(-1)" style="text-align:center; background:#eee; margin-bottom:4px;">自己配一套 ' + (gState.buySets || []).length + '/' + BUY_SET_MAX + '</div>';
+            box.innerHTML = h;
+        }
+        let buySetDraft = null;
+        function buySetEdit(i) {
+            let cur = i >= 0 ? (gState.buySets || [])[i] : null;
+            buySetDraft = { i: i, name: cur ? cur.name : '', items: cur ? Object.assign({}, cur.items) : {} };
+            buySetEditShow();
+        }
+        function buySetEditShow() {
+            let d = buySetDraft;
+            let rows = BUY_SET_ITEMS.map(function (n) {
+                return '<div style="display:flex; align-items:center; gap:8px; padding:3px 0;"><span style="flex:1; text-align:left;">' + n + '　$' + (shopItems[n].price || shopItems[n].v).toLocaleString() + '</span>' +
+                    '<button onclick="buySetStep(\'' + n + '\',-1)" style="margin:0; padding:2px 10px;">-</button><b id="bse-' + n + '" style="min-width:18px;">' + (d.items[n] || 0) + '</b><button onclick="buySetStep(\'' + n + '\',1)" style="margin:0; padding:2px 10px;">+</button></div>';
+            }).join('');
+            showSysModal(d.i >= 0 ? '改这一套' : '自己配一套',
+                '<div style="text-align:left;">名字 <input id="bse-name" maxlength="8" value="' + d.name + '" placeholder="起个名，最多 8 个字" style="width:60%; padding:4px;"></div>' + rows +
+                '<div id="bse-total" style="margin-top:6px;"></div>',
+                [{ label: '存起来', color: '#5cb85c', onClick: buySetSave }, { label: '算了' }]);
+            buySetTotal();
+        }
+        function buySetStep(n, k) {
+            let d = buySetDraft; if (!d) return;
+            let nm0 = document.getElementById('bse-name'); if (nm0) d.name = nm0.value;
+            d.items[n] = Math.max(0, Math.min(4, (d.items[n] || 0) + k));
+            let b = document.getElementById('bse-' + n); if (b) b.innerText = d.items[n];
+            buySetTotal();
+        }
+        function buySetTotal() { let t = document.getElementById('bse-total'); if (t && buySetDraft) t.innerText = '一共 $' + buySetPrice(buySetDraft.items).toLocaleString(); }
+        function buySetSave() {
+            let d = buySetDraft; if (!d) return;
+            let nm0 = document.getElementById('bse-name'); if (nm0) d.name = nm0.value;
+            let c = buySetsClean([{ name: d.name.trim() || '我的一套', items: d.items }])[0];
+            if (!c) { showSysModal('还没选东西', '至少选一样再存。', [{ label: '知道了', onClick: buySetEditShow }]); return; }
+            let list = gState.buySets || [];
+            if (list.some(function (s, k) { return k !== d.i && s.name === c.name; }) || BUY_SETS.some(function (s) { return s.name === c.name; })) { showSysModal('重名了', '换个名字。', [{ label: '知道了', onClick: function () { d.name = ''; buySetEditShow(); } }]); return; }
+            if (d.i >= 0) list[d.i] = c; else if (list.length < BUY_SET_MAX) list.push(c);
+            gState.buySets = list; buySetDraft = null; saveProgress(); shopSetsRender();
+        }
+        function buySetDel(i) {
+            showSysModal('删掉这一套？', (gState.buySets[i] || {}).name || '', [{ label: '删掉', color: '#c62828', onClick: function () { gState.buySets.splice(i, 1); saveProgress(); shopSetsRender(); } }, { label: '留着' }]);
+        }
         function buySet(name) {
-            let set = BUY_SETS[name]; if (!set) return;
-            let have = {};
+            let set = buySetFind(name); if (!set) return;
+            let items = set.items, have = {};
             (gState.garage || []).concat(gState.inv || []).forEach(function (it) { if (it) have[it.n] = (have[it.n] || 0) + 1; });
             let lack = [], cost = 0;
-            Object.keys(set).forEach(function (n) {
-                let k = set[n] - (have[n] || 0);
+            Object.keys(items).forEach(function (n) {
+                let k = items[n] - (have[n] || 0);
                 for (let i = 0; i < k; i++) { lack.push(n); cost += shopItems[n].price || shopItems[n].v; }
             });
             if (!lack.length) { showSysModal(name, '这套东西你都有了。', [{ label: '知道了' }]); return; }

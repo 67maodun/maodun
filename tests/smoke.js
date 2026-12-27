@@ -18104,6 +18104,19 @@ async function enterExit(tab, key) {
                 gState.money = 1000000; buySet('新手一套'); o.bought = gState.garage.filter(function (x) { return x; }).length === 3 && gState.money === 1000000 - 55000;
                 buySet('新手一套'); o.noDup = gState.garage.filter(function (x) { return x; }).length === 3 && gState.money === 1000000 - 55000;
                 buySet('打怪一套'); o.partial = gState.garage.filter(function (x) { return x; }).length === 5 && gState.money === 1000000 - 55000 - 20000;
+                // 自己配的套装：存档、最多 3 套、重名不行、改、删、买
+                let sv = function (nm, it) { buySetEdit(-1); document.getElementById('bse-name').value = nm; buySetDraft.items = it; buySetSave(); };
+                gState.buySets = []; sv('我的刀', { '鱼骨棒': 2 });
+                o.cSave = gState.buySets.length === 1 && gState.buySets[0].name === '我的刀' && buySetsClean(JSON.parse(JSON.stringify(gState.buySets)))[0].items['鱼骨棒'] === 2;
+                sv('我的刀', { '猫罐头': 1 }); o.dup = gState.buySets.length === 1;
+                sv('空的', {}); o.empty = gState.buySets.length === 1;
+                for (let k = 0; k < 3; k++) sv('套' + k, { '猫罐头': 1 }); o.max3 = gState.buySets.length === 3;
+                buySetEdit(0); buySetDraft.items['鱼骨棒'] = 1; buySetSave(); o.edit = gState.buySets[0].items['鱼骨棒'] === 1;
+                gState.garage = new Array(gState.garage.length).fill(null); gState.inv = new Array(6).fill(null); gState.money = 1000000;
+                buySet('我的刀'); o.buyC = gState.garage.filter(function (x) { return x; }).length === 1 && gState.money === 1000000 - 25000;
+                gState.buySets.splice(0, 1); o.del = gState.buySets.length === 2;
+                shopSetsRender(); let h = document.getElementById('shop-sets').innerText; o.price = h.indexOf('省钱回家') >= 0 && h.indexOf('$30,000') >= 0 && h.indexOf('回家哨') < 0;
+                gState.buySets = [];
                 return JSON.stringify(o);
             })()`));
             Object.keys(r).forEach(function (k) { if (!r[k]) bad.push(k); });
