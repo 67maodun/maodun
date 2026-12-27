@@ -285,7 +285,7 @@
                 scene.add(mesh);
                 // U3：别生在玩家出生点（0, 20）附近，不然一进大厅整屏被一只路人挡住
                 let x, z;
-                do { x = (Math.random() - 0.5) * HUB.plazaHalf; z = (Math.random() - 0.5) * HUB.plazaHalf; } while (Math.hypot(x, z - 20) < HUB_SPAWN_CLEAR);
+                do { x = (Math.random() - 0.5) * HUB.plazaHalf; z = (Math.random() - 0.5) * HUB.plazaHalf; } while (Math.hypot(x, z - 20) < HUB_SPAWN_CLEAR || (typeof eggsHouseBlocks === 'function' && eggsHouseBlocks(x, z)));
                 hub.wanderers.push({
                     name: name, isAI: true, mesh: mesh,
                     p: new THREE.Vector3(x, 0, z), faceDir: { x: 0, z: 1 }, animT: 0,
@@ -296,11 +296,13 @@
         function hubWandererTick(a, dt) {
             if (a.idleT > 0) { a.idleT -= dt; return; }
             if (!a.target || Math.hypot(a.target.x - a.p.x, a.target.z - a.p.z) < 2) {
-                a.target = { x: (Math.random() - 0.5) * HUB.plazaHalf, z: (Math.random() - 0.5) * HUB.plazaHalf };
+                for (let k = 0; k < 6; k++) { a.target = { x: (Math.random() - 0.5) * HUB.plazaHalf, z: (Math.random() - 0.5) * HUB.plazaHalf }; if (!(typeof eggsHouseBlocks === 'function' && eggsHouseBlocks(a.target.x, a.target.z))) break; }
                 if (Math.random() < 0.3) { a.idleT = 1 + Math.random() * 2; return; }
             }
             let dx = a.target.x - a.p.x, dz = a.target.z - a.p.z, n = Math.hypot(dx, dz) || 1;
-            a.p.x += dx / n * HUB.moveSpeed * 0.5 * dt; a.p.z += dz / n * HUB.moveSpeed * 0.5 * dt;
+            let hb = typeof eggsHouseBlocks === 'function' ? eggsHouseBlocks : null, nx2 = a.p.x + dx / n * HUB.moveSpeed * 0.5 * dt, nz2 = a.p.z + dz / n * HUB.moveSpeed * 0.5 * dt;
+            if (hb && hb(nx2, nz2)) { a.target = null; a.idleT = 0.3; return; }
+            a.p.x = nx2; a.p.z = nz2;
             a.faceDir = { x: dx / n, z: dz / n };
         }
         function hubGroundYAt(x, z, curY) {

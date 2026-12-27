@@ -69,7 +69,7 @@
                 walker.legs = [[-0.35, 0.45], [0.35, 0.45], [-0.35, -0.45], [0.35, -0.45]].map(function (q) {
                     let pv = new THREE.Group(); pv.position.set(q[0], 0.2, q[1]); let lb = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.6, 0.2), new THREE.MeshLambertMaterial({ color: 0x757575 })); lb.position.y = -0.3; pv.add(lb); walker.g.add(pv); return pv;
                 });
-                walker.body.scale.y = 1.2;
+                walker.body.scale.y = 1.2; walker.openEyes = true;
                 let sleeper = mk(1.4, 0xeceff1, 6.2, 5.1, -11.8, -0.6);
             }
             g.position.set(x, 0, z); g.rotation.y = rot; g.scale.setScalar(1.8); scene.add(g);
@@ -78,7 +78,7 @@
         }
         // 房子是实心的，人走不进去：把人的位置换到房子本地坐标，落在墙体范围里就算撞上
         function eggsHouseBlocks(px, pz) {
-            let W = EGGX.win; if (!W || !W.g.parent) return false;
+            let W = EGGX.win && EGGX.win.g.parent ? EGGX.win : { x: 42, z: 54, rot: Math.PI };   // 房子还没盖出来时也按固定位置挡，路人出生就不会落在里面
             let dx = px - W.x, dz = pz - W.z, c = Math.cos(W.rot), s = Math.sin(W.rot);
             let lx = (dx * c - dz * s) / 1.8, lz = (dx * s + dz * c) / 1.8;
             return lx > -11.5 && lx < 12.5 && lz > -17 && lz < 1.8;
@@ -91,6 +91,7 @@
                 if (c.walk) {
                     let k = (Math.sin(t * 0.25 + c.walk.ph) + 1) / 2, nx = c.walk.x0 + (c.walk.x1 - c.walk.x0) * k, dir = Math.cos(t * 0.25 + c.walk.ph) > 0 ? 1 : -1;
                     c.g.position.x = nx; c.g.rotation.y = dir > 0 ? Math.PI / 2 : -Math.PI / 2; c.g.position.y = c.baseY + 0.55 + Math.abs(Math.sin(t * 8)) * 0.05;
+                    c.eyes.forEach(function (e) { e.scale.y = 4.5; });
                     c.body.position.y = 0.3; c.body.scale.y = 1.1; c.head.position.y = 0.42;
                     c.legs.forEach(function (lg, i) { lg.rotation.x = Math.sin(t * 8 + (i % 2 ? 0 : Math.PI) + (i > 1 ? Math.PI : 0)) * 0.7; });
                 }
