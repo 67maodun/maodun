@@ -1692,11 +1692,11 @@
         (function () { let v = document.getElementById('lobby-version'); if (v) v.innerText = '版本 ' + GAME_VERSION; })();
         const CHANGELOG = [
             {
-                id: '2026.11.5-344', date: '12 月 26 日', title: '最近更新', items: [
+                id: '2026.11.5-345', date: '12 月 26 日', title: '最近更新', items: [
                     '监狱救援场上有烟雾弹、加速鞋、纸箱，每局还有个变化',
                     '推推乐台上多了 6 种新道具',
+                    '躲避球有大场地了，有掩体和高地',
                     '寻宝出发前有准备好了按钮，商店能一键买套装，还能自己配',
-                    '成就分五档，拿到的排最前',
                     '新成就会冒小红点，设置里能关'
                 ]
             },

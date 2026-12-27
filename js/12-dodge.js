@@ -35,6 +35,7 @@
             a.p.x = Math.max(-halfW, Math.min(halfW, a.p.x));
             if (a.team === 0) a.p.z = Math.max(-halfL, Math.min(-1, a.p.z));
             else a.p.z = Math.max(1, Math.min(halfL, a.p.z));
+            if (dodge && dodge.obst) dodgeObstPush(a);
         }
 
         function dodgeCourtTexture() {
@@ -119,6 +120,7 @@
             }
             let strands = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(net, 3));
             court.add(new THREE.LineSegments(strands, new THREE.LineBasicMaterial({ color: 0xf6e6d6, transparent: true, opacity: 0.75, depthWrite: false })));
+            if (DODGE.big) dodgeBuildBig(court);
             scene.add(court); dodge.meshes.push(court);
         }
 
@@ -477,8 +479,10 @@
                 b.airT += dt;
                 b.vel.y -= DODGE.gravity * dt;
                 b.p.x += b.vel.x * dt; b.p.y += b.vel.y * dt; b.p.z += b.vel.z * dt;
-                if (b.p.y <= 3.5) {
-                    b.p.y = 3.5; b.state = 'idle'; b.vel.set(0, 0, 0); return;
+                dodgeBallObst(b);
+                let floorY = dodgeGroundH(b.p.x, b.p.z) + 3.5;
+                if (b.p.y <= floorY) {
+                    b.p.y = floorY; b.state = 'idle'; b.vel.set(0, 0, 0); return;
                 }
                 let halfW = DODGE.courtW / 2, halfL = DODGE.courtL / 2;
                 if (Math.abs(b.p.x) > halfW || Math.abs(b.p.z) > halfL) {
@@ -633,7 +637,8 @@
 
             // 跳跃：纯位移表达，不影响任何判定，但要吃 10 点体力——现在空格空出来了，
             // 键盘用空格，触屏借猫盾竞技的「跳」键位。
-            let onGround = a.p.y <= 0.01;
+            let gh = dodgeGroundH(a.p.x, a.p.z);
+            let onGround = a.p.y <= gh + 0.01;
             if ((keys[' '] || touchBtn.dodgeJump) && onGround && a.stamina >= DODGE.jumpCost) {
                 a.vy = DODGE.jumpV * DAILY_MOD.jumpMul;
                 a.stamina -= DODGE.jumpCost;
@@ -641,7 +646,7 @@
             keys[' '] = false; touchBtn.dodgeJump = false;
             a.vy = (a.vy || 0) - DODGE.jumpGravity * dt;
             a.p.y += a.vy * dt;
-            if (a.p.y < 0) { a.p.y = 0; a.vy = 0; }
+            if (a.p.y < gh) { a.p.y = gh; a.vy = 0; }
         }
 
         // ── AI：没球就找本方半场里最近的 idle 球去捡；有球就找最近的敌人扔；
@@ -872,6 +877,11 @@
                 else if (!a.netId && amHost) dodgeAi(a, dt);
                 // 联机的真人队友（netId 有值）跟非房主这边的 AI：位置全靠 DODGE_ME/DODGE_W
                 // 网络同步过来，这里不本地再跑一遍逻辑。
+            });
+            if (dodge.plats) dodge.actors.forEach(function (a) {
+                if (a.isPlayer || a.out) return;
+                if (!a.netId && amHost) dodgeAiUnstick(a, dt);
+                a.p.y = dodgeGroundH(a.p.x, a.p.z);
             });
             if (amHost) dodgePickupTick();   // AI 的捡球是自动行为，不管哪队都归房主拍板
             if (amHost) dodgeBallTick(dt);   // 球的飞行/命中判定全归房主——跟世界状态一个道理
@@ -1137,20 +1147,21 @@
         // 15 秒看房间里有没有人也想玩，凑不到就照旧配 AI——跟其它几个模式是同一套。
         // 5v5 快速局：场地短一截、2 分半。开局前把 DODGE 里这几项换掉，联机开局消息里带上 quick。
         const DODGE_SIZES = { full: { teamSize: 10, courtL: 960, matchTime: 240 }, quick: { teamSize: 5, courtL: 560, matchTime: 150 } };
-        function dodgeApplySize(quick) { let z = DODGE_SIZES[quick ? 'quick' : 'full']; Object.keys(z).forEach(function (k) { DODGE[k] = z[k]; }); }
+        function dodgeApplySize(quick, big) { let z = DODGE_SIZES[quick ? 'quick' : 'full']; Object.keys(z).forEach(function (k) { DODGE[k] = z[k]; }); DODGE.big = !!big; DODGE.courtW = big ? DODGE_BIG.W : 240; }
         function dodgeStartGo(crazy, quick) {
-            dodgeApplySize(quick);
+            let big = Math.random() < 0.5;
+            dodgeApplySize(quick, big);
             if (lobbyParty.length > 0) {
                 let ids = [gState.id].concat(lobbyParty.slice(0, DODGE.teamSize - 1));
                 let plan = dodgePlan(ids.map(function (id) { return { id: id }; }));
-                if (ids.length > 1) bc.postMessage({ type: 'DODGE_START', target: '*', sender: gState.id, crazy: !!crazy, quick: !!quick, plan: plan, host: gState.id });
+                if (ids.length > 1) bc.postMessage({ type: 'DODGE_START', target: '*', sender: gState.id, crazy: !!crazy, quick: !!quick, big: big, plan: plan, host: gState.id });
                 dodgeBegin(crazy, plan, gState.id);
                 return;
             }
             mmStart('dodge', DODGE.teamSize, function (ids) {
                 let plan = dodgePlan(ids.map(function (id) { return { id: id }; }));
-                if (ids.length > 1) bc.postMessage({ type: 'DODGE_START', target: '*', sender: gState.id, crazy: !!crazy, quick: !!quick, plan: plan, host: gState.id });
-                dodgeApplySize(quick);   // 等匹配的 15 秒里可能被别的开局改过
+                if (ids.length > 1) bc.postMessage({ type: 'DODGE_START', target: '*', sender: gState.id, crazy: !!crazy, quick: !!quick, big: big, plan: plan, host: gState.id });
+                dodgeApplySize(quick, big);   // 等匹配的 15 秒里可能被别的开局改过
                 dodgeBegin(crazy, plan, gState.id);
             });
         }
@@ -1159,7 +1170,7 @@
             if (!netStartAllowed('dodge', m)) return;
             mmCancel();
             if (dodge) { if (dodge.raf) cancelAnimationFrame(dodge.raf); dodge = null; }
-            dodgeApplySize(m.quick);
+            dodgeApplySize(m.quick, m.big);
             dodgeBegin(m.crazy, m.plan, m.host);
         }
         const DODGE_ME_HZ = 15, DODGE_W_HZ = 12;

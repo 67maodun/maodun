@@ -14561,6 +14561,43 @@ async function enterExit(tab, key) {
             report('IND257 荒野联机 W9a W9b：收到邀请弹卡片、存档键分开、画出别人、掉线撤掉', bad.length === 0, bad.join(' / '));
         }
 
+        if (want('DB1')) {
+            // DB1 躲避球大场地（作者 12-27）：更宽、掩体和柱子、每边一块高地；两队点对称；人被掩体挡住、跳起来过得去；高地斜坡能走上去；球撞掩体弹开；AI 跑一阵不报错
+            const bad = [];
+            let T = await openTab(chrome, url, { query: 'hcdebug=1' }); await T.eval(`${HIDE} true;`);
+            await T.eval(`dodgeApplySize(true, true); dodgeBegin(false); true;`);
+            if (!(await until(T, `!!dodge && !!dodge.obst && dodge.actors.length >= 8`, 20000))) bad.push('大场地进不去');
+            else { try {
+                const J = async (e) => JSON.parse(await T.eval(`JSON.stringify(${e})`));
+                let r = await J(`(function(){ let o = { w: DODGE.courtW, n: dodge.obst.length, plats: dodge.plats.length, sym: true };
+                    dodge.obst.forEach(function (b) { if (!dodge.obst.some(function (c) { return c.kind === b.kind && Math.abs(c.x + b.x) < 0.01 && Math.abs(c.z + b.z) < 0.01 && c.h === b.h; })) o.sym = false; });
+                    let p = dodge.plats[0]; o.top = dodgeGroundH(p.x, p.z); o.rampMid = dodgeGroundH(p.x, p.z + p.dir * (p.hz + 11)); o.off = dodgeGroundH(p.x + 100, p.z);
+                    let q = dodge.plats[1]; o.top2 = dodgeGroundH(q.x, q.z);
+                    // 掩体挡人
+                    let a = dodge.me, b = dodge.obst.filter(function (x) { return x.kind === 'crate' && x.z < 0; })[0]; a.team = 0; a.p.set(b.x - b.hx - 1, 0, b.z); dodgeClampCourt(a); o.pushed = a.p.x < b.x - b.hx - 2;
+                    a.p.set(b.x, 8.5, b.z); dodgeClampCourt(a); o.over = Math.abs(a.p.x - b.x) < 0.01;
+                    // 斜坡上去：从坡底一步步走到平台上，不被推开
+                    let k = dodge.plats[0]; a.p.set(k.x, 0, k.z + k.dir * (k.hz + DODGE_BIG.ramp)); a.team = 0; let ok = true;
+                    for (let z = k.z + k.dir * (k.hz + DODGE_BIG.ramp); Math.abs(z - k.z) > 2; z -= k.dir * 1) { a.p.z = z; a.p.y = dodgeGroundH(a.p.x, a.p.z); dodgeObstPush(a); if (Math.abs(a.p.z - z) > 0.01) { ok = false; break; } }
+                    o.climb = ok && a.p.y > 5;
+                    // 悬崖那面进不去
+                    a.p.set(k.x + k.hx + 1, 0, k.z); dodgeObstPush(a); o.cliff = a.p.x > k.x + k.hx + 2;
+                    // 球撞掩体
+                    let ball = dodge.balls[0]; ball.state = 'flying'; ball.p.set(b.x - b.hx - 6, 6, b.z); ball.vel.set(120, 0, 0); ball.airT = 1; ball.thrownTeam = 0; ball.kind = 'normal';
+                    dodgeBallTick(0.1); o.ballBounce = ball.vel.x <= 0 || ball.state === 'idle';
+                    return o; })()`);
+                if (r.w !== 360 || r.n < 12 || r.plats !== 2 || !r.sym) bad.push('摆放不对 ' + JSON.stringify(r));
+                if (r.top !== 6 || r.top2 !== 6 || !(r.rampMid > 2 && r.rampMid < 4) || r.off !== 0) bad.push('地面高度不对 ' + JSON.stringify(r));
+                ['pushed', 'over', 'climb', 'cliff', 'ballBounce'].forEach(function (k) { if (!r[k]) bad.push(k); });
+                await T.eval(`(function(){ for (let i = 0; i < 900; i++) dodgeTick(1 / 30); return true; })()`);
+                r = await J(`(function(){ let high = 0, bad = 0; dodge.actors.forEach(function (a) { if (a.p.y > 5.5) high++; if (!isFinite(a.p.x + a.p.z + a.p.y)) bad++; }); return { high: high, bad: bad, alive: dodge.actors.filter(function (a) { return !a.out; }).length }; })()`);
+                if (r.bad) bad.push('坐标坏了');
+                if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
+            } catch (e) { bad.push('异常 ' + e.message); } }
+            await T.close();
+            report('DB1 躲避球大场地：掩体、柱子、高地，两队对称，挡人挡球，斜坡能上', bad.length === 0, bad.join(' / '));
+        }
+
         if (want('JG1')) {
             // JG1 监狱救援场上道具和每局变化（作者 12-27）：三种道具中心对称、捡、用；四种变化各自生效；AI 会捡会用；联机事件
             const bad = [];
