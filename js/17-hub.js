@@ -634,7 +634,39 @@
         }
         // 2) 远处的路人用带耳朵的轻量轮廓一次画完；近处和真人还是完整的猫盾
         const HUB_LOD_NEAR = 60;
+        const HUB_FULL_MAX = 2;
         let hubLodDummy = null;
+        // 路人身上十几块网格按材质合并：每个路人从十几次绘制变成几次。路人不做肢体动画，合并后外观不变
+        function hubBakeWanderer(w) {
+            let root = w.mesh; root.updateMatrixWorld(true);
+            let inv = new THREE.Matrix4().copy(root.matrixWorld).invert(), groups = new Map(), olds = [];
+            root.traverse(function (o) {
+                if (!o.isMesh || !o.geometry || !o.geometry.attributes.position || Array.isArray(o.material) || o.isInstancedMesh || o.isSprite) return;
+                let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+                g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
+                if (!groups.has(o.material)) groups.set(o.material, []);
+                groups.get(o.material).push(g); olds.push(o);
+            });
+            let baked = new THREE.Group();
+            groups.forEach(function (list, mat) {
+                let n = 0; list.forEach(function (g) { n += g.attributes.position.count; });
+                let hasUv = list.every(function (g) { return !!g.attributes.uv; }), hasCol = list.every(function (g) { return !!g.attributes.color; });
+                let pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = hasUv ? new Float32Array(n * 2) : null, col = hasCol ? new Float32Array(n * 3) : null, k = 0;
+                list.forEach(function (g) {
+                    let c = g.attributes.position.count; pos.set(g.attributes.position.array, k * 3);
+                    if (g.attributes.normal) nor.set(g.attributes.normal.array, k * 3);
+                    if (hasUv) uv.set(g.attributes.uv.array, k * 2);
+                    if (hasCol) col.set(g.attributes.color.array, k * 3);
+                    k += c; g.dispose();
+                });
+                let geo = new THREE.BufferGeometry();
+                geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+                if (hasUv) geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); if (hasCol) geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+                let m = new THREE.Mesh(geo, mat); baked.add(m);
+            });
+            olds.forEach(function (o) { o.visible = false; });
+            root.add(baked); w.baked = baked;
+        }
         function hubLodSetup() {
             const silhouette = hubMergeParts([
                 { geo: new THREE.CylinderGeometry(3.05, 3.22, 10.8, 8), x: 0, y: 5.4, z: 0, sz: 0.70, color: 0xffffff },
@@ -646,15 +678,19 @@
             // 实例颜色要在第一次画之前就建好：着色器按"有没有实例颜色"编译，第一帧一个都没有的话后面设的颜色全不生效，远处的人就成了黑块
             let white = new THREE.Color(0xffffff); for (let i = 0; i < hub.far.instanceMatrix.count; i++) hub.far.setColorAt(i, white);
             hub.far.count = 0;
+            hub.wanderers.forEach(function (w) { try { hubBakeWanderer(w); } catch (e) { } });
             hub.wanderers.forEach(function (w) { let b = w.mesh.children[0]; w.col = b && b.material ? b.material.color.clone() : new THREE.Color(0xb0bec5); });
         }
         function hubLodTick() {
             if (!hub.far) return;
             if (!hubLodDummy) hubLodDummy = new THREE.Object3D();
             let n = 0, near2 = HUB_LOD_NEAR * HUB_LOD_NEAR;
+            // 最坏情况也要压住绘制数：只有离得最近的 HUB_FULL_MAX 个路人画全身，其余不管多近都用远处的剪影
+            let order = hub.wanderers.map(function (w) { let dx = w.p.x - hub.p.x, dz = w.p.z - hub.p.z; w.d2 = dx * dx + dz * dz; return w; }).sort(function (a, b) { return a.d2 - b.d2; });
+            order.forEach(function (w, rank) { w.rank = rank; });
             hub.wanderers.forEach(function (w) {
-                let dx = w.p.x - hub.p.x, dz = w.p.z - hub.p.z, d2 = dx * dx + dz * dz;
-                let far = d2 > (w.far ? near2 * 0.8 : near2);   // 在边界上别来回闪：变近要多走一段才换回来
+                let d2 = w.d2;
+                let far = d2 > (w.far ? near2 * 0.8 : near2) || w.rank >= HUB_FULL_MAX;   // 在边界上别来回闪：变近要多走一段才换回来
                 w.far = far; w.mesh.visible = !far;
                 if (far && n < hub.far.instanceMatrix.count) {
                     hubLodDummy.position.set(w.p.x, w.p.y, w.p.z);

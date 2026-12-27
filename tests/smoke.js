@@ -1157,6 +1157,14 @@ async function enterExit(tab, key) {
                 return JSON.stringify(o); })()`));
             console.log('      L2 大厅：每帧绘制 ' + r.calls + ' 次，场景里 ' + r.objs + ' 个物体，不动的装饰 ' + r.statics + ' 个网格');
             if (r.calls > 55) bad.push('每帧绘制 ' + r.calls + ' 次（目标 ≤ 55，路人走近时多十几次）');
+            // 最坏情况：所有路人都挪到玩家身边再数，只有最近几个画全身，绘制仍要 ≤ 50
+            const worst = await T.eval(`(function () { hub.wanderers.forEach(function (w, i) { w.p.set(hub.p.x + (i % 6) * 3 - 7, 0, hub.p.z + 10 + Math.floor(i / 6) * 3); w.target = { x: w.p.x, z: w.p.z }; w.idleT = 99; }); return true; })()`);
+            await T.eval(`Object.keys(hub.realPlayers).forEach(function (id) { scene.remove(hub.realPlayers[id].mesh); delete hub.realPlayers[id]; }); true;`);   // 别的标签页进来的真人不算路人
+            await T.eval(`SLEEPCAT.run.eggs.sleepT = -99999; SLEEPCAT.run.eggs.winT = -99999; true;`);   // 彩蛋里的陪睡小猫不算路人最坏情况
+            await frames(T, 30);
+            const wc = Number(await T.eval(`(function () { renderer.render(scene, camera); return renderer.info.render.calls; })()`));
+            console.log('      L2 最坏情况（30 个路人都在身边）：每帧绘制 ' + wc + ' 次 ' + await T.eval(`JSON.stringify([hub.wanderers.filter(function (w) { return w.mesh.visible; }).length, hub.far.count, (function () { let n = 0, wm = hub.wanderers.map(function (w) { return w.mesh; }), inW = 0; scene.traverse(function (o) { if (!(o.isMesh || o.isSprite || o.isLine || o.isPoints)) return; let v = true, p = o, w = false; while (p) { if (!p.visible) v = false; if (wm.indexOf(p) >= 0) w = true; p = p.parent; } if (v) { n++; if (w) inW++; } }); return [n, inW, hub.p.x | 0, hub.p.z | 0]; })()])`));
+            if (!(wc > 0 && wc <= 52)) bad.push('最坏情况绘制 ' + wc + ' 次（目标 ≤ 52）');
             if (!r.farColor) bad.push('远处路人的实例颜色没建（会画成黑块）');
             if (r.statics > 8) bad.push('不动的装饰还有 ' + r.statics + ' 个网格');
             if (r.merge[0] !== -6 || r.merge[1] !== 8 || r.merge[2] !== 0 || r.merge[3] !== 4 || r.merge[4] !== 3 || r.merge[5] !== 24) bad.push('合并结果不对 ' + JSON.stringify(r.merge));
