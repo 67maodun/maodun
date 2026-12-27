@@ -255,7 +255,7 @@
             HUB.board = { x: 0, z: -30 };
             // 板子有厚度（16×8×0.5），只有正面贴字，其它面是木头色；杆子在板子背后，顶端只到板子中间，从哪边看都不穿模
             let woodMat = new THREE.MeshLambertMaterial({ color: 0x8d6e63 });
-            let board = new THREE.Mesh(new THREE.BoxGeometry(16, 8, 0.5), [woodMat, woodMat, woodMat, woodMat, new THREE.MeshBasicMaterial({ map: boardTex }), woodMat]);
+            let board = new THREE.Mesh(boxTwoMats(new THREE.BoxGeometry(16, 8, 0.5), 4), [woodMat, new THREE.MeshBasicMaterial({ map: boardTex })]);
             board.position.set(HUB.board.x, 13, HUB.board.z); scene.add(board); hub.meshes.push(board);
             let post = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 13, 8), woodMat);
             post.position.set(HUB.board.x, 6.5, HUB.board.z - 0.25 - 1.2); scene.add(post); hub.meshes.push(post);
@@ -644,8 +644,9 @@
                 if (!o.isMesh || !o.geometry || !o.geometry.attributes.position || Array.isArray(o.material) || o.isInstancedMesh || o.isSprite) return;
                 let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
                 g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
-                if (!groups.has(o.material)) groups.set(o.material, []);
-                groups.get(o.material).push(g); olds.push(o);
+                let mat = o.material;
+                if (!groups.has(mat)) groups.set(mat, []);
+                groups.get(mat).push(g); olds.push(o);
             });
             let baked = new THREE.Group();
             groups.forEach(function (list, mat) {

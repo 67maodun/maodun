@@ -1882,3 +1882,14 @@ function solidSign(w, h, faceMat, depth) {
     let m = new THREE.Mesh(new THREE.BoxGeometry(w, h, depth || 0.8), [sd, sd, sd, sd, faceMat, faceMat]);
     return m;
 }
+
+        // 方盒只有一个面贴图、其余五面同色：把贴图面挪到索引末尾，分成两组（材质 0 五个面，材质 1 一个面），6 次绘制变 2 次
+        function boxTwoMats(geo, face) {
+            let ix = geo.index.array, t = new ix.constructor(6), last = 30;
+            if (face !== 5) {
+                for (let k = 0; k < 6; k++) { t[k] = ix[face * 6 + k]; ix[face * 6 + k] = ix[last + k]; ix[last + k] = t[k]; }
+                // 面序（右左上下前后）里换过位置后，贴图面的 uv 仍跟着顶点走，不受影响
+            }
+            geo.clearGroups(); geo.addGroup(0, 30, 0); geo.addGroup(30, 6, 1);
+            return geo;
+        }

@@ -317,7 +317,7 @@
         }
         function sleepCatFishMesh() {
             let top = new THREE.MeshBasicMaterial({ map: sleepCatFishTex(), transparent: true }), sd = new THREE.MeshLambertMaterial({ color: 0xd9a35c });
-            let m = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.5, 1.6), [sd, sd, top, sd, sd, sd]);
+            let m = new THREE.Mesh(boxTwoMats(new THREE.BoxGeometry(3.2, 0.5, 1.6), 2), [sd, top]);
             return m;
         }
         function sleepCatFishTopUp(R, n) {
