@@ -1692,6 +1692,13 @@
         (function () { let v = document.getElementById('lobby-version'); if (v) v.innerText = '版本 ' + GAME_VERSION; })();
         const CHANGELOG = [
             {
+                id: '2026.11.5-381', date: '12 月 27 日', title: '最近更新', items: [
+                    '大厅举盾正对前方，按 Q 能把盾丢在地上，过一会儿手上长新的',
+                    '摸猫变长了，手从猫盾自己的手伸出去，摸的时候身体变半透明',
+                    '蹦完一轮大厅会放一大片星星'
+                ]
+            },
+            {
                 id: '2026.11.5-368', date: '12 月 27 日', title: '最近更新', items: [
                     '手机上竞速选技能时先把摇杆和按钮收起来，不再叠在一起',
                     '大厅路人会绕开小房子，推推乐的道具上写了字'
@@ -1702,16 +1709,7 @@
                     '大厅的窗户换成了一座小房子，里面有猫',
                     '竞速的技能提示改通顺了，手机上不压排名'
                 ]
-            },
-            {
-                id: '2026.11.5-357', date: '12 月 27 日', title: '最近更新', items: [
-                    '摸猫改按 V 键，摸的时候猫盾会伸手过去摸',
-                    '盾牌做成了真的盾，举起来看得见',
-                    '睡觉猫的 zzz 变大了，挠人前有个预备动作',
-                    '推推乐的风扇、炸药、球拍、歪一下又重画了'
-                ]
             }
-
         ];
         function changelogHasUnseen() {
             try { return localStorage.getItem('TH_changelog_seen') !== CHANGELOG[0].id; } catch (e) { return false; }

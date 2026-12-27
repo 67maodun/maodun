@@ -18039,6 +18039,13 @@ async function enterExit(tab, key) {
                 let a = s.getBoundingClientRect(), b = j.getBoundingClientRect();
                 return JSON.stringify({ hit: a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top }); })()`));
             if (ov.hit) bad.push('盾按钮压在摇杆上');
+            const dr = JSON.parse(await N.eval(`(function () { let R = SLEEPCAT.run, S = R.sh, d = document.getElementById('sleepcat-drop-btn'), s = document.getElementById('sleepcat-shield-btn'), j = document.getElementById('joystick-left');
+                d.style.display = 'block'; let a = d.getBoundingClientRect(), b = s.getBoundingClientRect(), c = j.getBoundingClientRect();
+                let o = { hitS: a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top, hitJ: a.left < c.right && a.right > c.left && a.top < c.bottom && a.bottom > c.top, key: keyOf('hub', 'sleepcatDrop') };
+                S.picked = true; o.drop = sleepCatShieldDrop(); o.after = [S.has, S.drops.length, !!S.drops[0] && S.drops[0].m.parent === R.o.scene]; S.regrow = 0.05; return JSON.stringify(o); })()`));
+            if (dr.hitS || dr.hitJ) bad.push('丢盾按钮压在盾按钮或摇杆上 ' + JSON.stringify(dr));
+            if (dr.key !== 'q' || !dr.drop || dr.after[0] || dr.after[1] !== 1 || !dr.after[2]) bad.push('丢盾不对 ' + JSON.stringify(dr));
+            if (!(await until(N, `SLEEPCAT.run.sh.has && SLEEPCAT.run.sh.mesh`, 6000))) bad.push('丢盾后手上没长出新盾');
             report('KD1 按键不重复、摸猫不用回车、盾按钮不压摇杆', bad.length === 0, bad.join(' / '));
             await N.close();
         }

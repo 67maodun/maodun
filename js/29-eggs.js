@@ -375,12 +375,34 @@
             b.onclick = function () { eggsClockHit(); };
             document.body.appendChild(b); EGGX.clockBtn = b;
         }
+        // 蹦六七：大星星一波接一波往外炸，头上冒一个大大的"六七！"，持续 3 秒多。星星用一个点云一次画完，字一张牌
+        function eggs67JumpShow(R, p) {
+            let N = 90, pos = new Float32Array(N * 3), vel = [], sc = R.o.scene;
+            for (let i = 0; i < N; i++) { let a = Math.random() * 6.283, sp = 8 + Math.random() * 14; vel.push({ x: Math.cos(a) * sp, z: Math.sin(a) * sp, y: 6 + Math.random() * 12, d: (i % 3) * 0.55 }); pos[i * 3] = p.x; pos[i * 3 + 1] = (p.y || 0) + 8; pos[i * 3 + 2] = p.z; }
+            let geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+            let mat = new THREE.PointsMaterial({ map: eggsStarTex(), size: 3, transparent: true, depthWrite: false, sizeAttenuation: true });
+            let pts = new THREE.Points(geo, mat); pts.frustumCulled = false; sc.add(pts);
+            let cv = document.createElement('canvas'); cv.width = 256; cv.height = 128; let c = cv.getContext('2d');
+            c.font = 'bold 96px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 12; c.strokeStyle = '#ffffff'; c.strokeText('六七！', 128, 66); c.fillStyle = '#ff7a00'; c.fillText('六七！', 128, 66);
+            let tx = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthTest: false })); tx.scale.set(14, 7, 1); tx.position.set(p.x, (p.y || 0) + 15, p.z); sc.add(tx);
+            try { sfxPlay([880, 1320, 1760], 0.35, 0.09, 'triangle'); setTimeout(function () { sfxPlay([1100, 1500, 2000], 0.3, 0.09, 'triangle'); }, 700); } catch (e) { }
+            let t0 = performance.now(), ox = p.x, oz = p.z, oy = (p.y || 0) + 8;
+            (function step() {
+                let t = (performance.now() - t0) / 1000;
+                if (t > 3.6) { sc.remove(pts); sc.remove(tx); geo.dispose(); mat.dispose(); tx.material.map.dispose(); tx.material.dispose(); return; }
+                let a = geo.attributes.position.array;
+                for (let i = 0; i < N; i++) { let v = vel[i], u = Math.max(0, t - v.d); a[i * 3] = ox + v.x * u; a[i * 3 + 2] = oz + v.z * u; a[i * 3 + 1] = oy + v.y * u - 9 * u * u; }
+                geo.attributes.position.needsUpdate = true; mat.opacity = Math.min(1, (3.6 - t) * 1.2);
+                tx.position.y = (p.y || 0) + 15 + Math.min(t, 1) * 3; tx.material.opacity = Math.min(1, (3.6 - t) * 1.5); tx.scale.setScalar(1); tx.scale.set(14 * (1 + 0.08 * Math.sin(t * 14)), 7 * (1 + 0.08 * Math.sin(t * 14)), 1);
+                requestAnimationFrame(step);
+            })();
+        }
         function eggsJumpCount() {
             let R = SLEEPCAT.run; if (!R || !R.o.clockPos) return;
             let nowT = performance.now(); E67.jt = (E67.jt || []).filter(function (x) { return nowT - x < 6700; }); E67.jt.push(nowT);
             if (E67.jt.length >= 6) {
                 E67.jt = [];
-                let p = R.o.pos(); if (p) eggsStarBurst(new THREE.Vector3(p.x, (p.y || 0) + 8, p.z));
+                let p = R.o.pos(); if (p) eggs67JumpShow(R, p);
                 try { blazeFlash('腿都蹦酸了'); } catch (e) { } achEgg('蹦六七');
             }
         }
