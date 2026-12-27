@@ -2692,18 +2692,18 @@ async function enterExit(tab, key) {
         }
 
         if (want('HM1')) {
-            // HM1 作者决定先藏起来的 5 个模式（监狱救援、躲避球、合作密室、推推乐、爬塔）：大厅里没有入口，别的模式的入口还在；代码还在，直接调用照样能进
+            // HM1 作者 12-27 要求把藏起来的 5 个模式放回大厅：每个模式大厅里都有入口，点了能选中
             const bad = [];
             const T = await openTab(chrome, url);
-            const r = JSON.parse(await T.eval(`JSON.stringify({ hidden: ['jail', 'dodge', 'escape', 'sumo', 'tower'].filter(function (k) { return !!document.getElementById('btn-mode-' + k); }),
-                shown: ['hunt', 'night', 'blaze', 'race', 'park', 'cake'].filter(function (k) { return !document.getElementById('btn-mode-' + k); }) })`));
-            if (r.hidden.length) bad.push('这些入口还在 ' + r.hidden.join());
-            if (r.shown.length) bad.push('这些入口不见了 ' + r.shown.join());
-            await T.eval(`${HIDE} selectGameMode('jail'); true;`);
-            if ((await T.eval(`gState.gameMode`)) !== 'jail') bad.push('直接调用 selectGameMode 进不了隐藏的模式');
+            const miss = JSON.parse(await T.eval(`JSON.stringify(['hunt', 'night', 'blaze', 'race', 'park', 'cake', 'jail', 'dodge', 'escape', 'sumo', 'tower'].filter(function (k) { return !document.getElementById('btn-mode-' + k); }))`));
+            if (miss.length) bad.push('这些入口不见了 ' + miss.join());
+            for (const k of ['jail', 'dodge', 'escape', 'sumo', 'tower']) {
+                await T.eval(`${HIDE} document.getElementById('btn-mode-${k}') && document.getElementById('btn-mode-${k}').click(); true;`);
+                if ((await T.eval(`gState.gameMode`)) !== k) bad.push('点按钮选不中 ' + k);
+            }
             if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
             await T.close();
-            report('HM1 隐藏 5 个模式：大厅里没有入口，其余入口还在，代码还能直接调用', bad.length === 0, bad.join(' / '));
+            report('HM1 藏起来的 5 个模式放回大厅：有入口，点了能选中', bad.length === 0, bad.join(' / '));
         }
 
         if (want('MI1')) {
