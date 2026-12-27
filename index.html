@@ -196,6 +196,9 @@
         body.pad-ui:not(:has(#screen-lobby:not(.hidden))) #chat-toggle:not([data-m="1"]):not([data-m="2"])::after { content: ''; position: absolute; left: 11px; top: 20px; border: 4px solid transparent; border-top: 5px solid #fff; border-bottom: 0; }
         /* 推推乐出局看别人：跳和动作按钮不用了先收起来，不挨着回大厅 */
         body:has(#nm-spectate-bar[style*="flex"]) #blaze-jump-btn, body:has(#nm-spectate-bar[style*="flex"]) #nm-act-btn { display: none !important; }
+        /* 手机上躲避球体力条贴到最底边，让开跑按钮 */
+        body.pad-ui #blaze-bottom { bottom: 2px !important; }
+        body.pad-ui #blaze-bottom #blaze-hptxt { font-size: 11px !important; margin-top: 0 !important; }
         /* 横屏：左边那列改成顶上一排，能左右滑，摇杆就不压它了；"跳"挪到底栏上面，别顶到开始游戏 */
         @media (max-height: 520px) {
             body.pad-ui #lobby-tl { top: 26px; left: 8px; right: calc(min(320px, 50vw) + 22px); width: auto; max-height: none; display: flex; align-items: center; gap: 6px; padding: 4px 6px; overflow-x: auto; overflow-y: hidden; }
@@ -1961,7 +1964,7 @@
 
     <script>
         // B4：版本号。每次发版手动加一（同一天多次发版就把最后的 -N 加一）。B5 拆文件后，脚本地址也带这个版本号。
-        const GAME_VERSION = '2026.11.5-391';
+        const GAME_VERSION = '2026.11.5-392';
         // B5：脚本拆到 js/ 下面，按这个顺序执行（顺序不能乱，后面的文件要用前面定义的东西）。
         // 地址后面带 ?v=版本号，发新版时浏览器一定拿新文件，不会一半新一半旧。
         // L1：所有文件同时下载（异步），页面上显示"加载中 n/17"；全部到齐、页面也解析完以后再执行。
