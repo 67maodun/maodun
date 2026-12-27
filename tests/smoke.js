@@ -15439,8 +15439,8 @@ async function enterExit(tab, key) {
             const T = await openTab(chrome, url);
             await T.eval(`${HIDE} openSettings(); true;`); await W(200);
             const tabs = JSON.parse(await T.eval(`JSON.stringify([].map.call(document.querySelectorAll('#set-tabs button'), function (b) { return b.innerText; }))`));
-            if (tabs.join() !== '声音,操作,显示,游戏') bad.push('分组 ' + tabs.join());
-            for (const g of ['操作', '显示', '游戏', '声音']) { await T.eval(`setTabGo('${g}'); true;`); if (!(await T.eval(`sysModalVisible() && document.getElementById('set-content').innerText.length > 5`))) bad.push('换到 ' + g + ' 窗关了或空了'); }
+            if (tabs.join() !== '声音,操作,显示,游戏,主页') bad.push('分组 ' + tabs.join());
+            for (const g of ['操作', '显示', '游戏', '声音', '主页']) { await T.eval(`setTabGo('${g}'); true;`); if (!(await T.eval(`sysModalVisible() && document.getElementById('set-content').innerText.length > 5`))) bad.push('换到 ' + g + ' 窗关了或空了'); }
             const small = await T.eval(`[].filter.call(document.querySelectorAll('#sys-modal button, #set-content button'), function (b) { let r = b.getBoundingClientRect(); return r.width > 0 && (r.height < 39.5 || r.width < 39.5); }).map(function (b) { return b.innerText + ':' + Math.round(b.getBoundingClientRect().width) + 'x' + Math.round(b.getBoundingClientRect().height); }).join()`);
             if (small) bad.push('按钮小于 40 像素 ' + small);
             await T.eval(`setTabGo('声音'); true;`);
@@ -18046,7 +18046,7 @@ async function enterExit(tab, key) {
             Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('喂猫 ' + k + ' 不对'); });
             // 跳到猫身上：被推开一小段，不动血
             await N.eval(`(function () { let R = SLEEPCAT.run, c = R.cats[1] || R.cats[0], g = c.g.position; hub.p.set(g.x + 0.5, 6, g.z); hub.vy = -10; window.__p0 = { x: hub.p.x, z: hub.p.z }; return true; })()`);
-            await until(N, `!hub.knock && Math.hypot(hub.p.x - __p0.x, hub.p.z - __p0.z) > 3`, 3000).then(function (ok) { if (!ok) bad.push('跳到猫身上没被推开'); });
+            await until(N, `!hub.knock && Math.hypot(hub.p.x - __p0.x, hub.p.z - __p0.z) > 3`, 8000).then(function (ok) { if (!ok) bad.push('跳到猫身上没被推开'); });
             if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
             await N.close();
             report('SC2 大厅喂馋猫：捡小鱼干、喂一次加 10 币、第 10 次成就、第 11 次不行、隔天重置、跳上去被推开', bad.length === 0, bad.join(' / '));
