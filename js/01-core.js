@@ -264,7 +264,7 @@
         // v7：猫盾寻宝多了 HUNT_BIG_REQ / HUNT_BIG_ACK（大金上限全队共用，H16b），猫薄荷多了 HUNT_REVIVE（H24）
         // v12：猫盾寻宝卡掉线的人能回到同一局，新消息 HUNT_REJOIN、HUNT_REPLAY（P6 第三批后半）
         // v11：Boss 测试版——START_MAP 多了 boss 字段，新消息 BOSS_HIT / BOSS_HP，ROOM_HELLO 多了 mark（头顶皇冠）；地图 4 的 mapDiff 'map4' 也算在这一版
-        const NET_PROTO = 19;   // 19：荒野联机多了 WL_ANI、WL_FUR、WL_CHEST、WL_DROP、WL_HOST、WL_REVOKE。18：竞速多了 RACE_ITEM，垫子和黏液同步。17：竞速多了 RACE_SKILL，真人放的技能同步给别的机器（12-24）。16：WL_MOD / WL_HELLO 改动同步（12-17）。15：荒野联机 WL_ 开头的消息（12-17）。14：寻宝商店道具改名，消息里带的道具名变了（12-13）
+        const NET_PROTO = 20;   // 20：猫盾寻宝仓库多了 HUNT_READY（准备好了）。19：荒野联机多了 WL_ANI、WL_FUR、WL_CHEST、WL_DROP、WL_HOST、WL_REVOKE。18：竞速多了 RACE_ITEM，垫子和黏液同步。17：竞速多了 RACE_SKILL，真人放的技能同步给别的机器（12-24）。16：WL_MOD / WL_HELLO 改动同步（12-17）。15：荒野联机 WL_ 开头的消息（12-17）。14：寻宝商店道具改名，消息里带的道具名变了（12-13）
         const NET_PREFIX = 'maodun-v' + NET_PROTO + '-';
         const DEFAULT_ROOM_CODE = 'lobby';   // 没手动开过小房间的人，默认都进这一个，大厅才是真的"大家在一起"
         // 这一整套匹配等待（matchPool/matchLeader/night-wait 那个浮层）早就写好了，
@@ -1502,8 +1502,10 @@
                 if (msg.target !== '*' && msg.target !== gState.id) return;
                 // 猫盾寻宝开局只拉自己队里的人：之前房间里谁开都会把全房间的人拽进去，别的模式打一半也会被拽走
                 if ((msg.type === 'START_GARAGE' || msg.type === 'START_MAP') && !(msg.sender && lobbyParty.indexOf(msg.sender) >= 0)) return;
-                if (msg.type === 'START_GARAGE') {
-                    huntOptOut = false;
+                if (msg.type === 'HUNT_READY') {
+                    huntReadyOn(msg);
+                } else if (msg.type === 'START_GARAGE') {
+                    huntOptOut = false; huntReadySet = {};
                     nav('screen-garage'); initGarage();
                 } else if (msg.type === 'START_MAP') {
                     if (huntOptOut) return;   // 从仓库回了大厅的人，不再被拉进这一局（H7）

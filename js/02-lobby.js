@@ -536,7 +536,7 @@
             // 只有真的组了队（lobbyParty 非空）才需要等房主，单纯房间里有陌生人
             // 不该拦你自己开猫盾寻宝。
             if (lobbyParty.length && !peerIsHost) { showSysModal('提示', '等房主开局。', [{ label: '确定' }]); return; }
-            huntOptOut = false;
+            huntOptOut = false; huntReadySet = {};
             huntRebuildTeam();
             bc.postMessage({ type: 'START_GARAGE', target: '*', sender: gState.id });
             nav('screen-garage'); initGarage();
@@ -575,6 +575,32 @@
             gState.selectedSlot = 0; gState.selectedContainer = 'inv';
             saveProgress();
             nav('screen-lobby');
+        }
+
+        // 出发前「准备好了」：单人一按马上开；组队要所有真人都按了才开，AI 一直算准备好。
+        // 房主自己也得按，不能替别人跳过准备
+        let huntReadySet = {};
+        function huntHumans() { return (gState.team || []).filter(function (m) { return !m.isAI; }).map(function (m) { return m.id; }); }
+        function huntReadyUI() {
+            let b = document.getElementById('start-game-btn'); if (!b) return;
+            let hs = huntHumans(), n = hs.filter(function (id) { return huntReadySet[id]; }).length;
+            if (lobbyParty.length === 0 || hs.length <= 1) { b.innerText = '准备好了'; return; }
+            b.innerText = huntReadySet[gState.id] ? '等大家 ' + n + '/' + hs.length : '准备好了 ' + n + '/' + hs.length;
+        }
+        function huntReadyCheck() {
+            if (!(lobbyParty.length === 0 || peerIsHost)) return;
+            let hs = huntHumans();
+            if (hs.length && hs.every(function (id) { return huntReadySet[id]; })) { huntReadySet = {}; requestEnterMap(); }
+        }
+        function huntReadyPress() {
+            if (lobbyParty.length === 0 || huntHumans().length <= 1) { huntReadySet = {}; requestEnterMap(); return; }
+            huntReadySet[gState.id] = true;
+            bc.postMessage({ type: 'HUNT_READY', target: '*', sender: gState.id });
+            huntReadyUI(); huntReadyCheck();
+        }
+        function huntReadyOn(m) {
+            if (!m.sender || lobbyParty.indexOf(m.sender) < 0) return;
+            huntReadySet[m.sender] = true; huntReadyUI(); huntReadyCheck();
         }
 
         function requestEnterMap() {
@@ -1887,7 +1913,7 @@
                 }
             }
 
-            let me = gState.team.find(function (t) { return t.id === gState.id; }); document.getElementById('start-game-btn').style.display = (me && me.isLeader) ? 'block' : 'none';
+            document.getElementById('start-game-btn').style.display = 'block'; huntReadyUI();
             saveProgress();
         }
 
@@ -1910,6 +1936,29 @@
             if (!HUNT_TEST_MONEY && gState.money < cost) { showSysModal('钱不够', '买' + n + '还差 $' + (cost - gState.money).toLocaleString() + '。', [{ label: '知道了' }]); return; }
             if (emptyIdx === -1) { showSysModal('仓库满了', '仓库没空位了，先卖掉点东西再买。', [{ label: '知道了' }]); return; }
             if (!HUNT_TEST_MONEY) gState.money -= cost; gState.garage[emptyIdx] = { ...shopItems[n], isShop: true }; initGarage();
+        }
+        // 一键买一套：背包和仓库里已经有的不重复买，缺的一起买；钱不够或者仓库放不下就一个都不买
+        const BUY_SETS = {
+            '新手一套': { '鱼骨棒': 1, '猫罐头': 1, '能量糖': 1 },
+            '打怪一套': { '鱼骨棒': 1, '猫罐头': 2, '猫薄荷': 1 },
+            '跑得快一套': { '能量糖': 2, '猫罐头': 1, '挎包': 1 }
+        };
+        function buySet(name) {
+            let set = BUY_SETS[name]; if (!set) return;
+            let have = {};
+            (gState.garage || []).concat(gState.inv || []).forEach(function (it) { if (it) have[it.n] = (have[it.n] || 0) + 1; });
+            let lack = [], cost = 0;
+            Object.keys(set).forEach(function (n) {
+                let k = set[n] - (have[n] || 0);
+                for (let i = 0; i < k; i++) { lack.push(n); cost += shopItems[n].price || shopItems[n].v; }
+            });
+            if (!lack.length) { showSysModal(name, '这套东西你都有了。', [{ label: '知道了' }]); return; }
+            if (!HUNT_TEST_MONEY && gState.money < cost) { showSysModal('钱不够', '买' + name + '还差 $' + (cost - gState.money).toLocaleString() + '，一个都没买。', [{ label: '知道了' }]); return; }
+            let free = gState.garage.filter(function (it) { return it === null; }).length;
+            if (free < lack.length) { showSysModal('仓库放不下', name + '还缺 ' + lack.length + ' 样，仓库只剩 ' + free + ' 格，先清出来再买。', [{ label: '知道了' }]); return; }
+            lack.forEach(function (n) { let i = gState.garage.findIndex(function (it) { return it === null; }); gState.garage[i] = { ...shopItems[n], isShop: true }; });
+            if (!HUNT_TEST_MONEY) gState.money -= cost;
+            initGarage(); blazeFlash('买了' + name + '，花 $' + cost.toLocaleString());
         }
         function repairSelected() {
 

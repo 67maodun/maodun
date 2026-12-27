@@ -18084,6 +18084,32 @@ async function enterExit(tab, key) {
             await N.close();
             report('RF1 竞速岔路：每张图有岔路、牌子、AI 分开走、各路用时差不多、不卡死', bad.length === 0, bad.join(' / '));
         }
+        if (want('HR1')) {
+            // HR1 寻宝出发前：准备好了（单人马上开、组队要所有真人都按、AI 不用按）、一键买一套（不重复买、钱不够一个不买）
+            const bad = [];
+            const N = await openTab(chrome, url);
+            const r = JSON.parse(await N.eval(`(function () {
+                let o = {}, n = 0, orig = requestEnterMap; requestEnterMap = function () { n++; };
+                gState.team = [{ id: gState.id, isLeader: true, isAI: false }, { id: 'ai1', isAI: true }];
+                lobbyParty.length = 0; huntReadySet = {}; huntReadyPress(); o.solo = n === 1;
+                lobbyParty.push('peer-x'); peerIsHost = true;
+                gState.team = [{ id: gState.id, isLeader: true, isAI: false }, { id: 'peer-x', isAI: false }, { id: 'ai1', isAI: true }];
+                huntReadySet = {}; n = 0; huntReadyPress(); o.waits = n === 0;
+                o.label = document.getElementById('start-game-btn').innerText.indexOf('1/2') >= 0;
+                huntReadyOn({ sender: 'stranger' }); o.stranger = n === 0;
+                huntReadyOn({ sender: 'peer-x' }); o.go = n === 1;
+                requestEnterMap = orig; lobbyParty.length = 0; peerIsHost = false;
+                gState.garage = new Array(gState.garage.length).fill(null); gState.inv = new Array(6).fill(null);
+                gState.money = 1000; buySet('新手一套'); o.poor = gState.garage.every(function (x) { return x === null; }) && gState.money === 1000;
+                gState.money = 1000000; buySet('新手一套'); o.bought = gState.garage.filter(function (x) { return x; }).length === 3 && gState.money === 1000000 - 55000;
+                buySet('新手一套'); o.noDup = gState.garage.filter(function (x) { return x; }).length === 3 && gState.money === 1000000 - 55000;
+                buySet('打怪一套'); o.partial = gState.garage.filter(function (x) { return x; }).length === 5 && gState.money === 1000000 - 55000 - 20000;
+                return JSON.stringify(o);
+            })()`));
+            Object.keys(r).forEach(function (k) { if (!r[k]) bad.push(k); });
+            await N.close();
+            report('HR1 寻宝准备好了和一键买一套', bad.length === 0, bad.join(' / '));
+        }
         if (want('BW1')) {
             // BW1 对战：大厅有入口，开始游戏进全屏壳，里面的页面跑起来、没报错，退出回大厅；第一次练习记进 tutSeen
             const bad = [];
@@ -18789,7 +18815,7 @@ async function enterExit(tab, key) {
             const onGarage = (t) => t.eval(`!document.getElementById('screen-garage').classList.contains('hidden')`);
             const all3 = [h, g1, g2].sort().join(',');
             if ((await humans(H)) !== all3 || !(await onGarage(G1)) || !(await onGarage(G2))) bad.push('组队进仓库没成 ' + (await humans(H)));
-            if (!(await G1.eval(`document.getElementById('garage-lobby-btn').offsetParent !== null && document.getElementById('start-game-btn').style.display === 'none'`))) bad.push('队员看不到返回大厅按钮');
+            if (!(await G1.eval(`document.getElementById('garage-lobby-btn').offsetParent !== null && document.getElementById('start-game-btn').style.display === 'block' && /准备好了|等大家/.test(document.getElementById('start-game-btn').innerText)`))) bad.push('队员看不到返回大厅按钮或准备好了按钮');
             await G1.eval(`document.getElementById('garage-lobby-btn').click(); true;`); await W(1200);
             const r1 = await G1.eval(`!document.getElementById('screen-lobby').classList.contains('hidden') + ' ' + gState.team.filter(function (m) { return !m.isAI; }).length`);
             if (r1 !== 'true 1') bad.push('回大厅的人 ' + r1);

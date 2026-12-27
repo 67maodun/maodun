@@ -1692,10 +1692,10 @@
         (function () { let v = document.getElementById('lobby-version'); if (v) v.innerText = '版本 ' + GAME_VERSION; })();
         const CHANGELOG = [
             {
-                id: '2026.11.5-338', date: '12 月 26 日', title: '最近更新', items: [
+                id: '2026.11.5-339', date: '12 月 26 日', title: '最近更新', items: [
                     '成就页每个模式一组，拍卖行成就改了名',
-                    '对战、密室、乐园多了几个成就',
                     '竞速赛道有岔路了，近路险，远路稳',
+                    '寻宝出发前有准备好了按钮，商店能一键买一套',
                     '成就分五档，拿到的排最前',
                     '新成就会冒小红点，设置里能关'
                 ]
