@@ -354,6 +354,7 @@
                 let u = a.mesh.userData;
                 if (u.legs) { u.legs[0].rotation.x = Math.sin(a.animT) * 0.9 * run; u.legs[1].rotation.x = -Math.sin(a.animT) * 0.9 * run; }
                 if (u.arms) {
+                    if (u.arms[0].userData.hangArm && !(nm.mode === 'sumo' && sumoHangPose(a))) u.arms.forEach(function (sh) { sh.userData.hangArm.visible = false; });
                     if (a.gestureT > 0) { a.gestureT -= dt; bodyGesture(u, 'throw', Math.max(0, a.gestureT) / 0.35); }
                     else if (nm.mode === 'sumo' && sumoHangPose(a)) sumoGrabHangArms(u, a, nm.clock);
                     else { u.arms[0].rotation.x = -Math.sin(a.animT) * 0.7 * run; u.arms[1].rotation.x = Math.sin(a.animT) * 0.7 * run; }
@@ -509,21 +510,22 @@
                     part(new THREE.OctahedronGeometry(1.2).scale(0.88, 1.26, 0.19), 0xcaf4ee, 0, 0.24, d * 0.91);
                 }
             } else if (kind === 'tilt') {
-                // 歪着的圆台，上面一个箭头往低的那边指
-                let disc = part(new THREE.CylinderGeometry(3.4, 3.4, 0.9, 20), 0xd7b98e); disc.rotation.z = 0.35;
-                let rim = part(new THREE.TorusGeometry(3.4, 0.22, 6, 24).rotateX(Math.PI / 2), 0xffffff, 0, 0, 0); rim.rotation.z = 0.35;
-                let ar = part(new THREE.ConeGeometry(1.1, 2.6, 8).rotateZ(-Math.PI / 2), c, 2.2, -0.9, 0);
-                part(new THREE.BoxGeometry(2.6, 0.7, 0.9), c, 0.2, -0.3, 0).rotation.z = 0.35;
+                // 跷跷板：三角底座、歪着的板子，球往低的那头滚
+                let tri = new THREE.Shape(); tri.moveTo(-2.6, -3.4); tri.lineTo(2.6, -3.4); tri.lineTo(0, 0.2); tri.closePath();
+                part(new THREE.ExtrudeGeometry(tri, { depth: 3.4, bevelEnabled: false }), 0x8d6e63, 0, 0, -1.7);
+                let plank = part(new THREE.BoxGeometry(11, 1.3, 4.2), 0xffca28, 0, 0.6, 0); plank.rotation.z = 0.4;
+                part(new THREE.SphereGeometry(1.7, 10, 8), 0xe53935, 3.4, 3, 0);
+                part(new THREE.ConeGeometry(1.2, 2.6, 8).rotateZ(-Math.PI / 2), 0xffffff, 5.6, -3, 0).rotation.z = -0.4;
             } else if (kind === 'chip') {
-                // 缺了一块的圆台
-                let pie = part(new THREE.CylinderGeometry(3.6, 3.6, 1.6, 20, 1, false, 0.7, Math.PI * 2 - 1.5), 0xd7b98e);
-                part(new THREE.CylinderGeometry(3.62, 3.62, 0.5, 20, 1, false, 0.7, Math.PI * 2 - 1.5), c, 0, 0.55, 0);
-                for (let i = 0; i < 3; i++) part(new THREE.IcosahedronGeometry(0.4 + i * 0.12, 0), 0xa98b5f, 2.6 + i * 0.5, -1.8 - i * 0.7, 0.4 - i * 0.6);
+                // 石头块被敲掉一角，碎块飞出去，中间一颗火星
+                part(new THREE.BoxGeometry(5.2, 4.4, 4.4), 0x90a4ae, -0.8, -0.4, 0);
+                part(new THREE.BoxGeometry(2.4, 2, 4.5), 0x263238, 1.7, 1.5, 0);
+                for (let i = 0; i < 3; i++) part(new THREE.BoxGeometry(1.3, 1.3, 1.3), 0xb0bec5, 3.6 + i * 1.2, 1.6 + i * 1.5, 1.2 - i * 1.4).rotation.set(i, i * 2, 0);
+                part(new THREE.OctahedronGeometry(1.5), 0xffc107, 2.4, 2.8, 2.6).scale.set(1, 1, 0.5);
             } else if (kind === 'stance') {
-                // 秤砣：圆滚滚的铁疙瘩加一个提手
-                part(new THREE.SphereGeometry(2.7, 12, 9), 0x546e7a, 0, -0.6, 0);
-                part(new THREE.CylinderGeometry(1.9, 2.6, 1.1, 12), 0x37474f, 0, -3, 0);
-                part(new THREE.TorusGeometry(1.6, 0.4, 6, 14), 0x263238, 0, 2.7, 0);
+                // 杠铃：一根杆，两头各两个大铁片
+                part(new THREE.CylinderGeometry(0.55, 0.55, 11, 8).rotateZ(Math.PI / 2), 0xcfd8dc, 0, 0, 0);
+                for (let s of [-1, 1]) { part(new THREE.CylinderGeometry(3.3, 3.3, 1.2, 14).rotateZ(Math.PI / 2), 0x37474f, s * 3.7, 0, 0); part(new THREE.CylinderGeometry(2.3, 2.3, 1.2, 14).rotateZ(Math.PI / 2), c, s * 4.8, 0, 0); }
             } else if (kind === 'reflect') {
                 // 圆镜子，边上两个反着的箭头
                 part(new THREE.CylinderGeometry(3, 3, 0.7, 20).rotateX(Math.PI / 2), 0xe1f5fe, 0, 0, 0);
@@ -536,11 +538,11 @@
                 part(new THREE.SphereGeometry(1.7, 10, 8), c, 1.5, 1.1, 0);
                 part(new THREE.ConeGeometry(3.05, 4.4, 10).rotateZ(Math.PI), c, 0, -1.4, 0);
             } else if (kind === 'wind') {
-                // 吹风机：机身、喇叭口、手柄，前面三道风
-                part(new THREE.CylinderGeometry(1.8, 1.8, 4.4, 12).rotateZ(Math.PI / 2), 0xeceff1, -0.4, 1, 0);
-                part(new THREE.CylinderGeometry(2.6, 1.8, 2, 12).rotateZ(Math.PI / 2), c, 2.9, 1, 0);
-                part(new THREE.BoxGeometry(1.3, 3.8, 1.5), 0x455a64, -1, -1.8, 0).rotation.z = 0.2;
-                for (let i = -1; i <= 1; i++) part(new THREE.BoxGeometry(2.6, 0.32, 0.32), 0xb3e5fc, 6, 1 + i * 1.1, 0);
+                // 吹风机：粉色机身，黑喇叭口，粗手柄，前面三道弯风
+                part(new THREE.CylinderGeometry(2.6, 2.6, 5, 12).rotateZ(Math.PI / 2), 0xf48fb1, -0.6, 1.6, 0);
+                part(new THREE.CylinderGeometry(3.3, 2.6, 2.2, 12).rotateZ(Math.PI / 2), 0x263238, 2.9, 1.6, 0);
+                part(new THREE.BoxGeometry(2.1, 5.4, 2.4), 0xf06292, -1.6, -2.6, 0).rotation.z = 0.25;
+                for (let i = -1; i <= 1; i++) part(new THREE.BoxGeometry(3.6 - Math.abs(i) * 0.8, 0.5, 0.5), 0x81d4fa, 6.6 + Math.abs(i) * 0.5, 1.6 + i * 1.5, 0);
             } else {
                 let rings = [];
                 for (let i = 0; i <= 36; i++) rings.push(new THREE.Vector3(Math.cos(i * Math.PI / 6) * 2, -2.55 + 5.1 * i / 36, Math.sin(i * Math.PI / 6) * 2));
@@ -599,7 +601,7 @@
                 let mesh = sumoItemMesh('banana'); mesh.userData.sym.position.y = 0.8; mesh.userData.sym.rotation.x = -Math.PI / 2; mesh.children[1].visible = false;
                 mesh.position.set(m.x, 0.3, m.z); g.pg.add(mesh);
                 g.bananas.push({ id: m.id, x: m.x, z: m.z, owner: a.idx, t: 0, mesh: mesh });
-            } else if (m.k === 'tilt') { g.tiltFx = { dx: m.dx, dz: m.dz, t: 2, T: 2, src: a.idx }; nmBurst(a.p.x, a.p.y, a.p.z, 0xffb300); }
+            } else if (m.k === 'tilt') { g.tiltFx = { dx: m.dx, dz: m.dz, t: 1.2, T: 1.2, src: a.idx }; nmBurst(a.p.x, a.p.y, a.p.z, 0xffb300); }
             else if (m.k === 'chip') { sumoAddChip(g, m.ang); nmBurst(a.p.x + Math.sin(a.facing) * 8, a.p.y, a.p.z + Math.cos(a.facing) * 8, 0xef6c00); }
             else if (m.k === 'stance') { a.stanceT = 3; a.kx = a.kz = a.mvx = a.mvz = 0; sumoAura(a, 'ring', 0x78909c); }
             else if (m.k === 'reflect') { a.reflectT = 3; sumoAura(a, 'bubble', 0xe040fb); }
@@ -755,7 +757,7 @@
             if (ft) {
                 ft.t -= dt;
                 let k = ft.t > 0 ? Math.sin(Math.min(1, (ft.T - ft.t) / 0.3) * Math.PI / 2) * (ft.t < 0.3 ? ft.t / 0.3 : 1) : 0;
-                if (g.kind !== 'seesaw') g.pg.quaternion.setFromAxisAngle(new THREE.Vector3(ft.dz, 0, -ft.dx), 0.16 * k);
+                if (g.kind !== 'seesaw') g.pg.quaternion.setFromAxisAngle(new THREE.Vector3(ft.dz, 0, -ft.dx), 0.08 * k);
                 if (ft.t <= 0) { g.tiltFx = null; if (g.kind !== 'seesaw') g.pg.quaternion.identity(); }
             }
             let w = g.windFx;
@@ -889,7 +891,7 @@
                     if (p && !p.out) { let dx = p.p.x - a.p.x, dz = p.p.z - a.p.z, d = Math.hypot(dx, dz); if (d > 3) { a.kx += dx / d * 40 * dt; a.kz += dz / d * 40 * dt; } }
                     return;
                 }
-                if (g.tiltFx && g.tiltFx.t > 0 && a.onGround && a.idx !== g.tiltFx.src) { a.kx += g.tiltFx.dx * 150 * dt; a.kz += g.tiltFx.dz * 150 * dt; }
+                if (g.tiltFx && g.tiltFx.t > 0 && a.onGround && a.idx !== g.tiltFx.src) { a.kx += g.tiltFx.dx * 75 * dt; a.kz += g.tiltFx.dz * 75 * dt; }
                 if (g.windFx && g.windFx.t > 0 && a.idx !== g.windFx.src) { a.bigT = g.clock; a.kx += g.windFx.dx * 120 * dt; a.kz += g.windFx.dz * 120 * dt; }
                 if (g.kind === 'seesaw' && g.tilt > 0.005 && a.onGround) {
                     let s = Math.sin(g.tilt) * SUMO.tiltSlide * dt;

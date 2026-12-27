@@ -1692,11 +1692,11 @@
         (function () { let v = document.getElementById('lobby-version'); if (v) v.innerText = '版本 ' + GAME_VERSION; })();
         const CHANGELOG = [
             {
-                id: '2026.11.5-350', date: '12 月 26 日', title: '最近更新', items: [
-                    '躲避球有大场地了，有掩体和高地',
+                id: '2026.11.5-351', date: '12 月 26 日', title: '最近更新', items: [
                     '猫盾追逃也有段位了，升段送称号',
                     '寻宝仓库有展示架了，摆宝物给别人看',
-                    '松饼大作战多了小巷、风车广场、台子堆三张图'
+                    '松饼大作战多了小巷、风车广场、台子堆三张图',
+                    '推推乐歪一下弱了点，几个道具重画了'
                 ]
             },
             {

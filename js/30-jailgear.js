@@ -27,19 +27,24 @@
             ring.rotation.x = -Math.PI / 2; ring.position.y = 0.6; g.add(ring);
             let body = new THREE.Group(); body.position.y = 5; g.add(body);
             if (kind === 'smoke') {
-                let can = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.4, 5, 12), m(0x546e7a)); body.add(can);
-                let top = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 2.2, 1.4, 12), m(0x37474f)); top.position.y = 3.2; body.add(top);
-                [[-2.4, 3.4, 0, 2.1], [0.4, 4.6, 0.6, 2.7], [2.6, 3.4, -0.4, 2]].forEach(function (p) {
-                    let puff = new THREE.Mesh(new THREE.SphereGeometry(p[3], 9, 7), new THREE.MeshLambertMaterial({ color: 0xeceff1, transparent: true, opacity: 0.92 }));
-                    puff.position.set(p[0], p[1] + 2.2, p[2]); body.add(puff);
+                let bomb = new THREE.Mesh(new THREE.SphereGeometry(2.8, 12, 10), m(0x263238)); bomb.position.set(-1.2, -1, 0); body.add(bomb);
+                let cap = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.2, 1.3, 8), m(0x546e7a)); cap.position.set(-1.2, 1.9, 0); body.add(cap);
+                let fuse = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 2, 5), m(0x8d6e63)); fuse.position.set(-0.7, 3.3, 0); fuse.rotation.z = -0.6; body.add(fuse);
+                let spark = new THREE.Mesh(new THREE.OctahedronGeometry(0.9), new THREE.MeshBasicMaterial({ color: 0xffc107 })); spark.position.set(0.1, 4.4, 0); body.add(spark);
+                [[2.4, 1.6, 0.4, 2.4], [4.4, 0.2, -0.6, 2], [3.2, 3.2, -0.3, 1.9], [1.8, -0.8, 1.4, 1.8]].forEach(function (p) {
+                    let puff = new THREE.Mesh(new THREE.SphereGeometry(p[3], 9, 7), new THREE.MeshLambertMaterial({ color: 0xffffff }));
+                    puff.position.set(p[0], p[1], p[2]); body.add(puff);
                 });
             } else if (kind === 'shoes') {
-                let sole = new THREE.Mesh(new THREE.BoxGeometry(7, 1.2, 3.4), m(0xe65100)); sole.position.y = -1.6; body.add(sole);
-                let upper = new THREE.Mesh(new THREE.BoxGeometry(5, 3, 3.2), m(0xffca28)); upper.position.set(-0.8, 0.2, 0); body.add(upper);
-                let toe = new THREE.Mesh(new THREE.SphereGeometry(1.7, 8, 6), m(0xffca28)); toe.position.set(2.7, -0.4, 0); toe.scale.set(1.1, 0.9, 0.95); body.add(toe);
+                let sole = new THREE.Mesh(new THREE.BoxGeometry(8, 1.2, 3.6), m(0xffffff)); sole.position.set(0.4, -2.4, 0); body.add(sole);
+                let toe = new THREE.Mesh(new THREE.BoxGeometry(3.6, 2, 3.4), m(0xe53935)); toe.position.set(2.6, -1.2, 0); body.add(toe);
+                let back = new THREE.Mesh(new THREE.BoxGeometry(4.2, 4.4, 3.4), m(0xe53935)); back.position.set(-1.4, -0.2, 0); body.add(back);
+                let tongue = new THREE.Mesh(new THREE.BoxGeometry(1, 1.6, 3), m(0xffffff)); tongue.position.set(0.9, 0.9, 0); tongue.rotation.z = -0.5; body.add(tongue);
+                for (let i = 0; i < 2; i++) { let lace = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, 3.6), m(0xffffff)); lace.position.set(0.8 + i * 0.9, 0 - i * 0.5, 0); body.add(lace); }
                 [-1, 1].forEach(function (s) {
-                    let w = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.5, 1.4), m(0xffffff)); w.position.set(-3.6, 1.5, s * 2); w.rotation.z = 0.5; w.rotation.y = s * 0.4; body.add(w);
+                    let w = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.5, 1.6), m(0xfff176)); w.position.set(-3.8, 1.6, s * 2.3); w.rotation.z = 0.5; body.add(w);
                 });
+                [0.2, 1.4, 2.6].forEach(function (y, i) { let l = new THREE.Mesh(new THREE.BoxGeometry(3.4 - i * 0.6, 0.35, 0.35), new THREE.MeshBasicMaterial({ color: 0xb3e5fc })); l.position.set(-6.8 - i * 0.4, y - 1.4, 0); body.add(l); });
             } else {
                 let box = new THREE.Mesh(new THREE.BoxGeometry(6.4, 5.2, 6.4), m(0xc9a26b)); body.add(box);
                 let tape = new THREE.Mesh(new THREE.BoxGeometry(1.3, 5.3, 6.5), m(0x8d6e63)); body.add(tape);

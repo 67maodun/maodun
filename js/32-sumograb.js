@@ -93,7 +93,18 @@
         }
         function sumoGrabHangArms(u, a, t) {
             if (!u.arms) return;
+            if (!u.arms) return;
             let climbing = a.hang && a.hang.climbing;
+            u.arms.forEach(function (sh) {
+                if (!sh.userData.hangArm) {
+                    let g = new THREE.Group();
+                    let bar = new THREE.Mesh(new THREE.BoxGeometry(1.5, 6.5, 1.5), new THREE.MeshLambertMaterial({ color: 0xffeb3b })); bar.position.y = -3.4; g.add(bar);
+                    let claw = new THREE.Mesh(new THREE.SphereGeometry(1.9, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff })); claw.position.y = -7; g.add(claw);
+                    [-0.9, 0, 0.9].forEach(function (x) { let t = new THREE.Mesh(new THREE.ConeGeometry(0.4, 1.6, 5), new THREE.MeshBasicMaterial({ color: 0xff1744 })); t.position.set(x, -8.4, 0); t.rotation.z = Math.PI; g.add(t); });
+                    sh.add(g); sh.userData.hangArm = g;
+                }
+                sh.userData.hangArm.visible = true; sh.userData.hangT = nm.clock;
+            });
             u.arms[0].rotation.x = -2.9 + (climbing ? Math.sin(t * 14) * 0.5 : Math.sin(t * 5) * 0.08);
             u.arms[1].rotation.x = -2.9 + (climbing ? -Math.sin(t * 14) * 0.5 : Math.sin(t * 5 + 1) * 0.08);
         }
