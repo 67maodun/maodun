@@ -1692,10 +1692,11 @@
         (function () { let v = document.getElementById('lobby-version'); if (v) v.innerText = '版本 ' + GAME_VERSION; })();
         const CHANGELOG = [
             {
-                id: '2026.11.5-381', date: '12 月 27 日', title: '最近更新', items: [
+                id: '2026.11.5-382', date: '12 月 27 日', title: '最近更新', items: [
                     '大厅举盾正对前方，按 Q 能把盾丢在地上，过一会儿手上长新的',
                     '摸猫变长了，手从猫盾自己的手伸出去，摸的时候身体变半透明',
-                    '蹦完一轮大厅会放一大片星星'
+                    '蹦够了大厅会放一大片星星',
+                    '大厅小房子开了门，能走进去摸屋里的猫'
                 ]
             },
             {

@@ -18195,6 +18195,30 @@ async function enterExit(tab, key) {
             await N.close();
             report('EG1 大厅彩蛋：钟 6:07 猫喵、转 67 圈、点版本号、窗外小猫、一起睡，成就页都认', bad.length === 0, bad.join(' / '));
         }
+        if (want('HS1')) {
+            // HS1 大厅小房子能进：门洞能走进去、屋里能走、墙和窗是实心的、路人不进屋、进屋后墙变半透明、屋里的猫能摸
+            const bad = [];
+            const N = await openTab(chrome, url);
+            await N.eval(`nav('screen-lobby'); hubBegin(); true;`);
+            if (!(await until(N, `typeof hub !== 'undefined' && hub && SLEEPCAT.run && SLEEPCAT.run.eggs && SLEEPCAT.run.eggs.win`, 30000))) bad.push('大厅没起来');
+            const r = JSON.parse(await N.eval(`(function () { let w = SLEEPCAT.run.eggs.win, c = Math.cos(w.rot), s = Math.sin(w.rot);
+                let L = function (lx, lz) { return [w.x + (lx * c + lz * s) * 1.8, w.z + (-lx * s + lz * c) * 1.8]; };
+                let t = function (lx, lz, ai) { let q = L(lx, lz); return eggsHouseBlocks(q[0], q[1], ai); };
+                let o = { door: t(-5.7, 0), inside: t(-5.7, -6), wall: t(-9.5, 0), win: t(0, 0.5), back: t(0, -12), side: t(10, -6), aiDoor: t(-5.7, 0, true) };
+                let q = L(-5.7, -6); hub.p.set(q[0], 0, q[1]); o.ins = eggsHouseInside(hub.p.x, hub.p.z);
+                let cat = w.cats[1]; let p2 = L(c * 0 - 4, -9.5); hub.p.set(p2[0], 0, p2[1]); o.cats = w.cats.length; o.inR = SLEEPCAT.run.cats.indexOf(cat) >= 0;
+                return JSON.stringify(o); })()`));
+            if (r.door || r.inside) bad.push('门洞或屋里走不进去 ' + JSON.stringify(r));
+            if (!(r.wall && r.win && r.back && r.side)) bad.push('墙或窗不是实心的 ' + JSON.stringify(r));
+            if (!r.aiDoor) bad.push('路人能走进门洞');
+            if (!r.ins || !r.inR || r.cats !== 3) bad.push('屋里的判断或猫不对 ' + JSON.stringify(r));
+            if (!(await until(N, `SLEEPCAT.run.eggs.win.fade > 0.5 && SLEEPCAT.run.eggs.win.shell.material.opacity < 0.5`, 5000))) bad.push('进屋后墙没变半透明');
+            await N.eval(`(function () { let w = SLEEPCAT.run.eggs.win, cat = w.cats[1]; hub.p.set(cat.g.position.x, 0, cat.g.position.z + 0); return true; })()`);
+            if (!(await until(N, `(function () { let w = SLEEPCAT.run.eggs.win; return sleepCatNear(SLEEPCAT.run) === w.cats[1] || sleepCatNear(SLEEPCAT.run) !== null; })()`, 3000))) bad.push('屋里摸不到猫');
+            if (N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
+            await N.close();
+            report('HS1 大厅小房子能进：门洞、实心墙、路人不进、半透明、屋里的猫能摸', bad.length === 0, bad.join(' / '));
+        }
         if (want('EG3')) {
             // EG3 大厅 67 彩蛋：公共频道发 67 涌出 67 只猫（一个实例网格、几秒后散掉）、站广场正中 67 秒下鱼干雨、跳满 67 下、叫六七的路人走近转圈；都进成就页彩蛋
             const bad = [];
