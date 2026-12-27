@@ -154,6 +154,7 @@
             return { x: n > 1 ? mx / n : mx, z: n > 1 ? mz / n : mz, jump: jump, act: act, held: held, item: item, face: a.facing };
         }
         function nmPhysics(a, w, dt) {
+            if (a.hang) { sumoHangStep(a, w, dt); return; }
             let def = nm.def;
             if (a.actCd > 0) a.actCd -= dt;
             if (a.slipT > 0) a.slipT -= dt;
@@ -203,6 +204,7 @@
                 if (b.stanceT > 0) { nmBurst(b.p.x, b.p.y, b.p.z, 0x90a4ae); if (b.isPlayer) blazeFlash('扎稳了，推不动'); return; }   // 扎马步：谁都推不动
                 if (b.reflectT > 0 && by && by !== b && !(by.reflectT > 0)) { nmBurst(b.p.x, b.p.y, b.p.z, 0xe040fb); if (b.isPlayer) blazeFlash('弹回去了！'); nmKnock(by, -ix, -iz, b, hop); return; }   // 弹回去：力气原样还给他
                 b.kx += ix; b.kz += iz; b.vy = Math.max(b.vy, hop || 16); b.onGround = false;
+                if (Math.hypot(ix, iz) >= 190) b.bigT = nm.clock;   // 大力打飞：扒不住
                 if (by) { b.lastHitBy = by.idx; b.lastHitT = nm.clock; }
             } else if (nm.net) {
                 bc.postMessage({ type: 'NM_EV', target: '*', sender: gState.id, mode: nm.mode, ev: 'kb', to: b.idx, ix: +ix.toFixed(1), iz: +iz.toFixed(1), by: by ? by.idx : -1, hop: hop || 16 });
@@ -262,7 +264,7 @@
             if (nm.sendSelf <= 0 && !nm.me.out) {
                 nm.sendSelf = 1 / 15;
                 let me = nm.me;
-                bc.postMessage({ type: 'NM_ME', target: '*', sender: gState.id, mode: nm.mode, i: me.idx, x: +me.p.x.toFixed(1), y: +me.p.y.toFixed(1), z: +me.p.z.toFixed(1), f: +me.facing.toFixed(2), s: me.stunT > 0 ? 1 : 0 });
+                bc.postMessage({ type: 'NM_ME', target: '*', sender: gState.id, mode: nm.mode, i: me.idx, x: +me.p.x.toFixed(1), y: +me.p.y.toFixed(1), z: +me.p.z.toFixed(1), f: +me.facing.toFixed(2), h: me.hang ? 1 : 0, s: me.stunT > 0 ? 1 : 0 });
             }
             if (!nmIsHost()) return;
             nm.sendWorld -= dt;
@@ -270,7 +272,7 @@
             nm.sendWorld = 1 / 10;
             bc.postMessage({
                 type: 'NM_W', target: '*', sender: gState.id, mode: nm.mode, clock: +nm.clock.toFixed(2),
-                a: nm.actors.map(function (a) { return { i: a.idx, x: +a.p.x.toFixed(1), y: +a.p.y.toFixed(1), z: +a.p.z.toFixed(1), f: +(a.facing || 0).toFixed(2), o: a.out ? 1 : 0, k: a.kills || 0 }; }),
+                a: nm.actors.map(function (a) { return { i: a.idx, x: +a.p.x.toFixed(1), y: +a.p.y.toFixed(1), z: +a.p.z.toFixed(1), f: +(a.facing || 0).toFixed(2), o: a.out ? 1 : 0, k: a.kills || 0, h: a.hang ? 1 : 0 }; }),
                 s: nm.def.worldState ? nm.def.worldState(nm) : null
             });
         }
@@ -278,14 +280,14 @@
             if (!nm || nm.mode !== m.mode || m.sender === gState.id) return;
             let a = nm.actors[m.i];
             if (!a || a.netId !== m.sender) return;
-            a.target = { x: m.x, y: m.y, z: m.z }; a.facing = m.f; a.stunT = m.s ? 0.2 : 0;
+            a.target = { x: m.x, y: m.y, z: m.z }; a.facing = m.f; a.hangVis = !!m.h; a.stunT = m.s ? 0.2 : 0;
         }
         function nmOnWorld(m) {
             if (!nm || nm.mode !== m.mode || nmIsHost()) return;
             nm.clock = m.clock;
             (m.a || []).forEach(function (o) {
                 let a = nm.actors[o.i]; if (!a) return;
-                if (!a.netId) { a.target = { x: o.x, y: o.y, z: o.z }; a.facing = o.f; }
+                if (!a.netId) { a.target = { x: o.x, y: o.y, z: o.z }; a.facing = o.f; a.hangVis = !!o.h; }
                 a.kills = o.k;
                 if (o.o && !a.out) { a.out = true; a.mesh.visible = false; nm.outOrder.push(a.idx); nmBurst(a.p.x, Math.max(a.p.y, nm.def.fxY || 0), a.p.z, 0xff7043); }
             });
@@ -336,6 +338,7 @@
             // 掉下去 / 掉进岩浆：谁归我模拟谁由我判
             nm.actors.forEach(function (a) {
                 if (a.out || a.downed || !nmMine(a)) return;
+                if (def.edgeGrab && def.edgeGrab(nm, a, dt)) return;
                 let why = def.fallCheck(nm, a);
                 if (why) { if (def.onFall) def.onFall(nm, a, why); else nmOut(a, why); }
             });
@@ -352,6 +355,7 @@
                 if (u.legs) { u.legs[0].rotation.x = Math.sin(a.animT) * 0.9 * run; u.legs[1].rotation.x = -Math.sin(a.animT) * 0.9 * run; }
                 if (u.arms) {
                     if (a.gestureT > 0) { a.gestureT -= dt; bodyGesture(u, 'throw', Math.max(0, a.gestureT) / 0.35); }
+                    else if (nm.mode === 'sumo' && sumoHangPose(a)) sumoGrabHangArms(u, a, nm.clock);
                     else { u.arms[0].rotation.x = -Math.sin(a.animT) * 0.7 * run; u.arms[1].rotation.x = Math.sin(a.animT) * 0.7 * run; }
                 }
                 a.mesh.rotation.z = a.stunT > 0 ? Math.sin(nm.clock * 30) * 0.15 : 0;
@@ -664,7 +668,7 @@
             if (k === 'tilt' || k === 'wind') { m.dx = +Math.sin(a.facing).toFixed(3); m.dz = +Math.cos(a.facing).toFixed(3); }
             if (k === 'chip') m.ang = +sumoChipAng(g, a).toFixed(3);
             if (a.isPlayer) { try { sfxChime(k === 'wind' || k === 'tilt' ? 1 : 2); } catch (e) { } }
-            if (k === 'spring') { a.vy = SUMO.springV; a.onGround = false; a.coyote = 0; nmBurst(a.p.x, a.p.y, a.p.z, 0x66bb6a); return; }
+            if (k === 'spring') { a.bigT = nm.clock; a.vy = SUMO.springV; a.onGround = false; a.coyote = 0; nmBurst(a.p.x, a.p.y, a.p.z, 0x66bb6a); return; }
             if (k === 'banana') { m.id = 'b' + a.idx + '-' + Math.floor(g.clock * 10); m.x = +a.p.x.toFixed(1); m.z = +a.p.z.toFixed(1); }
             sumoApplyUse(g, a, m);
             sumoSend(g, m);
@@ -876,16 +880,17 @@
                     // 滚到台边：抱的人松手停住，被抱的人飞出去
                     if (a.hugHost && p && NM_DEFS.sumo.groundAt(g, a.p.x + a.hugDx * 13, a.p.z + a.hugDz * 13) < -1e8) {
                         a.hugT = 0; p.hugT = 0; a.kx = a.kz = 0;
-                        p.kx = a.hugDx * 170; p.kz = a.hugDz * 170; p.lastHitBy = a.idx; p.lastHitT = g.clock;
+                        p.kx = a.hugDx * 170; p.kz = a.hugDz * 170; p.bigT = g.clock; p.lastHitBy = a.idx; p.lastHitT = g.clock;
                         nmBurst(p.p.x, p.p.y, p.p.z, 0xf06292);
                         return;
                     }
+                    a.bigT = g.clock;
                     a.kx += a.hugDx * 90 * dt; a.kz += a.hugDz * 90 * dt;
                     if (p && !p.out) { let dx = p.p.x - a.p.x, dz = p.p.z - a.p.z, d = Math.hypot(dx, dz); if (d > 3) { a.kx += dx / d * 40 * dt; a.kz += dz / d * 40 * dt; } }
                     return;
                 }
                 if (g.tiltFx && g.tiltFx.t > 0 && a.onGround && a.idx !== g.tiltFx.src) { a.kx += g.tiltFx.dx * 150 * dt; a.kz += g.tiltFx.dz * 150 * dt; }
-                if (g.windFx && g.windFx.t > 0 && a.idx !== g.windFx.src) { a.kx += g.windFx.dx * 120 * dt; a.kz += g.windFx.dz * 120 * dt; }
+                if (g.windFx && g.windFx.t > 0 && a.idx !== g.windFx.src) { a.bigT = g.clock; a.kx += g.windFx.dx * 120 * dt; a.kz += g.windFx.dz * 120 * dt; }
                 if (g.kind === 'seesaw' && g.tilt > 0.005 && a.onGround) {
                     let s = Math.sin(g.tilt) * SUMO.tiltSlide * dt;
                     a.kx += g.tiltDx * s; a.kz += g.tiltDz * s;
@@ -912,6 +917,7 @@
                 let b = sumoBand(g), dc = Math.hypot(a.p.x, a.p.z);
                 let w = { x: 0, z: 0, jump: false, act: false, held: false, item: false };
                 a.aiT -= dt;
+                let sw = sumoAiStomp(g, a); if (sw) return sw;
                 if (dc > b[1] - 16) { w.x = -a.p.x / (dc || 1); w.z = -a.p.z / (dc || 1); a.aiHold = 0; return w; }   // 太靠边，先往里走
                 if (dc < b[0] + 14) { w.x = a.p.x / (dc || 1); w.z = a.p.z / (dc || 1); if (dc < 1) w.x = 1; a.aiHold = 0; return w; }   // 太靠洞，往外走
                 let t = nmNearest(a);
@@ -982,6 +988,7 @@
                     if (a.shield && a.out) { a.shield = false; sumoShieldVis(a, false); }
                 });
                 sumoFxTick(g, dt);
+                sumoStompTick(g, dt);
                 sumoItemsTick(g, dt);
                 // 蓄力条
                 let cb = g.chargeBar;
@@ -1001,8 +1008,10 @@
                 (s.it || []).forEach(function (q) { ids[q[0]] = 1; if (!g.taken[q[0]]) sumoAddItem(g, q[0], SUMO_ITEM_KEYS[q[1]], q[2], q[3]); });
                 g.items.slice().forEach(function (it) { if (!ids[it.id]) sumoRemoveItem(g, it.id); });
             },
+            edgeGrab: function (g, a, dt) { return sumoEdgeGrab(g, a, dt); },
             onEv: function (g, m) {
-                if (m.ev === 'pick') { g.taken[m.id] = 1; sumoRemoveItem(g, m.id); }
+                if (m.ev === 'stomp') { let v = g.actors[m.to], by = g.actors[m.by]; if (v && by && nmMine(v)) sumoHangRelease(v, by, g); }
+                else if (m.ev === 'pick') { g.taken[m.id] = 1; sumoRemoveItem(g, m.id); }
                 else if (m.ev === 'use') { let a = g.actors[m.i]; if (a) sumoApplyUse(g, a, m); }
                 else if (m.ev === 'pop') { let a = g.actors[m.i]; if (a) { a.shield = false; sumoShieldVis(a, false); nmBurst(a.p.x, a.p.y, a.p.z, 0x64b5f6); } }
                 else if (m.ev === 'bgone') {
