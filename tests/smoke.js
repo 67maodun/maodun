@@ -1162,9 +1162,9 @@ async function enterExit(tab, key) {
             await T.eval(`Object.keys(hub.realPlayers).forEach(function (id) { scene.remove(hub.realPlayers[id].mesh); delete hub.realPlayers[id]; }); true;`);   // 别的标签页进来的真人不算路人
             await T.eval(`SLEEPCAT.run.eggs.sleepT = -99999; SLEEPCAT.run.eggs.winT = -99999; true;`);   // 彩蛋里的陪睡小猫不算路人最坏情况
             await frames(T, 30);
-            const wc = Number(await T.eval(`(function () { renderer.render(scene, camera); return renderer.info.render.calls; })()`));
+            const wc = Number(await T.eval(`(function () { Object.keys(hub.realPlayers).forEach(function (id) { hub.realPlayers[id].mesh.visible = false; }); renderer.render(scene, camera); return renderer.info.render.calls; })()`));
             console.log('      L2 最坏情况（30 个路人都在身边）：每帧绘制 ' + wc + ' 次 ' + await T.eval(`JSON.stringify([hub.wanderers.filter(function (w) { return w.mesh.visible; }).length, hub.far.count, (function () { let n = 0, wm = hub.wanderers.map(function (w) { return w.mesh; }), inW = 0; scene.traverse(function (o) { if (!(o.isMesh || o.isSprite || o.isLine || o.isPoints)) return; let v = true, p = o, w = false; while (p) { if (!p.visible) v = false; if (wm.indexOf(p) >= 0) w = true; p = p.parent; } if (v) { n++; if (w) inW++; } }); return [n, inW, hub.p.x | 0, hub.p.z | 0]; })()])`));
-            if (!(wc > 0 && wc <= 52)) bad.push('最坏情况绘制 ' + wc + ' 次（目标 ≤ 52）');
+            if (!(wc > 0 && wc <= 50)) bad.push('最坏情况绘制 ' + wc + ' 次（目标 ≤ 50）');
             if (!r.farColor) bad.push('远处路人的实例颜色没建（会画成黑块）');
             if (r.statics > 8) bad.push('不动的装饰还有 ' + r.statics + ' 个网格');
             if (r.merge[0] !== -6 || r.merge[1] !== 8 || r.merge[2] !== 0 || r.merge[3] !== 4 || r.merge[4] !== 3 || r.merge[5] !== 24) bad.push('合并结果不对 ' + JSON.stringify(r.merge));

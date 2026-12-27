@@ -634,7 +634,7 @@
         }
         // 2) 远处的路人用带耳朵的轻量轮廓一次画完；近处和真人还是完整的猫盾
         const HUB_LOD_NEAR = 60;
-        const HUB_FULL_MAX = 2;
+        const HUB_FULL_MAX = 1;
         let hubLodDummy = null;
         // 路人身上十几块网格按材质合并：每个路人从十几次绘制变成几次。路人不做肢体动画，合并后外观不变
         function hubBakeWanderer(w) {
