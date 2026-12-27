@@ -1620,6 +1620,7 @@
             quick.style.display = (m === 1) ? 'flex' : 'none';
             input.style.display = (m === 2) ? 'block' : 'none';
             if (chans) chans.style.display = (m === 0) ? 'none' : 'flex';
+            toggle.setAttribute('data-m', m);
             toggle.innerText = m === 0 ? (padOn() ? '发言' : '发言，回车') : (m === 1 ? (padOn() ? '点这里打字' : '点这里打字，回车') : '收起');
             if (m === 1) chatRenderQuick();
             if (m === 2) { input.value = ''; input.focus(); }

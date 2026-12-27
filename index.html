@@ -188,6 +188,12 @@
             body.pad-ui:has(#screen-lobby:not(.hidden)) #blaze-jump-btn { bottom: calc(var(--lb-h, 105px) + 70px) !important; }
             body.pad-ui #chat-panel { width: min(250px, calc(100vw - 200px)) !important; }
         }
+        /* 手机进了局：发言条缩成底边中间一个小气泡图标，不压跑按钮、技能按钮和体力条；展开后才是输入面板 */
+        body.pad-ui:not(:has(#screen-lobby:not(.hidden))) #chat-panel { right: auto !important; left: 50%; transform: translateX(-50%); }
+        body.pad-ui:not(:has(#screen-lobby:not(.hidden))) #chat-log { left: 50% !important; transform: translateX(-50%); bottom: 56px !important; width: min(260px, calc(100vw - 300px)) !important; max-height: 72px !important; }
+        body.pad-ui:not(:has(#screen-lobby:not(.hidden))) #chat-toggle:not([data-m="1"]):not([data-m="2"]) { font-size: 0; width: 34px; height: 34px; padding: 0; margin: 0 auto; border-radius: 50%; position: relative; opacity: 0.8; }
+        body.pad-ui:not(:has(#screen-lobby:not(.hidden))) #chat-toggle:not([data-m="1"]):not([data-m="2"])::before { content: ''; position: absolute; left: 8px; top: 9px; width: 18px; height: 12px; border-radius: 5px; background: #fff; }
+        body.pad-ui:not(:has(#screen-lobby:not(.hidden))) #chat-toggle:not([data-m="1"]):not([data-m="2"])::after { content: ''; position: absolute; left: 11px; top: 20px; border: 4px solid transparent; border-top: 5px solid #fff; border-bottom: 0; }
         /* 横屏：左边那列改成顶上一排，能左右滑，摇杆就不压它了；"跳"挪到底栏上面，别顶到开始游戏 */
         @media (max-height: 520px) {
             body.pad-ui #lobby-tl { top: 26px; left: 8px; right: calc(min(320px, 50vw) + 22px); width: auto; max-height: none; display: flex; align-items: center; gap: 6px; padding: 4px 6px; overflow-x: auto; overflow-y: hidden; }
