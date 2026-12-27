@@ -115,3 +115,19 @@ function indLookAt(x, z) { if (!indDebugOn() || !ind) return; camera.rotation.se
 ## 11-15 交接补充
 - 131 做到一半，没推，细节和下一步见 docs/queue-code2.md 的"最近一次汇报"，脚本在 docs/p131-strip.py。
 - 139 没做（太侵入），122+123+126、R2 到 R5、97、168 都还没开始。
+
+## 12-27 交接（旧 Code2 会话停手，以这节为准，上面的老内容只当历史）
+- **推到哪**：main 上最后是睡觉猫推人按步查墙（js/19-industry-sleepcat.js，slcTick 里 ctx.ok）。之前几批：荒野同时捡东西只给一人（wn2ApplyDrop、WL_MOD 先给房主认领）、IND258 节点残留、摸猫改按 V 和连摸 10 下成就、五个彩蛋都进"彩蛋"档（卷毛改站 12 秒）、手机横屏 HUD 紧凑和快捷栏不换行、踹炉子按钮建 HUD 时就显示、n_space 对数尺。
+- **没做完**：实验室设备没有碰撞判断，睡觉猫能把人推进设备里（已排进 docs/queue-code2.md）；主游戏 js/05-shop.js 里 EGG_ACH 的卷毛文字还写 67 秒，要 Code1 改成"在烧着的炉子旁站 12 秒"（已请旧交接员转达，不知是否改了）；实验室手机底部按钮占约三分之一屏，没动。
+- **作者在等**：没有点名等的东西。方向是"修 bug、把现有的弄好，不加新功能"；工业、荒野、小游戏不加随机事件；火箭 R5 作者说话前不碰。省用量：子代理用 sonnet、本机只跑相关快速档、少截图、短汇报、攒几个再推。
+- **最近两次推送的 CI 没亲眼看到结果**（踹炉子建 HUD 显示、睡觉猫逐步推）。接手先看 CI，重点 IND216、IND1、IND230。
+- **本机的坑**：
+  - `SMOKE_ONLY` 按前缀匹配，要精确写 `'IND1$'`。
+  - 本机预览：`(nohup python3 -m http.server 8123 >/dev/null 2>&1 &)`，脚本报 ERR_CONNECTION_REFUSED 就重启它。
+  - IND216 是触屏点按钮的检查，按钮位置会变（触屏尺寸档、踹炉子出现会让一排重新居中），测试已改成等稳定再点；别改回一次量位置。
+  - IND1 不再判场景子节点数，只判几何体和贴图数。
+  - wildnet.js 里单行语句后面别写 `//` 注释，会吞掉后半句，用 `/* */`。
+  - IND257/258/259 是荒野联机检查，改 js/19-industry-wildnet.js 要跑。
+  - 推之前 `git fetch`，读 origin/main 的 GAME_VERSION 再加一；两个分支都推：`HEAD:main` 和 `HEAD:claude/busy-archimedes-26iqt1`。
+  - 汇报对象换成 session_01ESXCnr1wd7fBvRp3eVEudB。
+- **别碰**：分支 industry、DATA_WIPE_VER、火箭 R5。
