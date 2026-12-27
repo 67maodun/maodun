@@ -18209,6 +18209,11 @@ async function enterExit(tab, key) {
                     me.item = 'hug'; ot.forEach(function (a, i) { a.p.set(80, 0, 60 + i * 5); }); sumoUseItem(g, me); o.hugNone = me.item === 'hug';
                     ot[0].p.set(6, 0, 0); sumoUseItem(g, me); o.hug = me.hugT > 1.4 && ot[0].hugT > 1.4 && !me.item;
                     me.hugT = ot[0].hugT = 0;
+                    // 自己不吃亏：歪一下用的人站得稳；抱住滚到台边抱的人停住、被抱的飞出去
+                    g.tiltFx = { dx: 1, dz: 0, t: 2, T: 2, src: me.idx }; me.kx = 0; me.onGround = true; NM_DEFS.sumo.carry(g, me, 0.1); o.tiltSelf = me.kx === 0;
+                    ot[0].onGround = true; ot[0].kx = 0; NM_DEFS.sumo.carry(g, ot[0], 0.1); o.tiltOther = ot[0].kx > 5; g.tiltFx = null;
+                    let R = sumoRadius(g.clock); me.p.set(R - 8, 0, 0); ot[0].p.set(R - 3, 0, 0); me.item = 'hug'; me.facing = Math.PI / 2; sumoUseItem(g, me);
+                    NM_DEFS.sumo.carry(g, me, 0.05); o.hugEdge = me.hugT === 0 && ot[0].hugT === 0 && me.kx === 0 && ot[0].kx > 100; me.p.set(0, 0, 0); ot[0].p.set(6, 0, 0); ot[0].kx = 0;
                     // 吹风机
                     me.item = 'wind'; sumoUseItem(g, me); o.wind = !!g.windFx && g.windFx.src === me.idx && !!g.windMesh;
                     // 头上的图标

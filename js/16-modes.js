@@ -595,13 +595,13 @@
                 let mesh = sumoItemMesh('banana'); mesh.userData.sym.position.y = 0.8; mesh.userData.sym.rotation.x = -Math.PI / 2; mesh.children[1].visible = false;
                 mesh.position.set(m.x, 0.3, m.z); g.pg.add(mesh);
                 g.bananas.push({ id: m.id, x: m.x, z: m.z, owner: a.idx, t: 0, mesh: mesh });
-            } else if (m.k === 'tilt') { g.tiltFx = { dx: m.dx, dz: m.dz, t: 2, T: 2 }; nmBurst(a.p.x, a.p.y, a.p.z, 0xffb300); }
+            } else if (m.k === 'tilt') { g.tiltFx = { dx: m.dx, dz: m.dz, t: 2, T: 2, src: a.idx }; nmBurst(a.p.x, a.p.y, a.p.z, 0xffb300); }
             else if (m.k === 'chip') { sumoAddChip(g, m.ang); nmBurst(a.p.x + Math.sin(a.facing) * 8, a.p.y, a.p.z + Math.cos(a.facing) * 8, 0xef6c00); }
             else if (m.k === 'stance') { a.stanceT = 3; a.kx = a.kz = a.mvx = a.mvz = 0; sumoAura(a, 'ring', 0x78909c); }
             else if (m.k === 'reflect') { a.reflectT = 3; sumoAura(a, 'bubble', 0xe040fb); }
             else if (m.k === 'hug') {
                 let b = g.actors[m.b]; if (!b || b.out) return;
-                a.hugT = b.hugT = 1.5; a.hugWith = b.idx; b.hugWith = a.idx; a.hugDx = b.hugDx = m.dx; a.hugDz = b.hugDz = m.dz;
+                a.hugT = b.hugT = 1.5; a.hugHost = true; b.hugHost = false; a.hugWith = b.idx; b.hugWith = a.idx; a.hugDx = b.hugDx = m.dx; a.hugDz = b.hugDz = m.dz;
                 b.lastHitBy = a.idx; b.lastHitT = g.clock;
                 sumoAura(a, 'ring', 0xf06292); sumoAura(b, 'ring', 0xf06292);
             }
@@ -873,11 +873,18 @@
                 if (a.stanceT > 0) return;   // 扎马步：风、歪台子都动不了
                 if (a.hugT > 0) {   // 抱住：两个一起往抱的人面朝的方向滚，贴在一起
                     let p = g.actors[a.hugWith];
+                    // 滚到台边：抱的人松手停住，被抱的人飞出去
+                    if (a.hugHost && p && NM_DEFS.sumo.groundAt(g, a.p.x + a.hugDx * 13, a.p.z + a.hugDz * 13) < -1e8) {
+                        a.hugT = 0; p.hugT = 0; a.kx = a.kz = 0;
+                        p.kx = a.hugDx * 170; p.kz = a.hugDz * 170; p.lastHitBy = a.idx; p.lastHitT = g.clock;
+                        nmBurst(p.p.x, p.p.y, p.p.z, 0xf06292);
+                        return;
+                    }
                     a.kx += a.hugDx * 90 * dt; a.kz += a.hugDz * 90 * dt;
                     if (p && !p.out) { let dx = p.p.x - a.p.x, dz = p.p.z - a.p.z, d = Math.hypot(dx, dz); if (d > 3) { a.kx += dx / d * 40 * dt; a.kz += dz / d * 40 * dt; } }
                     return;
                 }
-                if (g.tiltFx && g.tiltFx.t > 0 && a.onGround) { a.kx += g.tiltFx.dx * 150 * dt; a.kz += g.tiltFx.dz * 150 * dt; }
+                if (g.tiltFx && g.tiltFx.t > 0 && a.onGround && a.idx !== g.tiltFx.src) { a.kx += g.tiltFx.dx * 150 * dt; a.kz += g.tiltFx.dz * 150 * dt; }
                 if (g.windFx && g.windFx.t > 0 && a.idx !== g.windFx.src) { a.kx += g.windFx.dx * 120 * dt; a.kz += g.windFx.dz * 120 * dt; }
                 if (g.kind === 'seesaw' && g.tilt > 0.005 && a.onGround) {
                     let s = Math.sin(g.tilt) * SUMO.tiltSlide * dt;
