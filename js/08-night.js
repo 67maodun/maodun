@@ -496,10 +496,10 @@
             let list = nightStairList();
             if (!list.length) return target;
             let up = target.y > actor.p.y;
-            let want = null, best = -Infinity;
+            let want = null, best = -Infinity, bd = Infinity;
             list.forEach(function (st) {
-                let v = up ? st.h : -st.h;
-                if (v > best) { best = v; want = st; }
+                let v = up ? st.h : -st.h, dd = Math.hypot(st.x * TILE - actor.p.x, st.z * TILE - actor.p.z);
+                if (v > best || (v === best && dd < bd)) { best = v; want = st; bd = dd; }
             });
             if (!want) return target;
             return new THREE.Vector3(want.x * TILE, actor.p.y, want.z * TILE);

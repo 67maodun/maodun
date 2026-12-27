@@ -141,6 +141,9 @@
                 } else { nightPassDoOpen(p); nightPassMarker(p, 0x66ff88); }
                 nightPass.items.push(p);
             });
+            nightPass.sky = null;
+            let skyWant = force ? force.sky : (rnd() * 100 < NSKY.chance);
+            if (skyWant) { let sk = nightSkyPlan(rnd); if (sk) { nightSkyBuild(sk); nightPass.sky = sk; } }
             nightResetFlowCache();
             nightPassHud();
         }
@@ -171,6 +174,7 @@
             if (nightPass.timer) clearInterval(nightPass.timer);
             if (nightPass.el && nightPass.el.parentNode) nightPass.el.parentNode.removeChild(nightPass.el);
             nightPass.marks.forEach(function (g) { scene.remove(g); disposeObject(g); });
+            if (restore && nightPass.sky) nightSkyRemove(nightPass.sky);
             if (restore) { while (nightPass.undo.length) nightPassUndoOne(nightPass.undo.pop()); nightResetFlowCache(); }
             nightPass = null;
         }
@@ -186,13 +190,14 @@
             nightPass.items.forEach(function (p) { cnt[p.role]++; });
             let line = function (c, t) { return '<div style="margin-top:2px;"><span style="display:inline-block;width:9px;height:9px;background:' + c + ';margin-right:5px;"></span>' + t + '</div>'; };
             el.innerHTML = '<div style="font-weight:bold; margin-bottom:4px;">这局通道</div><canvas id="night-pass-cv" width="132" height="132" style="display:block; background:#cfd8dc; border-radius:3px;"></canvas>' +
-                (cnt.hole + cnt.gate ? line('#66ff88', '新开的门 ' + (cnt.hole + cnt.gate) + ' 个') : '') + (cnt.shut ? line('#ff5252', '封上的路 ' + cnt.shut + ' 条') : '');
+                (cnt.hole + cnt.gate ? line('#66ff88', '新开的门 ' + (cnt.hole + cnt.gate) + ' 个') : '') + (cnt.shut ? line('#ff5252', '封上的路 ' + cnt.shut + ' 条') : '') +
+                (nightPass.sky ? line('#42a5f5', '高空通道，走上坡能上去') : '');
             hud.appendChild(el); nightPass.el = el;
             nightPassDraw();
             nightPass.timer = setInterval(nightPassDraw, 500);
             let big = document.createElement('div');
             big.style.cssText = 'position:fixed; left:0; right:0; top:36%; text-align:center; font:900 34px system-ui,sans-serif; color:#a5ffb8; text-shadow:0 3px 12px #000; pointer-events:none; z-index:30; transition:opacity .6s;';
-            big.textContent = '这局多了 ' + (cnt.hole + cnt.gate) + ' 个新门' + (cnt.shut ? '，封了 ' + cnt.shut + ' 条路' : '');
+            big.textContent = '这局' + [(cnt.hole + cnt.gate) ? '多了 ' + (cnt.hole + cnt.gate) + ' 个新门' : '', cnt.shut ? '封了 ' + cnt.shut + ' 条路' : '', nightPass.sky ? '有高空通道' : ''].filter(function (x) { return x; }).join('，');
             document.body.appendChild(big); setTimeout(function () { big.style.opacity = '0'; }, 2600); setTimeout(function () { if (big.parentNode) big.parentNode.removeChild(big); }, 3300);
         }
         function nightPassDraw() {
@@ -203,9 +208,92 @@
                 let c = maze[0][z] && maze[0][z][x]; if (!c || c.type !== 1) continue;
                 ctx.fillStyle = c.crate ? '#a1887f' : '#455a64'; ctx.fillRect(x * k, z * k, k + 0.5, k + 0.5);
             }
+            if (nightPass.sky) nightPass.sky.deck.forEach(function (c) { ctx.fillStyle = '#42a5f5'; ctx.fillRect(c.x * k, c.z * k + k * 0.25, k + 0.5, k * 0.5); });
             nightPass.items.forEach(function (p) { ctx.fillStyle = p.role === 'shut' ? '#ff5252' : '#2ecc71'; ctx.fillRect(p.x * k - 1, p.z * k - 1, k + 2, k + 2); });
             (gState.machines || []).forEach(function (m) { ctx.fillStyle = '#fbc02d'; ctx.fillRect(m.x * k + k * 0.15, m.z * k + k * 0.15, k * 0.7, k * 0.7); });
             (gState.doors || []).forEach(function (d) { ctx.fillStyle = '#1e88e5'; ctx.fillRect(d.x * k, d.z * k, k + 1, k + 1); });
             let me = night.side === 'hunter' ? night.hunter : night.survivors[0];
             if (me && me.p) { ctx.fillStyle = '#fff'; ctx.strokeStyle = '#000'; ctx.beginPath(); ctx.arc(me.p.x / TILE * k + k / 2, me.p.z / TILE * k + k / 2, 3, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+        }
+
+        // ══ 高空通道（作者 12-27）：院子上空架一条高 24 的走道，两头各一段 4 格的坡。
+        //  走道上的人在高层，地上的追捕者打不到（高低差大不算同层），要上坡才能上来；
+        //  追的从上面绕过去偷袭，或者从边上跳下去，落到逃的背后；逃的也能在上面看着追捕者的位置，
+        //  找机会从上面跳下去救椅子上的人。两边都能用，不偏哪边。
+        //  用的就是原来楼里的高台那套：gState.nightDeck.cells 是高层的格子，stairs 是坡格和它的高度。
+        // ══════════════════════════════════════════════════════════
+        const NSKY = { chance: 60, rampN: 4, lenMin: 6, lenMax: 9 };
+        function nightSkyCells(horiz, a, b, line, len) {
+            // 返回 { ramps: [{x,z,h}], deck: [{x,z}] }，a 是走道起点（高层第一格）沿方向走 len 格，两头各接 rampN 格坡
+            let ramps = [], deck = [], n = NSKY.rampN, step = DECK_H / n;
+            let at = function (i) { return horiz ? { x: a + i, z: line } : { x: line, z: a + i }; };
+            for (let i = 0; i < len; i++) deck.push(at(i));
+            for (let i = 1; i <= n; i++) { let c = at(-i); c.h = Math.round(step * (n - i + 1)); ramps.push(c); }
+            for (let i = 0; i < n; i++) { let c = at(len + i); c.h = Math.round(step * (n - i)); ramps.push(c); }
+            return { ramps: ramps, deck: deck };
+        }
+        function nightSkyFree(c, deck, strict) {
+            if (c.x < 2 || c.z < 2 || c.x > mSize - 3 || c.z > mSize - 3) return false;
+            let cell = maze[0][c.z] && maze[0][c.z][c.x];
+            if (!cell || cell.type !== 0) return false;
+            let k = c.x + ',' + c.z;
+            if (deck.cells[k] || deck.stairs[k] !== undefined || cell.roof2 || cell.roof3) return false;
+            if (!strict) return true;
+            let on = function (list) { return (list || []).some(function (o) { return o.x === c.x && o.z === c.z; }); };
+            return !(on(gState.machines) || on(gState.chairs) || on(gState.doors) || on(gState.pallets));
+        }
+        function nightSkyBuild(sk) {
+            let d = gState.nightDeck, floorM = new THREE.MeshLambertMaterial({ color: 0xcfd8dc }), edgeM = new THREE.MeshLambertMaterial({ color: 0xff9800 });
+            let added = [];
+            sk.deck.forEach(function (c) {
+                let k = c.x + ',' + c.z, cell = maze[0][c.z][c.x];
+                d.cells[k] = true;
+                let g = new THREE.Group();
+                let slab = new THREE.Mesh(new THREE.BoxGeometry(TILE, 2.5, TILE), floorM); g.add(slab);
+                [-1, 1].forEach(function (s) {
+                    let e = sk.horiz ? new THREE.Mesh(new THREE.BoxGeometry(TILE, 1.4, 1), edgeM) : new THREE.Mesh(new THREE.BoxGeometry(1, 1.4, TILE), edgeM);
+                    if (sk.horiz) e.position.set(0, 1.5, s * (TILE / 2 - 0.5)); else e.position.set(s * (TILE / 2 - 0.5), 1.5, 0);
+                    g.add(e);
+                });
+                g.position.set(c.x * TILE, DECK_H - 1.25, c.z * TILE); scene.add(g);
+                cell.roof2 = g; added.push({ cell: cell, key: 'roof2', k: k, kind: 'cells' });
+            });
+            sk.ramps.forEach(function (c) {
+                let k = c.x + ',' + c.z, cell = maze[0][c.z][c.x];
+                d.stairs[k] = c.h;
+                let g = new THREE.Group();
+                let st = new THREE.Mesh(new THREE.BoxGeometry(TILE, c.h, TILE), new THREE.MeshLambertMaterial({ color: 0xb0bec5 })); st.position.y = c.h / 2; g.add(st);
+                let top = new THREE.Mesh(new THREE.BoxGeometry(TILE, 0.6, TILE), edgeM); top.position.y = c.h + 0.1; top.scale.set(0.98, 1, 0.98); g.add(top);
+                g.position.set(c.x * TILE, 0, c.z * TILE); scene.add(g);
+                cell.roof2 = g; added.push({ cell: cell, key: 'roof2', k: k, kind: 'stairs' });
+            });
+            gState._stairList = null; gState._stairSeed = null;
+            sk.added = added;
+        }
+        function nightSkyRemove(sk) {
+            let d = gState.nightDeck;
+            (sk.added || []).forEach(function (a) {
+                if (a.cell[a.key]) { scene.remove(a.cell[a.key]); disposeObject(a.cell[a.key]); a.cell[a.key] = null; }
+                delete d[a.kind][a.k];
+            });
+            gState._stairList = null; gState._stairSeed = null;
+        }
+        function nightSkyPlan(rnd) {
+            let d = gState.nightDeck; if (!d) return null;
+            let opts = [];
+            for (let horiz = 0; horiz < 2; horiz++) {
+                for (let line = 3; line < mSize - 3; line++) {
+                    for (let len = NSKY.lenMin; len <= NSKY.lenMax; len++) {
+                        for (let a = 2 + NSKY.rampN; a + len + NSKY.rampN <= mSize - 3; a++) {
+                            let sk = nightSkyCells(!!horiz, a, 0, line, len);
+                            sk.horiz = !!horiz;
+                            if (!sk.ramps.every(function (c) { return nightSkyFree(c, d, true); })) continue;
+                            if (!sk.deck.every(function (c) { return nightSkyFree(c, d, false) || (maze[0][c.z] && maze[0][c.z][c.x] && maze[0][c.z][c.x].crate && !d.cells[c.x + ',' + c.z]); })) continue;
+                            opts.push(sk);
+                        }
+                    }
+                }
+            }
+            if (!opts.length) return null;
+            return opts[Math.floor(rnd() * opts.length)];
         }
