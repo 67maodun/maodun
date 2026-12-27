@@ -1205,6 +1205,10 @@
         /* QS1：起名字那一屏不显示触屏摇杆和跑，不然第一眼像是已经在游戏里了 */
         body:has(#screen-id:not(.hidden)) #joystick-left,
         body:has(#screen-id:not(.hidden)) #run-btn { visibility: hidden; }
+        /* 手机上出局后的观战条放在屏幕上方，不挨着摇杆和跳，狂按跳的时候不会误点离开 */
+        @media (pointer: coarse) {
+            #spectate-bar, #night-spectate-bar, #dodge-spectate-bar, #nm-spectate-bar, #race-spectate-bar { bottom: auto !important; top: 132px !important; }
+        }
         /* 手机上选技能、选强化的卡片摆在底部，会盖住摇杆：卡片开着先把摇杆藏起来 */
         body:has(#blaze-ffa-cards:not(.hidden)) #joystick-left, body:has(#blaze-perk:not(.hidden)) #joystick-left, body:has(#race-cardbar[style*="block"]) #joystick-left, body:has(#race-cardbar[style*="block"]) #race-jump-btn, body:has(#race-cardbar[style*="block"]) #race-dash-btn, body:has(#race-cardbar[style*="block"]) #race-skill-btn, body:has(#race-cardbar[style*="block"]) #race-item-btn { visibility: hidden !important; }
     </style>
@@ -1948,7 +1952,7 @@
 
     <script>
         // B4：版本号。每次发版手动加一（同一天多次发版就把最后的 -N 加一）。B5 拆文件后，脚本地址也带这个版本号。
-        const GAME_VERSION = '2026.11.5-368';
+        const GAME_VERSION = '2026.11.5-369';
         // B5：脚本拆到 js/ 下面，按这个顺序执行（顺序不能乱，后面的文件要用前面定义的东西）。
         // 地址后面带 ?v=版本号，发新版时浏览器一定拿新文件，不会一半新一半旧。
         // L1：所有文件同时下载（异步），页面上显示"加载中 n/17"；全部到齐、页面也解析完以后再执行。

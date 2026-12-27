@@ -17982,6 +17982,23 @@ async function enterExit(tab, key) {
                     })()`));
                     const tbn = await M.eval(`window.__tbN + ',' + window.__tbJoy`); if (process.env.TB_DEBUG) console.log(sz.join('x'), key, tbn);
                     if (r.length) bad.push(sz.join('x') + ' ' + key + ' 叠了 ' + r.slice(0, 3).join(','));
+                    // 出局后的观战条：强行亮出来，量它跟摇杆和按钮的距离（离得太近狂按跳会误点离开）
+                    const sb = JSON.parse(await M.eval(`(function () {
+                        let ids = ['spectate-bar', 'night-spectate-bar', 'dodge-spectate-bar', 'nm-spectate-bar', 'race-spectate-bar'], o = [];
+                        ids.forEach(function (id) {
+                            let e = document.getElementById(id); if (!e || !e.offsetParent && getComputedStyle(e).position !== 'fixed' && !e.parentElement) return;
+                            let was = e.style.display, wasC = e.className; e.classList.remove('hidden'); e.style.display = 'flex';
+                            let r = e.getBoundingClientRect();
+                            if (r.width > 0) document.querySelectorAll('.action-btn, .joystick-zone').forEach(function (q) {
+                                let cs = getComputedStyle(q); if (cs.display === 'none' || cs.visibility === 'hidden') return;
+                                let b = q.getBoundingClientRect(); if (b.width < 24) return;
+                                if (r.left < b.right + 8 && r.right > b.left - 8 && r.top < b.bottom + 8 && r.bottom > b.top - 8) o.push(id + '/' + (q.id || q.className));
+                            });
+                            e.style.display = was; e.className = wasC;
+                        });
+                        return JSON.stringify(o);
+                    })()`));
+                    if (sb.length) bad.push(sz.join('x') + ' ' + key + ' 观战条挨着 ' + sb.slice(0, 2).join(','));
                     await M.eval(`${HIDE} ${MODES[key].exit}; true;`);
                     await until(M, `chatActiveModeKey() === 'hub'`, 30000); await frames(M, 5); await M.eval(`${HIDE} true;`);
                 }
