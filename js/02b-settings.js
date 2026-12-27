@@ -272,7 +272,14 @@ function setTabHtml(t) {
         return setRegRows('显示');
     }
     return setRow('新手提示', setToggle('set-tips', SETTINGS.tips !== false, '开', '关')) + setRow('关面板后自动锁鼠标', setToggle('set-autoLock', SETTINGS.autoLock !== false, '开', '关')) +
-        '<div style="font-size:12px; color:#888; padding:8px 0 2px;">重播新手教程，点哪个模式就播哪个</div>' + setTutRows() + setRow('快捷语', '<button onclick="openChatSetup()" style="' + setBtnStyle(false) + '">改一下</button>') + setRegRows('游戏') + (typeof saveportHtml === 'function' ? saveportHtml() : '');
+        '<div style="font-size:12px; color:#888; padding:8px 0 2px;">重播新手教程，点哪个模式就播哪个</div>' + setTutRows() + setRow('第三方许可证', '<button id="set-license" onclick="setLicenseOpen()" style="' + setBtnStyle(false) + '">看</button>') + setRow('快捷语', '<button onclick="openChatSetup()" style="' + setBtnStyle(false) + '">改一下</button>') + setRegRows('游戏') + (typeof saveportHtml === 'function' ? saveportHtml() : '');
+}
+// 第三方许可证：用仓库里现成的 vendor/LICENSES.txt（Three.js、PeerJS 和它打包的几个库）
+function setLicenseOpen() {
+    showSysModal('第三方许可证', '<div id="set-license-box" style="text-align:left; max-width:92vw; width:520px; max-height:60vh; overflow:auto; font-size:12px; white-space:pre-wrap; word-break:break-word; touch-action:pan-y;">读取中</div>', [{ label: '回设置', color: '#78909c', onClick: function () { openSettings(setTab); } }]);
+    fetch('vendor/LICENSES.txt').then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (t) {
+        let b = document.getElementById('set-license-box'); if (b) b.textContent = t;
+    }).catch(function () { let b = document.getElementById('set-license-box'); if (b) b.textContent = '读不出来，网不好的话再点一次'; });
 }
 function setTutRows() {
     let list = MODE_NAME_LIST.slice(); [['industry', '猫盾工业'], ['lab', '实验室'], ['wild', '荒野'], ['minigames', '小游戏'], ['auction', '拍卖行'], ['brawl', '对战']].forEach(function (x) { if (TUT_PLAYERS[x[0]]) list.push(x); });

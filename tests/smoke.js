@@ -18022,6 +18022,24 @@ async function enterExit(tab, key) {
             await M.close();
             report('TB2 触屏按钮不叠：十一个模式开局后按钮和摇杆两两不重叠，竖屏横屏都量', bad.length === 0, bad.join(' / '));
         }
+        if (want('LIC1')) {
+            // LIC1 设置里能看第三方许可证：读出 vendor/LICENSES.txt 的内容，回设置能回去；?proto=1 跳到 proto/
+            const bad = [];
+            const N = await openTab(chrome, url);
+            await N.eval(`openSettings('游戏'); true;`);
+            if (!(await until(N, `!!document.getElementById('set-license')`, 15000))) bad.push('设置里没有许可证按钮');
+            else {
+                await N.eval(`document.getElementById('set-license').click(); true;`);
+                if (!(await until(N, `(document.getElementById('set-license-box') || {}).textContent && document.getElementById('set-license-box').textContent.indexOf('MIT') >= 0`, 15000))) bad.push('许可证内容没读出来');
+            }
+            if (N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
+            await N.close();
+            // ?proto=1 跳转：index.html 最前面的脚本在，proto/index.html 在（真跳转的页面没有游戏，openTab 的起名步骤走不了，这里只查文件）
+            const ih = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+            if (!/<head>\s*<script>if \(\/\[\?&\]proto=1/.test(ih)) bad.push('index.html 最前面没有 ?proto=1 跳转');
+            if (!fs.existsSync(path.join(__dirname, '..', 'proto', 'index.html'))) bad.push('没有 proto/index.html');
+            report('LIC1 设置里能看第三方许可证、?proto=1 进测试页', bad.length === 0, bad.join(' / '));
+        }
         if (want('KD1')) {
             // KD1 按键不重复：同一个场景（通用加该模式）里没有两个功能用同一个键；摸猫不用回车；盾按钮不压摇杆
             const bad = [];
