@@ -4246,6 +4246,7 @@ async function enterExit(tab, key) {
             if (!(await until(T, `hub && hub.bg && hub.bg.houses`))) bad.push('大厅里没有背景');
             const r = JSON.parse(await T.eval(`(function(){
                 const names = ['sky', 'clouds', 'hills', 'trees', 'houses'], out = { names: names.filter(function (n) { return !!hub.bg[n]; }) };
+                Object.keys(hub.realPlayers).forEach(function (id) { hub.realPlayers[id].mesh.visible = false; });   // 别的标签页进来的真人不算
                 renderer.render(scene, camera); const all = renderer.info.render.calls;
                 names.forEach(function (n) { hub.bg[n].visible = false; });
                 renderer.render(scene, camera); const none = renderer.info.render.calls;
