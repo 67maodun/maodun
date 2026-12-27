@@ -118,6 +118,7 @@
         function eggsLobbyTick(R, dt, t, p) {
             if (!p) return;
             let o = R.o, now = EGGX.nowFn ? EGGX.nowFn() : new Date();
+            if (EGGX.fake607 > performance.now()) now = new Date(2026, 0, 1, 6, 7, 0); else if (EGGX.fake607) { EGGX.fake607 = 0; EGGX.clockMin = -1; }
             if (!R.eggs) {
                 R.eggs = { clock: eggsClockBuild(o.scene, o.clockPos.x, o.clockPos.z), win: eggsWindowBuild(o.scene, o.winPos.x, o.winPos.z, o.winPos.rot), spinAcc: 0, anchor: null, lastYaw: null, still: 0, winT: 0, fly: null, flyCd: 0, sleepT: 0 };
                 eggsBindVersion(); EGGX.win = R.eggs.win;
@@ -140,11 +141,11 @@
                 if (Math.hypot(p.x - E.anchor.x, p.z - E.anchor.z) > 3) { E.anchor = { x: p.x, z: p.z }; E.spinAcc = 0; } else E.spinAcc += Math.abs(dy);
             } else E.anchor = { x: p.x, z: p.z };
             E.lastYaw = yaw;
-            if (E.spinAcc >= 67 * 2 * Math.PI) { E.spinAcc = 0; eggsDizzy(R, p); }
+            if (E.spinAcc >= 6.7 * 2 * Math.PI) { E.spinAcc = 0; eggsDizzy(R, p); }
             if (EGGX.dizzy) eggsDizzyTick(R, dt, t, p);
             // 站着不动 2 分钟，最近的猫走过来一起睡
             if (R.still > 0.3) E.sleepT += dt; else E.sleepT = 0;
-            if (E.sleepT > 120 && !EGGX.bud) {
+            if (E.sleepT > 15 && !EGGX.bud) {
                 let best = null, bd = 1e9; R.cats.forEach(function (c) { let d = Math.hypot(c.g.position.x - p.x, c.g.position.z - p.z); if (d < bd) { bd = d; best = c; } });
                 if (best) EGGX.bud = { c: best, tx: p.x + 3.2, tz: p.z + 1.6, done: false };
             }
@@ -159,7 +160,7 @@
             let cf = new THREE.Vector3(); camera.getWorldDirection(cf);
             let looking = dist < 14 && dist > 2 && (cf.x * -dx2 + cf.z * -dz2) / (dist * Math.hypot(cf.x, cf.z) || 1) > 0.8 && (dx2 * W.fx + dz2 * W.fz) > 0;
             if (looking && R.still > 0.3) E.winT += dt; else E.winT = 0;
-            if (E.winT > 60 && !E.fly) { E.fly = eggsFlyBy(W, o.scene); }
+            if (E.winT > 10 && !E.fly) { E.fly = eggsFlyBy(W, o.scene); }
             if (E.fly) {
                 let F = E.fly; F.t += dt; let k = F.t / 4.5;
                 F.cat.g.position.set(-5 + k * 10, 3.5, -1.8); F.cat.g.rotation.y = Math.PI / 2; F.fish.position.set(-5 + k * 10 + 2.6, 4.6 + Math.sin(F.t * 6) * 0.2, -1.8); F.fish.rotation.y = 0;
@@ -349,8 +350,14 @@
         }
         function eggsJumpCount() {
             let R = SLEEPCAT.run; if (!R || !R.o.clockPos) return;
-            E67.jumps++;
-            if (E67.jumps === 67) {
+            let nowT = performance.now(); E67.jt = (E67.jt || []).filter(function (x) { return nowT - x < 6700; }); E67.jt.push(nowT);
+            let pc = R.o.pos && R.o.pos(), ck = R.o.clockPos;
+            if (pc && ck && Math.hypot(pc.x - ck.x, pc.z - ck.z) < 12) {
+                E67.cj = (E67.cj || []).filter(function (x) { return nowT - x < 6700; }); E67.cj.push(nowT);
+                if (E67.cj.length >= 7) { E67.cj = []; EGGX.fake607 = nowT + 8000; EGGX.clockMin = -1; EGGX.meowMin = -1; }
+            }
+            if (E67.jt.length >= 7) {
+                E67.jt = [];
                 let p = R.o.pos(); if (p) eggsStarBurst(new THREE.Vector3(p.x, (p.y || 0) + 8, p.z));
                 try { blazeFlash('腿都蹦酸了'); } catch (e) { } achEgg('蹦六七');
             }
@@ -359,7 +366,7 @@
             eggs67CatsTick(dt); eggs67FishTick(dt);
             // 站在广场正中不动
             if (Math.hypot(p.x, p.z) < 7 && R.still > 0.3 && !E67.fish) E67.mid += dt; else if (Math.hypot(p.x, p.z) >= 7) E67.mid = 0;
-            if (E67.mid > 67) { E67.mid = -9999; eggs67Fish(p, R.o.scene); }
+            if (E67.mid > 6.7) { E67.mid = -9999; eggs67Fish(p, R.o.scene); }
             // 叫六七的路人：走到旁边它原地转一圈
             let w67 = (typeof hub !== 'undefined' && hub && hub.wanderers) ? hub.wanderers.filter(function (w) { return w.name === '六七'; })[0] : null;
             if (w67) {

@@ -276,7 +276,7 @@
             for (let i = 0; i < HUB.wanderCount; i++) {
                 let idx = Math.floor(Math.random() * pool.length);
                 let name = pool.length ? pool.splice(idx, 1)[0] : ('路人' + (i + 1));
-                if (i === 0 && Math.random() < 1 / 30) name = '六七';
+                if (i === 0 && Math.random() < 1 / 7) name = '六七';
                 let col = HUB_WANDER_COLORS[Math.floor(Math.random() * HUB_WANDER_COLORS.length)];
                 let mesh = raceMakeBody(aiSkinColor(col), 0, true, aiRandomAcc(), aiRandomFace());
                 // 真人头顶有名字，路人却没有——一群猫盾凑一起，光看身体颜色根本分不出

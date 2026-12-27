@@ -391,7 +391,7 @@
                         c.cat.g.position.y = 0; c.cool = 1.6;
                         let dx = park.p.x - c.x, dz = park.p.z - c.z, n = Math.hypot(dx, dz) || 1, v = { x: dx / n, z: dz / n };
                         if (c.dir === 'n') v = { x: 0, z: -1 }; else if (c.dir === 's') v = { x: 0, z: 1 }; else if (c.dir === 'e') v = { x: 1, z: 0 }; else if (c.dir === 'w') v = { x: -1, z: 0 };
-                        achBump('parkCat', 1); if (achState().c.parkCat === 67) achEgg('喵！');
+                        achBump('parkCat', 1); if (achState().c.parkCat === 10) achEgg('喵！');
                         park.knock = { vx: v.x * c.power * 9, vz: v.z * c.power * 9, t: 0.4 };
                         try { sfxPlay([440, 220], 0.25, 0.05, 'square'); blazeFlash('被猫挠了一爪'); } catch (e) { }
                     }
