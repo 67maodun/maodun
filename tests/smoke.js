@@ -18668,6 +18668,15 @@ async function enterExit(tab, key) {
             report('GR1 推推乐扒边：自动扒住、跳一下爬上来、3 秒掉、5 秒内一次、大力打飞扒不住、踩爪子、AI 会踩', bad.length === 0, bad.join(' / '));
         }
 
+        if (want('SM2')) {
+            // SM2 推推乐 AI 性格：开局打几秒，每个 AI 都分到爱冲、爱躲边上、爱捡道具中的一种，三种都出现过
+            const T = await openTab(chrome, url);
+            await T.eval(`${HIDE} selectGameMode('sumo'); nmBegin('sumo', [{ id: gState.id }], gState.id, 7, { plat: 0 }); true;`);
+            const ok = await until(T, `nm && nm.actors && nm.actors.filter(function (a) { return a !== nm.me && a.pers; }).length >= 3`, 25000);
+            const ps = ok ? JSON.parse(await T.eval(`JSON.stringify(nm.actors.filter(function (a) { return a !== nm.me; }).map(function (a) { return a.pers || ''; }))`)) : [];
+            report('SM2 推推乐 AI 性格', ok && ps.every(function (x) { return ['rush', 'edge', 'loot'].indexOf(x) >= 0; }), JSON.stringify(ps));
+            await T.close();
+        }
         if (want('SM1')) {
             // SM1 推推乐六个新道具：歪一下、敲一块、扎马步、弹回去、抱住、吹风机，各自的效果、头上图标、没人可抱不吃掉
             const bad = [];

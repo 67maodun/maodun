@@ -957,18 +957,20 @@
                 if (dc < b[0] + 14) { w.x = a.p.x / (dc || 1); w.z = a.p.z / (dc || 1); if (dc < 1) w.x = 1; a.aiHold = 0; return w; }   // 太靠洞，往外走
                 let t = nmNearest(a);
                 if (!t) return w;
+                if (!a.pers) a.pers = ['rush', 'edge', 'loot'][Math.floor(Math.random() * 3)];   // 每个 AI 一种性格：爱冲、爱躲边上、爱捡道具
                 let dx = t.b.p.x - a.p.x, dz = t.b.p.z - a.p.z, d = t.d || 1;
                 w.x = dx / d; w.z = dz / d;
+                if (a.pers === 'edge' && d > 26 && dc < b[1] - 24 && g.kind !== 'hole') { let l = dc || 1; w.x = a.p.x / l * 0.7 + w.x * 0.3; w.z = a.p.z / l * 0.7 + w.z * 0.3; }   // 爱躲边上的：远处没人就贴着边站，人来了才动手
                 // 没拿道具就去捡近处的
                 if (!a.item) {
-                    let best = null, bd = 45;
+                    let best = null, bd = a.pers === 'loot' ? 90 : a.pers === 'rush' ? 25 : 45;
                     g.items.forEach(function (it) { let dd = Math.hypot(it.x - a.p.x, it.z - a.p.z); if (dd < bd) { bd = dd; best = it; } });
                     if (best) { let l = bd || 1; w.x = (best.x - a.p.x) / l; w.z = (best.z - a.p.z) / l; }
                 }
                 // 蓄力：按住一会儿再松手
                 if (a.aiHold > 0) { a.aiHold -= dt; w.held = true; }
                 else if (a.aiT <= 0 && d < SUMO.pushRange + 4 && nmFacingDot(a, t.b) > 0.6 && a.actCd <= 0) {
-                    a.aiHold = Math.random() < 0.5 ? 0.05 : 0.4 + Math.random() * 1.0; a.aiT = 0.3 + Math.random() * 0.6; w.held = true;
+                    a.aiHold = a.pers === 'rush' ? 0.05 + Math.random() * 0.3 : Math.random() < 0.5 ? 0.05 : 0.4 + Math.random() * 1.0; a.aiT = (0.3 + Math.random() * 0.6) * (a.pers === 'rush' ? 0.6 : 1); w.held = true;
                 }
                 // 用道具
                 if (a.item) {
