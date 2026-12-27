@@ -17202,6 +17202,7 @@ async function enterExit(tab, key) {
                     const ts = (x, y, id) => M.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: id || 1 }] });
                     const tm = (x, y, id) => M.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y, id: id || 1 }] });
                     const te = () => M.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+                    await until(M, `(function(){ let k = document.getElementById('ind-btn-kick'); return !!k && getComputedStyle(k).display !== 'none'; })()`, 10000);   // 踹炉子按钮是硬核基地里等第一次刷新才出来的，出来以后整排按钮会重新居中，要等它出来再量
                     { let last = ''; for (let i = 0; i < 30; i++) { const cur = JSON.stringify([await pos('跳'), await pos('跑'), await pos('左键动作')]); if (cur === last) break; last = cur; await W(150); } }   // 按钮会跟着手柄设置放大，位置稳了再点
                     const pj = await pos('跳'), pr = await pos('跑'), pa = await pos('左键动作');
                     if (!(pj && pj[2] && pr && pr[2] && pa && pa[2])) bad.push('跳、跑、左键动作按钮没画出来或被盖住 ' + JSON.stringify([pj, pr, pa]));
