@@ -18218,6 +18218,50 @@ async function enterExit(tab, key) {
             await N.close();
             report('HR1 寻宝准备好了和一键买一套', bad.length === 0, bad.join(' / '));
         }
+        if (want('GR1')) {
+            // GR1 推推乐扒边（作者 12-27）：掉到边上自动扒住、跳一下爬回来、挂满 3 秒掉、5 秒内只扒一次、大力打飞扒不住、台上的人踩爪子、AI 会踩、联机踩人事件
+            const bad = [];
+            const T = await openTab(chrome, url);
+            await T.eval(`${HIDE} selectGameMode('sumo'); nmBegin('sumo', [{ id: gState.id }], gState.id, 5, { plat: 0 }); NM_DEFS.sumo.ai = function () { return { x: 0, z: 0, jump: false, act: false, held: false, item: false }; }; true;`);
+            if (!(await until(T, `nm && nm.me && nm.actors.length >= 4 && nm.clock > 0.3`, 20000))) bad.push('没开局');
+            else { try {
+                const J = async (e) => JSON.parse(await T.eval(`JSON.stringify(${e})`));
+                let r = await J(`(function(){ let g = nm, me = g.me, ot = g.actors.filter(function (a) { return a !== me; }), o = {}; let R = sumoRadius(g.clock);
+                    ot.forEach(function (a, i) { a.p.set(-20, 0, -20 + i * 6); a.kx = a.kz = 0; });
+                    let drop = function (a, x) { a.hang = null; a.grabAt = -99; a.bigT = -99; a.p.set(x, -2, 0); a.vy = -10; a.kx = a.kz = 0; };
+                    drop(me, R + 3); let hung = sumoEdgeGrab(g, me, 0.02); o.grab = hung && !!me.hang && me.p.y < -3;
+                    // 挂着不动，3 秒掉
+                    for (let i = 0; i < 35; i++) nmPhysics(me, { x: 0, z: 0, jump: false, act: false, held: false, item: false, face: 0 }, 0.1); o.tired = !me.hang;
+                    // 爬
+                    drop(me, R + 3); sumoEdgeGrab(g, me, 0.02); let c0 = me.hang; nmPhysics(me, { x: 0, z: 0, jump: true, act: false, held: false, item: false, face: 0 }, 0.02);
+                    o.climbing = !!me.hang && me.hang.climbing; for (let i = 0; i < 15; i++) nmPhysics(me, { x: 0, z: 0, jump: false, act: false, held: false, item: false, face: 0 }, 0.1);
+                    o.up = !me.hang && me.p.y >= -0.1 && Math.hypot(me.p.x, me.p.z) < R;
+                    // 5 秒内只能扒一次
+                    drop(me, R + 3); me.grabAt = g.clock - 2; o.cd = sumoEdgeGrab(g, me, 0.02) === false;
+                    // 大力打飞：扒不住
+                    drop(me, R + 3); me.bigT = g.clock; o.big = sumoEdgeGrab(g, me, 0.02) === false;
+                    drop(me, R + 3); nmKnock(me, 105 * 2, 0, ot[0], 22); me.p.set(R + 3, -2, 0); me.vy = -10; o.hammer = sumoEdgeGrab(g, me, 0.02) === false;
+                    // 离边太远：不扒
+                    drop(me, R + 30); o.far = sumoEdgeGrab(g, me, 0.02) === false;
+                    // 踩
+                    drop(me, R + 3); sumoEdgeGrab(g, me, 0.02); let s = ot[0]; s.onGround = true; s.stompCd = 0; s.p.set(me.hang.ex - me.hang.nx * 3, 0, me.hang.ez - me.hang.nz * 3);
+                    sumoStompTick(g, 0.02); o.stomp = !me.hang && me.lastHitBy === s.idx;
+                    // AI 会去踩：挂着的人旁边一个有脾气的 AI
+                    drop(me, R + 3); sumoEdgeGrab(g, me, 0.02); let ai = ot[1]; ai.stompLike = 1; ai.p.set(me.p.x - me.hang.nx * 20, 0, me.p.z - me.hang.nz * 20);
+                    let w = sumoAiStomp(g, ai); o.aiGo = !!w && (w.x * me.hang.nx + w.z * me.hang.nz) > 0.5; me.hang = null;
+                    // 联机：别人挂着（hangVis）也能踩，踩的事件发给归他模拟的那台
+                    let v = ot[2]; v.hangVis = true; v.p.set(R + 1, -3, 0); s.p.set(R - 4, 0, 0); s.onGround = true; s.stompCd = 0; let before = g.net; g.net = false; sumoStompTick(g, 0.02); o.remote = s.stompCd > 0; v.hangVis = false;
+                    // 收到 stomp 事件：归我模拟的人被踩下去
+                    drop(me, R + 3); sumoEdgeGrab(g, me, 0.02); NM_DEFS.sumo.onEv(g, { ev: 'stomp', to: me.idx, by: ot[0].idx }); o.ev = !me.hang;
+                    return o; })()`);
+                Object.keys(r).forEach(function (k) { if (!r[k]) bad.push(k); });
+                if (T.errors && T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
+            } catch (e) { bad.push('异常 ' + e.message); } }
+            await T.eval(`${HIDE} nmExit(); true;`);
+            await T.close();
+            report('GR1 推推乐扒边：自动扒住、跳一下爬上来、3 秒掉、5 秒内一次、大力打飞扒不住、踩爪子、AI 会踩', bad.length === 0, bad.join(' / '));
+        }
+
         if (want('SM1')) {
             // SM1 推推乐六个新道具：歪一下、敲一块、扎马步、弹回去、抱住、吹风机，各自的效果、头上图标、没人可抱不吃掉
             const bad = [];
