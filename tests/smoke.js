@@ -17161,8 +17161,8 @@ async function enterExit(tab, key) {
                         await M.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'e', code: 'KeyE', text: 'e' }); await M.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'e', code: 'KeyE' }); await W(200);
                         if ((await M.eval(`ind.panel`)) !== 'bag' || (await M.eval(`SLC.list[0].petT > 0`))) bad.push('靠近猫时 E 也应该只开背包、不摸猫');
                         await M.eval(`indPanelClose(); true;`); await until(M, `!!SLC.near`, 4000);   // 面板开着时按钮收起，关了停半秒又出
-                        await M.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 }); await M.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter' }); await W(200);
-                        if (!(await M.eval(`SLC.list.some(function (c) { return c.petT > 0; })`))) bad.push('按钮亮着时按回车应该摸猫');
+                        await M.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'v', code: 'KeyV', text: 'v', windowsVirtualKeyCode: 86 }); await M.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'v', code: 'KeyV' }); await W(200);   // 作者 12-27：摸猫键改成 V，不跟聊天的回车抢
+                        if (!(await M.eval(`SLC.list.some(function (c) { return c.petT > 0; })`))) bad.push('按钮亮着时按 V 应该摸猫');
                         const cat0 = await J(`({ x: SLC.list[0].x + 0.2, z: SLC.list[0].z + 0.3 })`);
                         await M.eval(`indPanelClose(); indTeleport(SLC.list[0].x + 0.2, SLC.list[0].z + 0.3); ind.p.y = 0.6; ind.p.vy = -1; true;`); await W(700);
                         const pu = await J(`({ x: ind.p.x, z: ind.p.z, hp: ind.base.surv.hp })`);
@@ -17171,7 +17171,7 @@ async function enterExit(tab, key) {
                     }
                 } finally { await M.close(); }
             }
-            report('IND230 睡觉的猫：停半秒才出摸摸按钮、不叠别的按钮、一动就收、E 永远开背包、回车摸猫、跳上去被往外推不扣血', bad.length === 0, bad.join('；'));
+            report('IND230 睡觉的猫：停半秒才出摸摸按钮、不叠别的按钮、一动就收、E 永远开背包、V 摸猫、跳上去被往外推不扣血', bad.length === 0, bad.join('；'));
         }
 
         if (want('IND216')) {
