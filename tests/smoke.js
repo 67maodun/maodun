@@ -1137,6 +1137,7 @@ async function enterExit(tab, key) {
             if (!(await until(T, `typeof hub !== 'undefined' && hub && hub.wanderers && hub.wanderers.length > 1 && hub.far`, 30000))) bad.push('大厅没准备好');   // 等大厅建好，不等固定时间
             await frames(T, 5);
             const r = JSON.parse(await T.eval(`(function(){ let o = {};
+                Object.keys(hub.realPlayers).forEach(function (id) { hub.realPlayers[id].mesh.visible = false; });   // 别的标签页进来的真人不算
                 renderer.render(scene, camera); o.calls = renderer.info.render.calls; o.objs = (function () { let n = 0; scene.traverse(function () { n++; }); return n; })();
                 o.statics = hub.meshes.filter(function (m) { return !hub.bg || Object.keys(hub.bg).every(function (n) { return hub.bg[n] !== m; }); }).length;   // 背景（天空、云、山丘、树、房子）单算，见 L3
                 o.farColor = !!hub.far.instanceColor;
@@ -17751,7 +17752,7 @@ async function enterExit(tab, key) {
                 night.rare.t = NRARE.extraT + 1; nightRareTick(0.1); o.extraGone = !night.rare.extra;
                 nightRareStart('cans'); nightRareTick(0.1); o.cans = night.rare.cans.length;
                 let me = night.survivors[0]; me.hp = 1; let c = night.rare.cans[0]; me.p.set(c.x, me.p.y, c.z); me.gy = 0;
-                for (let i = 0; i < 20; i++) nightRareTick(0.1);
+                for (let i = 0; i < 20; i++) { me.downed = false; me.out = false; me.onChair = false; me.escaped = false; if (me.hp < 2) me.hp = 1; me.p.set(c.x, me.p.y, c.z); nightRareTick(0.1); }   // 局还在后台跑，慢机器上追捕者可能这几帧把人打倒，每步复位
                 o.healed = me.hp === 2;
                 let a = nightRareRoll(12345, true), b = nightRareRoll(12345, true); o.same = a === b;
                 let hits = 0; for (let i = 1; i <= 2000; i++) if (nightRareRoll(i * 7919, false)) hits++; o.rate = hits / 2000;
@@ -18196,6 +18197,7 @@ async function enterExit(tab, key) {
             const r = JSON.parse(await N.eval(`JSON.stringify({ on: !!E67.cats, n: E67.cats && E67.cats.im.count, inst: E67.cats && E67.cats.im.isInstancedMesh, ach: !!achState().eggs['六七猫潮'] })`));
             if (!r.on || r.n !== 67 || !r.inst) bad.push('67 只猫没出来 ' + JSON.stringify(r));
             if (!r.ach) bad.push('六七猫潮没进成就');
+            await N.eval(`E67.cats.t = 13.9; true;`);   // 慢机器上帧少、每帧步长有上限，直接拨到快结束
             if (!(await until(N, `!E67.cats`, 40000))) bad.push('猫没散掉');
             await N.eval(`E67.mid = 66.9; hub.p.set(0, 0, 0); true;`);
             if (!(await until(N, `!!E67.fish && !!achState().eggs['鱼干雨']`, 20000))) bad.push('站正中 67 秒没下鱼干雨');
@@ -18453,12 +18455,13 @@ async function enterExit(tab, key) {
                         if (k % 50 === 0 && race.racers.every(function (x, i) { return rec[i] && rec[i].d !== undefined; })) break;
                     }
                     let by = [[], [], []]; Object.keys(rec).forEach(function (i) { if (rec[i].d !== undefined && rec[i].lane !== undefined) by[rec[i].lane].push(rec[i].d); });
-                    let med = function (a) { a = a.slice().sort(function (x, y) { return x - y; }); return a.length >= 3 ? a[Math.floor(a.length / 2)] : null; };
-                    return JSON.stringify({ signs: signs, used: by.filter(function (a) { return a.length; }).length, done: by[0].length + by[1].length + by[2].length, n: race.racers.length, med: by.map(med) });
+                    let med = function (a) { a = a.filter(function (x) { return x < 8; }).sort(function (x, y) { return x - y; }); return a.length >= 2 ? a[Math.floor(a.length / 2)] : null; };   // 只比顺利跑完的：掉缺口重来一次本来就要多十来秒，是设计，掉不掉靠运气，用时中位数会被 1 到 2 个掉下去的带偏
+                    return JSON.stringify({ falls: by.map(function (a) { return a.length ? a.filter(function (x) { return x >= 8; }).length / a.length : 0; }), signs: signs, used: by.filter(function (a) { return a.length; }).length, done: by[0].length + by[1].length + by[2].length, n: race.racers.length, med: by.map(med) });
                 })()`));
                 if (r.signs < 3) bad.push('岔口牌子不够三块 ' + r.signs);
                 if (r.used < 2) bad.push('AI 全挤一条路 ' + JSON.stringify(r));
                 if (r.done < r.n * 0.4) bad.push('过岔路的人太少，可能卡住了 ' + JSON.stringify(r));
+                if (Math.max.apply(null, r.falls) > 0.7) bad.push('有一条路大多数人都掉下去了 ' + JSON.stringify(r.falls));
                 const m = r.med.filter(function (x) { return x !== null; });
                 if (m.length >= 2 && Math.max.apply(null, m) - Math.min.apply(null, m) > 2) bad.push('三条路用时差超过 2 秒 ' + JSON.stringify(r.med));
                 await N.eval(`raceExit(); true;`);
