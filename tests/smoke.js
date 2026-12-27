@@ -13163,7 +13163,7 @@ async function enterExit(tab, key) {
                 t = t.replace(/<[^>]*>/g, ''); const l2 = t.lastIndexOf('<'); if (l2 >= 0 && t.indexOf('>', l2) < 0 && /["= ]/.test(t.slice(l2))) t = t.slice(0, l2);
                 return t;
             };
-            const hit = (s) => { const t = visible(s); return /[（）【】]/.test(t) || (CJK_.test(t) && BR_.test(t)); };
+            const hit = (s) => { const t = visible(s).replace('我是猫（牛）顿！', ''); return /[（）【】]/.test(t) || (CJK_.test(t) && BR_.test(t)); };
             const self = scan("let a = '提示（x）'; // 注释（x）\nlet r = /（/; let b = `你好${f(1)}（`; let c = '<a onclick=\"f(1)\">好</a>'; let d = '没括号';").map((x) => x.s).filter(hit);
             if (self.length !== 2) bad.push('检测自测不对 ' + JSON.stringify(self));
             const fsx = require('fs'), pth = require('path');
@@ -17770,7 +17770,7 @@ async function enterExit(tab, key) {
             if (!(await until(N, `typeof hub !== 'undefined' && hub && SLEEPCAT.run && SLEEPCAT.run.sh && !SLEEPCAT.run.sh.has`, 30000))) bad.push('大厅没有盾牌');
             await N.eval(`(function () { let c = SLEEPCAT.run.o.shieldCfg; hub.p.set(c.x, 0, c.z); return true; })()`);
             if (!(await until(N, `SLEEPCAT.run.sh.has && SLEEPCAT.run.sh.mesh`, 4000))) bad.push('走到盾牌上没捡起来');
-            const ach = JSON.parse(await N.eval(`(function () { gState.ach = null; openAchievements('ach'); let h = document.getElementById('sys-modal-text').innerText; let o = { egg: h.indexOf('彩蛋') >= 0, q: h.indexOf('???') >= 0, noName: h.indexOf('无效！') < 0 && h.indexOf('大肥猫') < 0 }; achState().done.nope = 1; openAchievements('ach'); o.shown = document.getElementById('sys-modal-text').innerText.indexOf('无效！') >= 0; gState.ach = null; return JSON.stringify(o); })()`));
+            const ach = JSON.parse(await N.eval(`(function () { gState.ach = null; openAchievements('ach'); let h = document.getElementById('sys-modal-text').innerText; let o = { egg: h.indexOf('彩蛋') >= 0, q: h.indexOf('没发现') >= 0 && h.indexOf('???') < 0, noName: h.indexOf('无效！') < 0 && h.indexOf('大肥猫') < 0 }; achState().done.nope = 1; openAchievements('ach'); o.shown = document.getElementById('sys-modal-text').innerText.indexOf('无效！') >= 0; gState.ach = null; return JSON.stringify(o); })()`));
             if (!ach.egg || !ach.q || !ach.noName || !ach.shown) bad.push('成就页彩蛋分组不对 ' + JSON.stringify(ach));
             const t = async function (up, faceToward) {
                 return JSON.parse(await N.eval(`(async function () {

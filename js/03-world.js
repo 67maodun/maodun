@@ -1692,7 +1692,7 @@
         (function () { let v = document.getElementById('lobby-version'); if (v) v.innerText = '版本 ' + GAME_VERSION; })();
         const CHANGELOG = [
             {
-                id: '2026.11.5-336', date: '12 月 26 日', title: '最近更新', items: [
+                id: '2026.11.5-337', date: '12 月 26 日', title: '最近更新', items: [
                     '成就页每个模式一组，拍卖行成就改了名',
                     '躲避球场边睡着两只猫，可以摸',
                     '对战、密室、乐园多了几个成就',
