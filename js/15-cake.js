@@ -589,10 +589,12 @@
                 let m = new THREE.Mesh(new THREE.BoxGeometry(CAKE.platformHalf * 2, 2, CAKE.platformHalf * 2),
                     new THREE.MeshLambertMaterial({ color: 0x5d4037 }));
                 m.position.set(px, CAKE.platformH, pz); scene.add(m);
+                let ice = new THREE.Mesh(new THREE.BoxGeometry(CAKE.platformHalf * 1.55, 0.5, CAKE.platformHalf * 1.55), new THREE.MeshLambertMaterial({ color: 0xf48fb1 }));
+                ice.position.set(px, CAKE.platformH + 1.15, pz); scene.add(ice);
                 let leg = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, CAKE.platformH, 8),
                     new THREE.MeshLambertMaterial({ color: 0xd7ccc8 }));
                 leg.position.set(px, CAKE.platformH / 2, pz); scene.add(leg);
-                cakePlatformMeshes.push(m, leg);
+                cakePlatformMeshes.push(m, leg, ice);
                 cakePlatforms.push({ x: px, z: pz, half: CAKE.platformHalf, y: CAKE.platformH });
             }
         }
