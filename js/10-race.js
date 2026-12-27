@@ -1535,7 +1535,7 @@
             let me = race.racers[0];
             let sk = raceCardDef(me.skill), bf = raceCardDef(me.buff);
             let line = '开跑！' + (sk ? '　「' + sk.name + '」' : '');
-            if (sk) introOnce('race.skill', '技能', kTxt('按 <b>E</b> 或 <b>右键</b> 放你选的技能。', '点右下角的 <b>技能</b> 按钮，放你选的技能。') + '<br>放完要等一会儿才能再放。');
+            if (sk) introOnce('race.skill', '技能', kTxt('按 <b>E</b> 或 <b>右键</b> 放出这轮选的技能。', '点右下角的 <b>技能</b> 按钮放出这轮选的技能。') + '用完要等一会儿。');
             if (bf) line += '　+「' + bf.name + '」';
             if (ev && ev.id !== 'none') {
                 line += '　' + '本轮：' + ev.name;
