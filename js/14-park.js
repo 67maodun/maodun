@@ -398,7 +398,9 @@
                 } else if (d < 5.5 && c.cool <= 0) c.wind = 0.35;
             });
             if (park.knock) {
-                let k = park.knock; k.t -= dt; park.p.x += k.vx * dt; park.p.z += k.vz * dt;
+                let k = park.knock; k.t -= dt; let kx0 = park.p.x, kz0 = park.p.z; park.p.x += k.vx * dt; park.p.z += k.vz * dt;
+                // 被推开撞到墙就停，不能推进墙里
+                if ((park.solids || []).some(function (o) { return o.hw + 3 - Math.abs(park.p.x - o.x) > 0 && o.hd + 3 - Math.abs(park.p.z - o.z) > 0; })) { park.p.x = kx0; park.p.z = kz0; k.t = 0; }
                 let half = park.compiled.arenaHalf - 2; park.p.x = Math.max(-half, Math.min(half, park.p.x)); park.p.z = Math.max(-half, Math.min(half, park.p.z));
                 if (k.t <= 0) park.knock = null;
             }

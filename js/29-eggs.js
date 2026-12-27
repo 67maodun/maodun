@@ -97,6 +97,17 @@
             if (lx > -7.4 && lx < -4.0 && lz >= -1.3) return false;   // 门洞
             return true;
         }
+        // 会走的猫能不能站到 (x, z)：山、小房子（整座都算障碍）、比地面高的台子、围墙外都不行
+        function eggsWalkBlocked(x, z) {
+            try {
+                if (typeof hubInHill === 'function' && hubInHill(x, 0, z)) return true;
+                if (eggsHouseBlocks(x, z, true)) return true;
+                let half = HUB.plazaHalf - 2; if (Math.abs(x) > half || Math.abs(z) > half) return true;
+                let pl = hub.platforms || [];
+                for (let i = 0; i < pl.length; i++) { let q = pl[i]; if (q.solid === false || q.y < 0.8) continue; if (Math.abs(x - q.x) < q.half + 2 && Math.abs(z - q.z) < q.half + 2) return true; }
+            } catch (e) { }
+            return false;
+        }
         function eggsHouseInside(px, pz) {
             let W = EGGX.win && EGGX.win.g.parent ? EGGX.win : null; if (!W) return false;
             let dx = px - W.x, dz = pz - W.z, c = Math.cos(W.rot), s = Math.sin(W.rot);
@@ -129,12 +140,58 @@
                 }
             });
         }
+        // 看风景：小猫叼着鱼干在窗台上跑两趟，跳下来从门口跑出来，绕着人转一圈，喵一声、头上冒字，再跑回屋。都放在世界坐标里，猫和鱼放得很大
+        function eggsTextSprite(txt, w, h) {
+            let cv = document.createElement('canvas'); cv.width = 256; cv.height = 96; let c = cv.getContext('2d');
+            c.font = 'bold 56px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 9; c.strokeStyle = '#ffffff'; c.strokeText(txt, 128, 50); c.fillStyle = '#e65100'; c.fillText(txt, 128, 50);
+            let sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthTest: false })); sp.scale.set(w, h, 1); return sp;
+        }
         function eggsFlyBy(W, scene) {
-            let cat = (typeof sleepCatMake === 'function') ? sleepCatMake(0.55, 0xf0a64a) : null; if (!cat) return null;
+            let cat = (typeof sleepCatMake === 'function') ? sleepCatMake(1.5 * 1.8, 0xf0a64a) : null; if (!cat) return null;
             cat.g.children.forEach(function (ch) { if (ch.isSprite) ch.visible = false; });
-            let fish = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.5, 0.5), new THREE.MeshLambertMaterial({ color: 0xd9a35c }));
-            W.g.add(cat.g); W.g.add(fish);
-            return { cat: cat, fish: fish, t: 0 };
+            cat.sh.visible = false; cat.eyes.forEach(function (e) { e.scale.y = 4.5; });
+            let fish = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.6, 0.7), new THREE.MeshLambertMaterial({ color: 0xd9a35c }));
+            let tail = new THREE.Mesh(new THREE.ConeGeometry(0.5, 0.8, 3), new THREE.MeshLambertMaterial({ color: 0xc2611b })); tail.rotation.z = Math.PI / 2; tail.position.x = -1.1; fish.add(tail);
+            fish.scale.setScalar(2.2); scene.add(cat.g); scene.add(fish);
+            return { cat: cat, fish: fish, t: 0, txt: null, met: false, ang: null, ang0: 0, r0: 0 };
+        }
+        function eggsFlyTick(F, W, dt, p, scene) {
+            F.t += dt; let t = F.t, cat = F.cat, cr = Math.cos(W.rot), sr = Math.sin(W.rot);
+            let L = function (lx, ly, lz) { return { x: W.x + (lx * cr + lz * sr) * 1.8, y: ly * 1.8, z: W.z + (-lx * sr + lz * cr) * 1.8 }; };
+            let face = function (dx, dz) { cat.g.rotation.y = Math.atan2(dx, dz); };
+            let pos, fdx = 0, fdz = 1, hop = Math.abs(Math.sin(t * 9)) * 0.9, done = false;
+            let T1 = 2.8, T2 = 5.6, T3 = 6.1, T4 = 7.6, T5 = 8.9, T6 = 11.9, T7 = 13.3, T8 = 15.2;
+            let ex = L(-5.7, 0, 9);   // 门外
+            if (t < T1) { let k = t / T1; pos = L(3.2 - 6.4 * k, 3.7, -0.9); fdx = -cr; fdz = sr; }
+            else if (t < T2) { let k = (t - T1) / (T2 - T1); pos = L(-3.2 + 6.4 * k, 3.7, -0.9); fdx = cr; fdz = -sr; }
+            else if (t < T3) { let k = (t - T2) / (T3 - T2); pos = L(3.2, 3.7 * (1 - k), -0.9 - 0.6 * k); fdx = -cr; fdz = sr; }
+            else if (t < T4) { let k = (t - T3) / (T4 - T3); pos = L(3.2 - 8.9 * k, 0, -1.5); fdx = -cr; fdz = sr; }
+            else if (t < T5) { let k = (t - T4) / (T5 - T4); pos = L(-5.7, 0, -1.5 + 10.5 * k); fdx = -sr; fdz = -cr; }
+            else if (t < T6) {
+                // 绕着人跑一圈
+                if (F.ang === null) { F.ang0 = Math.atan2(F.px - p.x, F.pz - p.z); F.r0 = Math.hypot(F.px - p.x, F.pz - p.z); F.ang = F.ang0; }
+                let k = (t - T5) / (T6 - T5), r = F.r0 + (10 - F.r0) * Math.min(1, k * 3); F.ang = F.ang0 + k * 6.6;
+                pos = { x: p.x + Math.sin(F.ang) * r, y: 0, z: p.z + Math.cos(F.ang) * r };
+                fdx = Math.cos(F.ang); fdz = -Math.sin(F.ang);
+                if (!F.txt) { F.txt = eggsTextSprite('喵！', 14, 5.2); scene.add(F.txt); try { eggsMeow(); setTimeout(eggsMeow, 350); } catch (e) { } }
+            }
+            else if (t < T7) {
+                // 停在人面前，面朝人喵一声
+                pos = { x: F.lx, y: 0, z: F.lz }; fdx = p.x - F.lx; fdz = p.z - F.lz; hop = Math.abs(Math.sin(t * 5)) * 1.6;
+                if (!F.met) { F.met = true; try { eggsMeow(); blazeFlash('小猫给你送鱼干来了'); } catch (e) { } if (F.txt) { scene.remove(F.txt); F.txt = null; } F.txt2 = eggsTextSprite('看够了没', 15, 5.6); scene.add(F.txt2); }
+            }
+            else if (t < T8) { let k = (t - T7) / (T8 - T7); pos = { x: F.lx + (ex.x - F.lx) * k, y: 0, z: F.lz + (ex.z - F.lz) * k }; fdx = ex.x - F.lx; fdz = ex.z - F.lz; if (F.txt2) { scene.remove(F.txt2); F.txt2 = null; } }
+            else done = true;
+            if (done) { scene.remove(cat.g); scene.remove(F.fish); if (F.txt) scene.remove(F.txt); if (F.txt2) scene.remove(F.txt2); return true; }
+            F.px = pos.x; F.pz = pos.z;
+            if (t >= T5 && t < T6) { F.lx = pos.x; F.lz = pos.z; } else if (t < T5) { F.lx = pos.x; F.lz = pos.z; }
+            let onSill = t < T3;
+            cat.g.position.set(pos.x, pos.y + (onSill ? 0 : hop * 0.6), pos.z); face(fdx, fdz); cat.g.rotation.z = Math.sin(t * 16) * 0.1;
+            let fl = Math.hypot(fdx, fdz) || 1;
+            F.fish.position.set(pos.x + fdx / fl * 3.4, pos.y + 4.2 + Math.sin(t * 6) * 0.25, pos.z + fdz / fl * 3.4); F.fish.rotation.y = Math.atan2(fdx, fdz) - Math.PI / 2;
+            if (F.txt) F.txt.position.set(pos.x, pos.y + 11, pos.z);
+            if (F.txt2) F.txt2.position.set(pos.x, pos.y + 12, pos.z);
+            return false;
         }
         function eggsMeow() {
             try { sfxPlay([760, 980, 720], 0.28, 0.07, 'sine'); } catch (e) { }
@@ -174,12 +231,23 @@
             // 站着不动 2 分钟，最近的猫走过来一起睡
             if (R.still > 0.3) E.sleepT += dt; else E.sleepT = 0;
             if (E.sleepT > 6.7 && !EGGX.bud) {
-                let best = null, bd = 1e9; R.cats.forEach(function (c) { let d = Math.hypot(c.g.position.x - p.x, c.g.position.z - p.z); if (d < bd) { bd = d; best = c; } });
+                let best = null, bd = 1e9; R.cats.forEach(function (c) { if (c.house || c.noBud) return; let d = Math.hypot(c.g.position.x - p.x, c.g.position.z - p.z); if (d < bd) { bd = d; best = c; } });
                 if (best) EGGX.bud = { c: best, tx: p.x + 3.2, tz: p.z + 1.6, done: false };
             }
             if (EGGX.bud && !EGGX.bud.done) {
                 let B = EGGX.bud, c = B.c, dx = B.tx - c.g.position.x, dz = B.tz - c.g.position.z, d = Math.hypot(dx, dz);
-                if (d > 0.4) { let sp = Math.min(d, 9 * dt); c.g.position.x += dx / d * sp; c.g.position.z += dz / d * sp; c.g.rotation.y = Math.atan2(dx, dz); c.g.position.y = Math.abs(Math.sin(t * 14)) * 0.5; }
+                if (d > 0.4) {
+                    // 走路绕障碍：直走被挡就试着斜着绕（左右各转 40、80、120 度），哪边都不通就停，停久了这只猫算走不过来，换一只
+                    let sp = Math.min(d, 9 * dt), ang = Math.atan2(dz, dx), moved = false;
+                    for (let k = 0; k < 7 && !moved; k++) {
+                        let off = [0, 0.7, -0.7, 1.4, -1.4, 2.1, -2.1][k], nx = c.g.position.x + Math.cos(ang + off) * sp, nz = c.g.position.z + Math.sin(ang + off) * sp;
+                        if (eggsWalkBlocked(nx, nz)) continue;
+                        c.g.position.x = nx; c.g.position.z = nz; c.g.rotation.y = Math.atan2(Math.cos(ang + off), Math.sin(ang + off)); moved = true;
+                    }
+                    c.g.position.y = moved ? Math.abs(Math.sin(t * 14)) * 0.5 : 0;
+                    B.stuck = moved ? 0 : (B.stuck || 0) + dt;
+                    if (B.stuck > 2.5) { c.noBud = true; c.g.position.y = 0; EGGX.bud = null; }
+                }
                 else { B.done = true; c.g.position.y = 0; achEgg('一起睡'); }
             }
             if (!EGGX.bud || EGGX.bud.done) { if (R.still < 0.3) EGGX.bud = null; }
@@ -190,10 +258,7 @@
             if (looking && R.still > 0.3) E.winT += dt; else E.winT = 0;
             if (E.winT > 6.7 && !E.fly) { E.fly = eggsFlyBy(W, o.scene); }
             if (E.fly) {
-                let F = E.fly; F.t += dt; let k = F.t / 4.5;
-                F.cat.g.position.set(-5 + k * 10, 3.5, -1.8); F.cat.g.rotation.y = Math.PI / 2; F.fish.position.set(-5 + k * 10 + 2.6, 4.6 + Math.sin(F.t * 6) * 0.2, -1.8); F.fish.rotation.y = 0;
-                F.cat.legsT = (F.cat.legsT || 0) + dt; F.cat.g.rotation.z = Math.sin(F.t * 16) * 0.12;
-                if (k >= 1) { W.g.remove(F.cat.g); W.g.remove(F.fish); E.fly = null; E.winT = -9999; achEgg('看风景'); }
+                if (eggsFlyTick(E.fly, W, dt, p, o.scene)) { E.fly = null; E.winT = -9999; achEgg('看风景'); }
             }
             if (E.winT < 0 && !looking) E.winT = 0;
         }

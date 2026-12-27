@@ -18042,10 +18042,9 @@ async function enterExit(tab, key) {
             const dr = JSON.parse(await N.eval(`(function () { let R = SLEEPCAT.run, S = R.sh, d = document.getElementById('sleepcat-drop-btn'), s = document.getElementById('sleepcat-shield-btn'), j = document.getElementById('joystick-left');
                 d.style.display = 'block'; let a = d.getBoundingClientRect(), b = s.getBoundingClientRect(), c = j.getBoundingClientRect();
                 let o = { hitS: a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top, hitJ: a.left < c.right && a.right > c.left && a.top < c.bottom && a.bottom > c.top, key: keyOf('hub', 'sleepcatDrop') };
-                S.picked = true; o.drop = sleepCatShieldDrop(); o.after = [S.has, S.drops.length, !!S.drops[0] && S.drops[0].m.parent === R.o.scene]; S.regrow = 0.05; return JSON.stringify(o); })()`));
+                o.drop = sleepCatShieldDrop(); o.after = [S.has, !!S.mesh]; return JSON.stringify(o); })()`));
             if (dr.hitS || dr.hitJ) bad.push('丢盾按钮压在盾按钮或摇杆上 ' + JSON.stringify(dr));
-            if (dr.key !== 'q' || !dr.drop || dr.after[0] || dr.after[1] !== 1 || !dr.after[2]) bad.push('丢盾不对 ' + JSON.stringify(dr));
-            if (!(await until(N, `SLEEPCAT.run.sh.has && SLEEPCAT.run.sh.mesh`, 6000))) bad.push('丢盾后手上没长出新盾');
+            if (dr.key !== 'q' || !dr.drop || dr.after[0] || dr.after[1]) bad.push('丢盾不对 ' + JSON.stringify(dr));
             report('KD1 按键不重复、摸猫不用回车、盾按钮不压摇杆', bad.length === 0, bad.join(' / '));
             await N.close();
         }
@@ -18145,7 +18144,7 @@ async function enterExit(tab, key) {
                     let R = SLEEPCAT.run, c = R.cats[1], g = c.g.position; c.swatCd = 0; c.swatPend = 0; hub.knock = null;
                     hub.p.set(g.x + 6, 0, g.z); hub.vy = 0;
                     hub.faceDir = ${faceToward ? '{ x: -1, z: 0 }' : '{ x: 1, z: 0 }'};
-                    R.sh.up = ${up}; R.sh.k = ${up ? 1 : 0};
+                    R.sh.up = ${up}; R.sh.upT = undefined; R.sh.k = ${up ? 1 : 0};
                     hub.p.set(g.x + 1.5, 6, g.z); hub.vy = -10;
                     let x0 = hub.p.x, z0 = hub.p.z;
                     for (let k = 0; k < 120; k++) { await new Promise(function (r) { setTimeout(r, 50); }); if (Math.hypot(hub.p.x - x0, hub.p.z - z0) > 2 || (gState.ach && gState.ach.done && gState.ach.done.nope)) break; }
@@ -18158,12 +18157,22 @@ async function enterExit(tab, key) {
             if (r1.moved > 2 || !r1.nope) bad.push('正对举盾没挡住 ' + JSON.stringify(r1));
             await N.eval(`gState.ach = null; true;`);
             let r2 = await t(true, false);
-            if (r2.moved < 3 || r2.nope) bad.push('背对举盾也挡住了 ' + JSON.stringify(r2));
+            if (r2.moved > 2 || !r2.nope) bad.push('举盾期间背对着猫挠也该挡住（站在猫身上踩时猫从下面挠） ' + JSON.stringify(r2));
+            await N.eval(`gState.ach = null; true;`);
             let r3 = await t(false, true);
             if (r3.moved < 3) bad.push('没举盾也没被推 ' + JSON.stringify(r3));
+            // 点一下举 2 秒自己放下，冷却 3 秒；Q 丢盾直接消失；刷新点拿走后几秒再刷
+            const tm = JSON.parse(await N.eval(`(function () { let R = SLEEPCAT.run, S = R.sh; S.up = false; S.upT = 0; S.cd = 0; S.has = true;
+                let o = { raise: sleepCatShieldRaise(R), up: S.up, upT: S.upT, again: sleepCatShieldRaise(R) }; return JSON.stringify(o); })()`));
+            if (!tm.raise || !tm.up || tm.upT !== 2 || tm.again) bad.push('点一下举 2 秒不对 ' + JSON.stringify(tm));
+            await N.eval(`SLEEPCAT.run.sh.upT = 0.05; true;`);
+            if (!(await until(N, `!SLEEPCAT.run.sh.up && SLEEPCAT.run.sh.cd > 2`, 3000))) bad.push('举 2 秒后没自己放下进冷却');
+            const dp = JSON.parse(await N.eval(`(function () { let R = SLEEPCAT.run, S = R.sh; let o = { drop: sleepCatShieldDrop(), has: S.has, mesh: !!S.mesh }; S.respawn = 0.05; S.item.visible = false; return JSON.stringify(o); })()`));
+            if (!dp.drop || dp.has || dp.mesh) bad.push('丢盾后盾没消失 ' + JSON.stringify(dp));
+            if (!(await until(N, `SLEEPCAT.run.sh.item.visible`, 3000))) bad.push('刷新点没再刷出盾');
             if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
             await N.close();
-            report('SC3 大厅盾牌：捡起来、正对举盾挡住不被推并给无效！、背对或没举照常被推', bad.length === 0, bad.join(' / '));
+            report('SC3 大厅盾牌：捡起来、举盾期间不管朝哪都挡住不被推并给无效！、没举照常被推、点一下举 2 秒冷却 3 秒、Q 丢盾盾消失、刷新点几秒后再刷', bad.length === 0, bad.join(' / '));
         }
         if (want('EG1')) {
             // EG1 大厅彩蛋：6:07 全场猫喵、原地转 67 圈出 67 颗星、点版本号 7 下、对着窗户站一分钟小猫飞过、站着不动 2 分钟猫来一起睡；成就页都认
@@ -18183,7 +18192,15 @@ async function enterExit(tab, key) {
             await until(N, `SLEEPCAT.run.still > 0.6`, 5000);
             await N.eval(`SLEEPCAT.run.eggs.winT = 59.9; true;`);
             if (!(await until(N, `(function () { let E = SLEEPCAT.run.eggs; if (!E.fly && E.winT < 59.9) E.winT = 59.9; return !!E.fly; })()`, 40000))) bad.push('对着窗户站一分钟没有小猫飞过');
-            await N.eval(`if (SLEEPCAT.run.eggs.fly) SLEEPCAT.run.eggs.fly.t = 4.4; true;`);
+            // 看风景分几段：窗台跑两趟、门口跑出来、绕着人转（头上冒字）、停下来喵一声、跑回屋
+            await N.eval(`SLEEPCAT.run.eggs.fly.t = 8.2; true;`);
+            await frames(N, 3);
+            const f1 = JSON.parse(await N.eval(`(function () { let F = SLEEPCAT.run.eggs.fly, W = SLEEPCAT.run.eggs.win, g = F.cat.g.position; let dx = g.x - W.x, dz = g.z - W.z; return JSON.stringify({ out: (dx * W.fx + dz * W.fz) > 6, big: F.cat.scale > 2 }); })()`));
+            if (!f1.out || !f1.big) bad.push('小猫没从门口跑出来或太小 ' + JSON.stringify(f1));
+            await N.eval(`SLEEPCAT.run.eggs.fly.t = 10; true;`);
+            await frames(N, 3);
+            if (!(await N.eval(`!!SLEEPCAT.run.eggs.fly.txt`))) bad.push('绕人跑的时候头上没冒字');
+            await N.eval(`SLEEPCAT.run.eggs.fly.t = 15.1; true;`);
             if (!(await until(N, `achState().eggs['看风景'] === 1`, 5000))) bad.push('小猫飞过去没给成就');
             await N.eval(`(function () { hub.p.set(-20, 0, 60); SLEEPCAT.run.cats[0].g.position.set(-14, 0, 62); return true; })()`);
             await until(N, `SLEEPCAT.run.still > 0.6`, 5000);
