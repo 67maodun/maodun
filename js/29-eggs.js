@@ -123,7 +123,7 @@
                 eggsBindVersion(); EGGX.win = R.eggs.win;
             }
             let E = R.eggs;
-            eggsHouseTick(E.win, dt, t);
+            eggsHouseTick(E.win, dt, t); eggs67Tick(R, dt, p);
             // 钟走字，6:07 全场猫一起喵一次
             if (now.getMinutes() !== EGGX.clockMin) { EGGX.clockMin = now.getMinutes(); eggsClockDraw(now); }
             let key = now.getHours() * 60 + now.getMinutes();
@@ -264,6 +264,104 @@
         }
 
         // 一圈小星星：打开第 67 个宝箱之类的小庆祝。pos 是世界位置，scene 用全局的
+
+        // ── 67 彩蛋（作者 12-27）：只在自己屏幕上放，不发消息，用实例化网格一次画完，都是立体的 ──
+        // 1 公共频道发"67"：67 只猫从四面涌进来围着人转圈、跳、喵，十来秒后跑散。成就 六七猫潮
+        // 2 站在广场正中不动 67 秒：67 条小鱼干从天上掉下来。成就 鱼干雨
+        // 3 在大厅里一共跳 67 下：身上炸一圈星星。成就 蹦六七
+        // 4 路人里偶尔有一只叫"六七"，走到它旁边它原地转一圈。成就 路人六七
+        const E67 = { cats: null, fish: null, jumps: 0, mid: 0, spinT: 0, cd: 0 };
+        function e67CatGeo() {
+            let m = sleepCatMerge([{ geo: new THREE.BoxGeometry(1.0, 0.62, 1.4), col: 0xffffff, y: 0.55 }, { geo: new THREE.BoxGeometry(0.8, 0.66, 0.7), col: 0xffffff, y: 1.0, z: 0.85 },
+                { geo: new THREE.ConeGeometry(0.2, 0.4, 4), col: 0xffffff, x: -0.26, y: 1.5, z: 0.85, ry: 0.78 }, { geo: new THREE.ConeGeometry(0.2, 0.4, 4), col: 0xffffff, x: 0.26, y: 1.5, z: 0.85, ry: 0.78 },
+                { geo: new THREE.BoxGeometry(0.16, 0.16, 0.9), col: 0xffffff, y: 0.85, z: -1.0 },
+                { geo: new THREE.BoxGeometry(0.2, 0.4, 0.2), col: 0xffffff, x: -0.3, y: 0.2, z: 0.5 }, { geo: new THREE.BoxGeometry(0.2, 0.4, 0.2), col: 0xffffff, x: 0.3, y: 0.2, z: 0.5 },
+                { geo: new THREE.BoxGeometry(0.2, 0.4, 0.2), col: 0xffffff, x: -0.3, y: 0.2, z: -0.5 }, { geo: new THREE.BoxGeometry(0.2, 0.4, 0.2), col: 0xffffff, x: 0.3, y: 0.2, z: -0.5 }]);
+            return m.geometry;
+        }
+        function eggs67Cats() {
+            let R = SLEEPCAT.run; if (!R || !R.o.clockPos || E67.cats || performance.now() < E67.cd) return false;
+            let p = R.o.pos && R.o.pos(); if (!p) return false;
+            E67.cd = performance.now() + 20000;
+            let N = 67, im = new THREE.InstancedMesh(e67CatGeo(), new THREE.MeshLambertMaterial({ color: 0xffffff }), N), col = new THREE.Color();
+            im.frustumCulled = false;
+            let list = [];
+            for (let i = 0; i < N; i++) {
+                col.setHex(SLEEPCAT.cols[i % SLEEPCAT.cols.length]); im.setColorAt(i, col);
+                let a0 = Math.random() * 6.283, ring = 12 + (i % 4) * 5 + Math.random() * 2;
+                list.push({ a0: a0, ring: ring, d: 150 + Math.random() * 40, ph: Math.random() * 6.283, spd: (i % 2 ? 1 : -1) * (0.5 + Math.random() * 0.3), off: Math.random() * 0.8 });
+            }
+            im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+            R.o.scene.add(im);
+            E67.cats = { im: im, list: list, t: 0, cx: p.x, cz: p.z, meow: false };
+            achEgg('六七猫潮');
+            return true;
+        }
+        function eggs67CatsTick(dt) {
+            let C = E67.cats; if (!C) return;
+            C.t += dt;
+            let p = SLEEPCAT.run && SLEEPCAT.run.o.pos && SLEEPCAT.run.o.pos(); if (p) { C.cx += (p.x - C.cx) * Math.min(1, dt * 3); C.cz += (p.z - C.cz) * Math.min(1, dt * 3); }
+            let m = new THREE.Matrix4(), q = new THREE.Quaternion(), pos = new THREE.Vector3(), sc = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+            let T = C.t, TIN = 4, TOUT = 11, END = 14;
+            if (T > 5.5 && !C.meow) { C.meow = true; try { sfxPlay([760, 980, 700], 0.3, 0.06, 'sine'); setTimeout(function () { sfxPlay([820, 1040, 760], 0.3, 0.06, 'sine'); }, 220); } catch (e) { } }
+            C.list.forEach(function (c, i) {
+                let x, z, y = 0, face, s = 3.1;
+                let ang = c.a0 + (T > TIN ? (T - TIN) * c.spd : 0);
+                if (T < TIN) {
+                    let k = Math.min(1, Math.max(0, (T - c.off * 0.8) / (TIN - 0.8))); k = 1 - (1 - k) * (1 - k);
+                    let r = c.d + (c.ring - c.d) * k; x = C.cx + Math.cos(c.a0) * r; z = C.cz + Math.sin(c.a0) * r; face = c.a0 + Math.PI; y = Math.abs(Math.sin(T * 12 + c.ph)) * 0.8;
+                } else if (T < TOUT) {
+                    x = C.cx + Math.cos(ang) * c.ring; z = C.cz + Math.sin(ang) * c.ring; face = ang + (c.spd > 0 ? Math.PI / 2 : -Math.PI / 2) + Math.PI;
+                    let jp = Math.max(0, Math.sin(T * 5 + c.ph)); y = jp * jp * 3.2;
+                    if (T > 5.5 && T < 6.6) y += Math.sin((T - 5.5) / 1.1 * Math.PI) * 2.5;
+                } else {
+                    let k = (T - TOUT) / (END - TOUT), r = c.ring + k * 150; x = C.cx + Math.cos(ang) * r; z = C.cz + Math.sin(ang) * r; face = ang; y = Math.abs(Math.sin(T * 12 + c.ph)) * 0.8; s = 3.1 * (1 - k * 0.6);
+                }
+                q.setFromAxisAngle(up, face); pos.set(x, y, z); sc.set(s, s, s); m.compose(pos, q, sc); C.im.setMatrixAt(i, m);
+            });
+            C.im.instanceMatrix.needsUpdate = true;
+            if (T > END) { if (C.im.parent) C.im.parent.remove(C.im); C.im.dispose(); E67.cats = null; }
+        }
+        function eggs67Fish(p, scene) {
+            let N = 67, im = new THREE.InstancedMesh(new THREE.BoxGeometry(1.8, 0.5, 0.9), new THREE.MeshLambertMaterial({ color: 0xf0a64a }), N);
+            im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+            let list = [];
+            for (let i = 0; i < N; i++) { let a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * 34; list.push({ x: p.x + Math.cos(a) * r, z: p.z + Math.sin(a) * r, y0: 50 + Math.random() * 50, v: 18 + Math.random() * 10, rot: Math.random() * 6.283, w: 2 + Math.random() * 4 }); }
+            scene.add(im); E67.fish = { im: im, list: list, t: 0 };
+            achEgg('鱼干雨');
+        }
+        function eggs67FishTick(dt) {
+            let F = E67.fish; if (!F) return; F.t += dt;
+            let m = new THREE.Matrix4(), q = new THREE.Quaternion(), pos = new THREE.Vector3(), sc = new THREE.Vector3(1, 1, 1), eu = new THREE.Euler(), alive = 0;
+            F.list.forEach(function (f, i) {
+                let y = f.y0 - f.v * F.t, hide = y < 0.3 && F.t - (f.y0 - 0.3) / f.v > 2.5; if (!hide) alive++;
+                if (y < 0.4) y = 0.4;
+                eu.set(0, f.rot + F.t * f.w * (y > 0.5 ? 1 : 0.1), y > 0.5 ? F.t * f.w : 0.2); q.setFromEuler(eu);
+                pos.set(f.x, y, f.z); sc.setScalar(hide ? 0.001 : 1.4); m.compose(pos, q, sc); F.im.setMatrixAt(i, m);
+            });
+            F.im.instanceMatrix.needsUpdate = true;
+            if (!alive) { if (F.im.parent) F.im.parent.remove(F.im); F.im.dispose(); E67.fish = null; }
+        }
+        function eggsJumpCount() {
+            let R = SLEEPCAT.run; if (!R || !R.o.clockPos) return;
+            E67.jumps++;
+            if (E67.jumps === 67) {
+                let p = R.o.pos(); if (p) eggsStarBurst(new THREE.Vector3(p.x, (p.y || 0) + 8, p.z));
+                try { blazeFlash('腿都蹦酸了'); } catch (e) { } achEgg('蹦六七');
+            }
+        }
+        function eggs67Tick(R, dt, p) {
+            eggs67CatsTick(dt); eggs67FishTick(dt);
+            // 站在广场正中不动
+            if (Math.hypot(p.x, p.z) < 7 && R.still > 0.3 && !E67.fish) E67.mid += dt; else if (Math.hypot(p.x, p.z) >= 7) E67.mid = 0;
+            if (E67.mid > 67) { E67.mid = -9999; eggs67Fish(p, R.o.scene); }
+            // 叫六七的路人：走到旁边它原地转一圈
+            let w67 = (typeof hub !== 'undefined' && hub && hub.wanderers) ? hub.wanderers.filter(function (w) { return w.name === '六七'; })[0] : null;
+            if (w67) {
+                if (E67.spinT > 0) { E67.spinT -= dt; w67.mesh.rotation.y += dt * 14; w67.mesh.position.y = Math.abs(Math.sin(E67.spinT * 6)) * 2; }
+                else if (Math.hypot(w67.p.x - p.x, w67.p.z - p.z) < 9 && E67.spinT > -99) { E67.spinT = 1.4; try { blazeFlash('六七！'); } catch (e) { } achEgg('路人六七'); }
+            }
+        }
         function eggsStarBurst(pos) {
             let list = [];
             for (let i = 0; i < 14; i++) {

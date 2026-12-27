@@ -18178,6 +18178,27 @@ async function enterExit(tab, key) {
             await N.close();
             report('EG1 大厅彩蛋：钟 6:07 猫喵、转 67 圈、点版本号、窗外小猫、一起睡，成就页都认', bad.length === 0, bad.join(' / '));
         }
+        if (want('EG3')) {
+            // EG3 大厅 67 彩蛋：公共频道发 67 涌出 67 只猫（一个实例网格、几秒后散掉）、站广场正中 67 秒下鱼干雨、跳满 67 下、叫六七的路人走近转圈；都进成就页彩蛋
+            const bad = [];
+            const N = await openTab(chrome, url);
+            await N.eval(`nav('screen-lobby'); hubBegin(); true;`);
+            if (!(await until(N, `typeof hub !== 'undefined' && hub && SLEEPCAT.run && SLEEPCAT.run.eggs`, 30000))) bad.push('大厅没起来');
+            await N.eval(`chatChannel = 'public'; chatSend('67'); true;`);
+            const r = JSON.parse(await N.eval(`JSON.stringify({ on: !!E67.cats, n: E67.cats && E67.cats.im.count, inst: E67.cats && E67.cats.im.isInstancedMesh, ach: !!achState().eggs['六七猫潮'] })`));
+            if (!r.on || r.n !== 67 || !r.inst) bad.push('67 只猫没出来 ' + JSON.stringify(r));
+            if (!r.ach) bad.push('六七猫潮没进成就');
+            if (!(await until(N, `!E67.cats`, 40000))) bad.push('猫没散掉');
+            await N.eval(`E67.mid = 66.9; hub.p.set(0, 0, 0); true;`);
+            if (!(await until(N, `!!E67.fish && !!achState().eggs['鱼干雨']`, 20000))) bad.push('站正中 67 秒没下鱼干雨');
+            await N.eval(`for (let i = 0; i < 67; i++) eggsJumpCount(); true;`);
+            if (!(await N.eval(`!!achState().eggs['蹦六七']`))) bad.push('跳满 67 下没成就');
+            await N.eval(`(function () { let w = hub.wanderers[0]; w.name = '六七'; w.p.set(hub.p.x + 5, 0, hub.p.z); w.target = { x: w.p.x, z: w.p.z }; w.idleT = 99; return true; })()`);
+            if (!(await until(N, `!!achState().eggs['路人六七']`, 8000))) bad.push('走到六七旁边没成就');
+            if (N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
+            await N.close();
+            report('EG3 大厅 67 彩蛋：67 只猫、鱼干雨、蹦六七、路人六七', bad.length === 0, bad.join(' / '));
+        }
         if (want('EG2')) {
             // EG2 拍卖厅木槌：小桌上拿起、走到窗边扔出去，拍卖师要你赔 10 元，赔和不赔都不扣钱，成就赔我 10 元
             const bad = [];

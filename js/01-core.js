@@ -1776,6 +1776,7 @@
             if (chatChannel === 'public' && text === '67' && !(gState.eggs && gState.eggs['chat_67'])) {
                 unlockEgg('chat_67'); coinsAdd('chat', 67); blazeFlash('彩蛋！「67」 +67 猫盾币');
             }
+            if (chatChannel === 'public' && text === '67' && typeof eggs67Cats === 'function') eggs67Cats();
 
             bc.postMessage({
                 type: 'CHAT', target: chatChannel === 'friend' ? chatDMTarget : '*', sender: gState.id, text: text,
