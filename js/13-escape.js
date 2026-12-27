@@ -1303,7 +1303,7 @@
                 if (!R.started) { a.mvx = 0; a.mvz = 0; return; }
                 if (a.isPlayer) {
                     let px = a.p.x, pz = a.p.z; escPlayerMove(a, dt);
-                    if (Math.hypot(a.p.x - px, a.p.z - pz) < 0.02) { R.stillT = (R.stillT || 0) + dt; if (R.stillT >= 67 && !R.stillDone) { R.stillDone = true; achEgg('别催'); } } else R.stillT = 0;
+                    if (Math.hypot(a.p.x - px, a.p.z - pz) < 0.02) { R.stillT = (R.stillT || 0) + dt; if (R.stillT >= 6.7 && !R.stillDone) { R.stillDone = true; achEgg('别催'); } } else R.stillT = 0;
                 }
                 else if (a.ai && host) escAiMove(a, dt);
                 if (a.isPlayer || (a.ai && host)) { escHazards(a); escUpdateCheckpoint(a); }

@@ -217,7 +217,18 @@
                 document.body.appendChild(x); EGGX.xh = x;
             }
             EGGX.xh.style.display = (gState.control !== 'pad' && document.pointerLockElement && !(o.busy && o.busy())) ? 'block' : 'none';
-            if (EGGX.clockBtn) { let ck = o.clockPos; EGGX.clockBtn.style.display = (gState.control === 'pad' && ck && Math.hypot(ck.x - p.x, ck.z - p.z) < 14 && !(o.busy && o.busy())) ? 'block' : 'none'; }
+            if (EGGX.clockBtn) { let ck = o.clockPos; EGGX.clockBtn.style.display = 'none'; }   // 6:07 改成面对钟走近就触发，不用敲了
+            // 面对着钟、站得够近，停约 1 秒就触发（作者 12-27，不用点）：指针转到 6:07 停 8 秒，全场猫喵。触发后要走开再回来才能再来
+            let ckp = o.clockPos;
+            if (ckp && !(o.busy && o.busy())) {
+                let cd = Math.hypot(ckp.x - p.x, ckp.z - p.z), cf2 = new THREE.Vector3(); camera.getWorldDirection(cf2);
+                let facing = cd > 0.1 && (cf2.x * (ckp.x - p.x) + cf2.z * (ckp.z - p.z)) / (cd * (Math.hypot(cf2.x, cf2.z) || 1)) > 0.85;
+                if (cd > 20) EGGX.ckArmed = true;
+                if (cd < 13 && facing && EGGX.ckArmed !== false) {
+                    EGGX.ckHold = (EGGX.ckHold || 0) + dt;
+                    if (EGGX.ckHold > 1) { EGGX.ckHold = 0; EGGX.ckArmed = false; EGGX.fake607 = performance.now() + 8000; EGGX.clockMin = -1; EGGX.meowMin = -1; }
+                } else EGGX.ckHold = 0;
+            }
             // 钟走字，6:07 全场猫一起喵一次
             if (now.getMinutes() !== EGGX.clockMin) { EGGX.clockMin = now.getMinutes(); eggsClockDraw(now); }
             let key = now.getHours() * 60 + now.getMinutes();

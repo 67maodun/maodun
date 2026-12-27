@@ -18022,6 +18022,22 @@ async function enterExit(tab, key) {
             await M.close();
             report('TB2 触屏按钮不叠：十一个模式开局后按钮和摇杆两两不重叠，竖屏横屏都量', bad.length === 0, bad.join(' / '));
         }
+        if (want('EGH1')) {
+            // EGH1 彩蛋触发提示：主游戏的每个彩蛋都有提示、不报数字、没括号；成就页没拿到的彩蛋展开后显示提示
+            const bad = [];
+            const N = await openTab(chrome, url);
+            const miss = JSON.parse(await N.eval(`JSON.stringify((function () {
+                let list = EGG_ACH.map(function (e) { return e.n; }).concat(ACH_LIST.filter(function (a) { return a.egg; }).map(function (a) { return a.name; }));
+                const code2 = ['开打喵', '就差一点', '发呆', '这么快？', '又是我', '地板好滑', '我会回来的', '六七连！', '够了够了', '腿酸了', '滑溜溜', '空气被你打败了', '六七！', '喵！', '撑了', '卷毛', '一起闪', '我是猫（牛）顿！', '换口味了', '这个数好', '运气！！！', '完美', '赔我 10 元'];
+                return list.filter(function (n) { return code2.indexOf(n) < 0 && !EGG_HINT[n]; }).concat(Object.keys(EGG_HINT).filter(function (n) { return /[0-9（）()]/.test(EGG_HINT[n].replace(/^6\.7\.67$/, '')); }));
+            })())`));
+            if (miss.length) bad.push('没提示或提示里有数字括号：' + miss.join('、'));
+            await N.eval(`gState.ach = null; achEggOpen = true; openAchievements('ach'); true;`);
+            if (!(await N.eval(`document.body.innerText.indexOf(EGG_HINT['别催']) >= 0`))) bad.push('成就页没显示没拿到的彩蛋提示');
+            if (N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
+            await N.close();
+            report('EGH1 彩蛋触发提示：每个都有、不报数、成就页显示', bad.length === 0, bad.join(' / '));
+        }
         if (want('LIC1')) {
             // LIC1 设置里能看第三方许可证：读出 vendor/LICENSES.txt 的内容，回设置能回去；?proto=1 跳到 proto/
             const bad = [];
@@ -18270,8 +18286,13 @@ async function enterExit(tab, key) {
             if (!(await until(N, `!!E67.fish && !!achState().eggs['鱼干雨']`, 20000))) bad.push('站正中 67 秒没下鱼干雨');
             await N.eval(`for (let i = 0; i < 6; i++) eggsJumpCount(); true;`);
             if (!(await N.eval(`!!achState().eggs['蹦六七']`))) bad.push('6.7 秒内连跳 6 下没成就');
-            await N.eval(`(function () { let c = SLEEPCAT.run.o.clockPos; hub.p.set(c.x + 6, 0, c.z); for (let i = 0; i < 7; i++) eggsClockHit(); return true; })()`);
-            if (!(await until(N, `!!achState().eggs['六点零七']`, 8000))) bad.push('点钟 7 下没转到 6:07');
+            // 6:07：背对钟站近不触发；面对钟站近停约 1 秒就触发，不用点
+            await N.eval(`(function () { let c = SLEEPCAT.run.o.clockPos; EGGX.ckArmed = true; hub.p.set(c.x + 6, 0, c.z); window.__ck607 = setInterval(function () { camera.rotation.set(0, Math.atan2(-(c.x + 60 - hub.p.x), -(c.z - hub.p.z)), 0); }, 10); return true; })()`);
+            await new Promise(function (r) { setTimeout(r, 2500); });
+            if (await N.eval(`!!achState().eggs['六点零七']`)) bad.push('背对钟也触发了 6:07');
+            await N.eval(`(function () { let c = SLEEPCAT.run.o.clockPos; clearInterval(window.__ck607); window.__ck607 = setInterval(function () { camera.rotation.set(0, Math.atan2(-(c.x - hub.p.x), -(c.z - hub.p.z)), 0); }, 10); return true; })()`);
+            if (!(await until(N, `!!achState().eggs['六点零七']`, 12000))) bad.push('面对钟站近没转到 6:07 ' + await N.eval(`JSON.stringify([EGGX.ckHold, EGGX.ckArmed, EGGX.fake607, hub.p.x, hub.p.z, SLEEPCAT.run.o.clockPos, SLEEPCAT.run.o.busy && SLEEPCAT.run.o.busy(), (function () { let d = new THREE.Vector3(); camera.getWorldDirection(d); return [d.x, d.z]; })(), typeof isPlaying])`));
+            await N.eval(`clearInterval(window.__ck607); true;`);
             await N.eval(`(function () { let w = hub.wanderers[0]; w.name = '六七'; w.p.set(hub.p.x + 5, 0, hub.p.z); w.target = { x: w.p.x, z: w.p.z }; w.idleT = 99; return true; })()`);
             if (!(await until(N, `!!achState().eggs['路人六七']`, 8000))) bad.push('走到六七旁边没成就');
             if (N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));

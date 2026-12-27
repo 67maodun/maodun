@@ -592,6 +592,38 @@
         }
         const ACH_GROUPS = ['猫盾寻宝', '猫盾追逃', '猫盾竞技', '竞速', '推推乐', '监狱救援', '躲避球', '合作密室', '猫盾乐园', '松饼大作战', '拍卖行', '爬塔'];
         // 彩蛋成就：名字和说明在这里登记，没拿到成就页显示 ???。achEgg(名字) 拿到、只有真人拿
+        // 彩蛋触发提示（作者 12-27）：没拿到的彩蛋在成就页也显示这句，只说大概怎么撞到，不报数
+        const EGG_HINT = {
+            '空着手回来了': '进图以后什么都别碰，直接回家',
+            '开箱狂': '宝箱多开几个，开到手软',
+            '一个不留': '一局把图上的宝箱全开光',
+            '富到流油': '一局赚到数不清的钱',
+            '？？？': '修机器卡点，晚一点点就被抓了',
+            '放假': '当抓人的，今天不想上班',
+            '你是真无聊': '当逃的，只修机器，追你的好像睡着了',
+            '莫名其妙的赢了': '赢了，但你谁都没碰过',
+            '秒了': '开局眨个眼，对面就倒了',
+            '卡点冲线': '别人冲线了，你慢悠悠晚几秒到',
+            '摊成饼了': '松饼开局没多久就被拍扁',
+            '67好吃': '松饼里拍出去的人多到数不清',
+            '从头再来': '爬塔爬很高了，一脚踩空回到起点',
+            '崩溃了！': '爬塔快到顶了，摔下去',
+            '别催': '密室里站着别动，等一会儿',
+            '67': '密室过关，看看秒表停在哪',
+            '六点零七': '大厅的钟，盯着它看看',
+            '晕了': '在大厅原地转圈，转到晕',
+            '看风景': '大厅小房子的窗户，站在外面看一会儿',
+            '6.7.67': '大厅角落的版本号，多戳几下',
+            '六七猫潮': '大厅公共频道里，说句数字话',
+            '鱼干雨': '大厅广场正中，站着发会儿呆',
+            '蹦六七': '大厅里连着蹦几下',
+            '路人六七': '大厅里有个路人名字很怪，去看看',
+            '一起睡': '大厅里站着不动，等猫来',
+            '无效！': '大厅里有只猫要挠你，拿盾试试',
+            '大肥猫': '大厅里的馋猫，一直喂它',
+            'cat lover': '睡着的猫，一直摸它'
+        };
+        function achEggHint(n) { return EGG_HINT[n] || ''; }
         const EGG_ACH = [
             { n: '空着手回来了', d: '一个宝都不捡就回家' },
             { n: '开箱狂', d: '一共开 67 个宝箱' },
@@ -610,7 +642,7 @@
             { n: '67好吃', d: '松饼大作战一共拍出局 67 个' },
             { n: '从头再来', d: '爬塔从第 30 块以上掉回起点' },
             { n: '崩溃了！', d: '爬塔在第 50 到 60 块之间摔下去' },
-            { n: '别催', d: '合作密室里站着不动 67 秒' },
+            { n: '别催', d: '合作密室里站着不动 6.7 秒' },
             { n: '67', d: '合作密室过关用时的小数部分正好是 .67 秒' },
             { n: '开打喵', d: '对战里 6 点 7 分开打，全场猫喵一声' },
             { n: '就差一点', d: '对战里只剩一滴血还活着' },
@@ -626,7 +658,7 @@
             { n: '空气被你打败了', d: '对战里大招打空' },
             { n: '六七！', d: '对战赢的时候剩 62 到 72 血' },
             { n: '喵！', d: '乐园里一共被猫挠 10 次' },
-            { n: '六点零七', d: '大厅的钟走到 6:07，或者点大厅的钟 7 下' }, { n: '晕了', d: '大厅原地转 6.7 圈' }, { n: '看风景', d: '对着大厅小房子的窗户站 6.7 秒' },
+            { n: '六点零七', d: '大厅的钟走到 6:07，或者面对大厅的钟站近停一秒' }, { n: '晕了', d: '大厅原地转 6.7 圈' }, { n: '看风景', d: '对着大厅小房子的窗户站 6.7 秒' },
             { n: '6.7.67', d: '连着点大厅的版本号 7 下' }, { n: '六七猫潮', d: '在大厅公共频道发 67' }, { n: '鱼干雨', d: '在大厅广场正中站着不动 6.7 秒' }, { n: '蹦六七', d: '在大厅里 6.7 秒内连跳 6 下' }, { n: '路人六七', d: '走到大厅里叫六七的路人旁边' }, { n: '一起睡', d: '在大厅站着不动 6.7 秒' }, { n: '赔我 10 元', d: '把拍卖厅的木槌扔出窗外' },
             { n: '撑了', d: '实验室或荒野里 90 秒内吃 7 口东西' },
             { n: '卷毛', d: '在烧着的炉子旁站 12 秒' },
@@ -763,19 +795,19 @@
         let achEggOpen = false;
         function achEggToggle() { achEggOpen = !achEggOpen; openAchievements(); }
         function achEggHtml(A, achRow) {
-            let got = [], miss = 0;
+            let got = [], miss = 0, missN = [];
             ACH_LIST.filter(function (a) { return a.egg; }).forEach(function (a) {
-                if (A.done[a.id] || Math.min(a.goal, achStat(a.stat)) >= a.goal) got.push({ at: achAtOf(a.id), h: achRow(a) }); else miss++;
+                if (A.done[a.id] || Math.min(a.goal, achStat(a.stat)) >= a.goal) got.push({ at: achAtOf(a.id), h: achRow(a) }); else { miss++; missN.push(a.name); }
             });
             EGG_ACH.forEach(function (e) {
                 if (A.eggs[e.n]) got.push({ at: achAtOf('e:' + e.n), h: '<div style="' + achTierBox(4) + '"><div style="flex:1;"><b style="font-size:13px;">' + e.n + '</b>' + achTierTag(4) + '<div style="font-size:12px; color:#777;">' + e.d + '</div></div><span style="color:#66bb6a; font-size:12px;">拿到了</span></div>' });
-                else miss++;
+                else { miss++; missN.push(e.n); }
             });
             got.sort(function (x, y) { return y.at - x.at; });
             let more = '';
             if (miss) {
                 more = '<div onclick="achEggToggle()" style="cursor:pointer; padding:9px 4px; border-top:1px solid #eee; font-size:13px; color:#e91e63;">还有 ' + miss + ' 个没发现　' + (achEggOpen ? '收起' : '点开看') + '</div>';
-                if (achEggOpen) for (let k = 0; k < miss; k++) more += '<div style="' + achTierBox(4) + '"><div style="flex:1;"><b style="font-size:13px;">???</b><div style="font-size:12px; color:#777;">???</div></div><span style="color:#e91e63; font-size:12px;">彩蛋</span></div>';
+                if (achEggOpen) for (let k = 0; k < miss; k++) more += '<div style="' + achTierBox(4) + '"><div style="flex:1;"><b style="font-size:13px;">???</b><div style="font-size:12px; color:#777;">' + (achEggHint(missN[k]) || '???') + '</div></div><span style="color:#e91e63; font-size:12px;">彩蛋</span></div>';
             }
             return got.map(function (o) { return o.h; }).join('') + more;
         }
@@ -789,7 +821,7 @@
             if (tab === 'ach') {
                 let achRow = function (a) {
                     let v = Math.min(a.goal, achStat(a.stat)), done = A.done[a.id] || v >= a.goal, got = A.got[a.id];
-                    if (a.egg && !done) return '<div style="display:flex; align-items:center; gap:8px; padding:7px 4px; border-top:1px solid #eee;"><div style="flex:1;"><b style="font-size:13px;">???</b><div style="font-size:12px; color:#777;">???</div></div><span style="color:#9e9e9e; font-size:12px;">???</span></div>';
+                    if (a.egg && !done) return '<div style="display:flex; align-items:center; gap:8px; padding:7px 4px; border-top:1px solid #eee;"><div style="flex:1;"><b style="font-size:13px;">???</b><div style="font-size:12px; color:#777;">' + (achEggHint(a.name) || '???') + '</div></div><span style="color:#9e9e9e; font-size:12px;">???</span></div>';
                     let right = got ? '<span style="color:#9e9e9e; font-size:12px;">已领</span>' :
                         done ? '<button onclick="achClaim(\'' + a.id + '\')" style="margin:0; padding:4px 10px; font-size:12px; background:#e6a23c; color:#fff; border:none;">领取</button>' :
                             '<span style="color:#9e9e9e; font-size:12px;">' + v + ' / ' + a.goal + '</span>';
