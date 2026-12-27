@@ -291,6 +291,7 @@
 
             night.friendly = (side === 'survivor') && nightIsFriendly();
             nightRareStart();   // 新手保护局不出事件，所以放在判完保护局之后
+            nightPassStart();
 
             let hunterPool = ['hunter', 'hmi', 'hgou', 'hmeow', 'h3', 'h4'];
             if (side === 'hunter') night.hunterChar = night.char;
@@ -338,6 +339,7 @@
             if (night.netGame && !fromNet) bc.postMessage({ type: 'NIGHT_DONE', target: '*', sender: gState.id });
             night.over = true;
             nightRareStop();
+            nightPassStop();
             try { nightAchOnEnd(); } catch (e) { }
 
             if (!night.friendly && night.side === 'survivor') {
@@ -400,6 +402,7 @@
         function nightDisposeActors() {
             if (!night) return;
             nightRareStop();
+            nightPassStop();
 
             let dropLabels = function (root) {
                 if (!root) return;

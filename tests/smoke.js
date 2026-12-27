@@ -17754,6 +17754,40 @@ async function enterExit(tab, key) {
             await N.close();
             report('NR1 猫盾追逃稀有事件：停电、多一只追捕者、猫罐头雨，概率两成，联机同种子一样', bad.length === 0, bad.join(' / '));
         }
+        if (want('NP1')) {
+            // NP1 猫盾追逃每局随机通道（作者 12-27）：开洞后墙变空地、地图还连着、AI 找路变近；同种子开的一样；保护局不开；还原干净；左上有张小地图
+            const bad = [];
+            let T = await openTab(chrome, url, { query: 'hcdebug=1' }); await T.eval(`${HIDE} true;`);
+            const J = async (e) => JSON.parse(await T.eval(`JSON.stringify(${e})`));
+            await T.eval(`gState.nightSeed = 4242; nav('screen-lobby'); startNightGameSafe('survivor', 'cat'); true;`);
+            if (!(await until(T, `!!night && night.survivors && night.survivors.length > 0`, 30000))) bad.push('进不了局');
+            else {
+                await T.eval(`night.friendly = false; true;`);
+                let r = await J(`(function () {
+                    nightPassStart({ hole: 3, gate: 0, shut: 0 });
+                    let o = { n: nightPass.items.length, open: nightPass.items.every(function (p) { return maze[0][p.z][p.x].type === 0 && maze[1][p.z][p.x].type === 0; }), conn: nightPassConnected(), hud: !!document.getElementById('night-pass-cv'), picks: nightPass.items.map(function (p) { return p.x + ',' + p.z; }).join('|') };
+                    let p0 = nightPass.items[0]; o.short = nightPassDist({ x: p0.x - 1, z: p0.z }, { x: p0.x + 1, z: p0.z }, null);
+                    nightPassStart({ hole: 3, gate: 0, shut: 0 }); o.same = nightPass.items.map(function (p) { return p.x + ',' + p.z; }).join('|') === o.picks;
+                    nightPassStop(true); o.back = maze[0][p0.z][p0.x].type === 1 && maze[1][p0.z][p0.x].type === 1 && !document.getElementById('night-pass-cv');
+                    night.friendly = true; nightPassStart(); o.friendlyNone = !nightPass; night.friendly = false;
+                    gState.nightSeed = 4242; nightPassStart(); let a = nightPass ? nightPass.items.map(function (p) { return p.x + ',' + p.z; }).join('|') : ''; nightPassStop(true);
+                    nightPassStart(); o.seedSame = !!nightPass && nightPass.items.map(function (p) { return p.x + ',' + p.z; }).join('|') === a; o.rand = nightPass.items.length;
+                    return o; })()`);
+                if (r.n < 1) bad.push('开洞数不对 ' + r.n);
+                if (!r.open) bad.push('洞没开成空地');
+                if (!r.conn) bad.push('地图不连了');
+                if (!r.hud) bad.push('左上没有小地图');
+                if (r.short !== 2 && r.short > 3) bad.push('洞开了但两边还是绕远 ' + r.short);
+                if (!r.same) bad.push('同一个种子两次开的不一样');
+                if (!r.back) bad.push('还原不干净');
+                if (!r.friendlyNone) bad.push('保护局也开了');
+                if (!r.seedSame || r.rand < 1 || r.rand > 3) bad.push('随机开的数不对 ' + r.rand);
+                if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
+            }
+            await T.close();
+            report('NP1 猫盾追逃每局随机通道：楼墙上开 1 到 3 个门，地图连着，同种子一样，保护局不开，左上小地图', bad.length === 0, bad.join(' / '));
+        }
+
         if (want('CM1')) {
             // CM1 松饼大作战四张地图（作者 12-27）：同一个种子每台机器挑同一张；小巷有墙挡人；风车转着、扇叶推人、AI 不赖在底下；每张都能跑一阵不报错、AI 不卡死
             const bad = [];
