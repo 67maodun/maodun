@@ -100,7 +100,7 @@
             let R = SLEEPCAT.run; if (!R) return;
             SLEEPCAT.run = null;
             if (R.raf) cancelAnimationFrame(R.raf);
-            if (typeof EGGX !== 'undefined') { EGGX.win = null; if (EGGX.clockBtn && EGGX.clockBtn.parentNode) EGGX.clockBtn.parentNode.removeChild(EGGX.clockBtn); EGGX.clockBtn = null; }
+            if (typeof EGGX !== 'undefined') { EGGX.win = null; if (EGGX.clockBtn && EGGX.clockBtn.parentNode) EGGX.clockBtn.parentNode.removeChild(EGGX.clockBtn); EGGX.clockBtn = null; if (EGGX.xh && EGGX.xh.parentNode) EGGX.xh.parentNode.removeChild(EGGX.xh); EGGX.xh = null; }
             R.cats.forEach(function (c) { if (c.g.parent) c.g.parent.remove(c.g); if (c.arm && c.arm.parent) c.arm.parent.remove(c.arm); });
             if (R.hint && R.hint.parentNode) R.hint.parentNode.removeChild(R.hint);
             if (R.sh) { if (R.sh.item && R.sh.item.parent) R.sh.item.parent.remove(R.sh.item); if (R.sh.mesh && R.sh.mesh.parent) R.sh.mesh.parent.remove(R.sh.mesh); if (R.sh.btn && R.sh.btn.parentNode) R.sh.btn.parentNode.removeChild(R.sh.btn); if (R.sh.dbtn && R.sh.dbtn.parentNode) R.sh.dbtn.parentNode.removeChild(R.sh.dbtn); if (R.sh.plat && R.sh.plat.parent) R.sh.plat.parent.remove(R.sh.plat); if (R.sh.cdEl && R.sh.cdEl.parentNode) R.sh.cdEl.parentNode.removeChild(R.sh.cdEl); }

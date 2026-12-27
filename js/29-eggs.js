@@ -48,7 +48,7 @@
             let part = function (w, h, d, px, py, pz, col) { pts.push({ geo: new THREE.BoxGeometry(w, h, d), col: col, x: px, y: py, z: pz }); };
             let ipart = function (w, h, d, px, py, pz, col) { inner.push({ geo: new THREE.BoxGeometry(w, h, d), col: col, x: px, y: py, z: pz }); };
             // 前墙：左边留一个门洞（x 从 -8.2 到 -3.2，高 9），右边是窗户
-            if (wallOnly) part(7, 12, 1.4, -6.5, 6, 0, C); else { part(1.8, 12, 1.4, -9.1, 6, 0, C); part(5, 3, 1.4, -5.7, 10.5, 0, C); part(0.4, 9, 1.6, -8.2, 4.5, 0.1, T); part(0.4, 9, 1.6, -3.2, 4.5, 0.1, T); part(5.4, 0.5, 1.6, -5.7, 9.2, 0.1, T); }
+            if (wallOnly) part(7, 12, 1.4, -6.5, 6, 0, C); else { part(1.8, 12, 1.4, -9.1, 6, 0, C); part(5, 3, 1.4, -5.7, 10.5, 0, 0x6d4c41); part(5.6, 0.2, 3.2, -5.7, 0.1, 2.4, 0xc0392b); part(4.2, 0.22, 2.4, -5.7, 0.12, 2.4, 0xe57373); part(0.7, 9, 1.8, -8.2, 4.5, 0.1, 0x6d4c41); part(0.7, 9, 1.8, -3.2, 4.5, 0.1, 0x6d4c41); part(5.4, 0.5, 1.6, -5.7, 9.2, 0.1, T); }
             part(7, 12, 1.4, 6.5, 6, 0, C); part(6, 3, 1.4, 0, 1.5, 0, C); part(6, 3, 1.4, 0, 10.5, 0, C);
             part(6.8, 0.6, 1.9, 0, 3.1, 0.2, T); part(6.8, 0.5, 1.7, 0, 8.9, 0.1, T); part(0.5, 6, 1.7, -3.1, 6, 0.1, T); part(0.5, 6, 1.7, 3.1, 6, 0.1, T); part(0.3, 6, 0.6, 0, 6, 0, T); part(6, 0.3, 0.6, 0, 6, 0, T);
             if (wallOnly) { part(8, 8, 0.5, 0, 6, -2.5, 0xbfe6ff); }
@@ -209,6 +209,14 @@
             let E = R.eggs;
             eggsHouseTick(E.win, dt, t); eggs67Tick(R, dt, p);
             eggsClockBind(R);
+            // 准星：电脑上鼠标锁住时屏幕中间显示一个，好对准钟和猫；手机和鼠标没锁住时不显示，出了大厅随睡觉猫一起拆掉
+            if (!EGGX.xh) {
+                let x = document.createElement('div'); x.id = 'hub-crosshair';
+                x.style.cssText = 'position:fixed; left:50%; top:50%; width:22px; height:22px; margin:-11px 0 0 -11px; pointer-events:none; z-index:30; display:none;';
+                x.innerHTML = '<div style="position:absolute;left:10px;top:0;width:2px;height:22px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,0.55);"></div><div style="position:absolute;left:0;top:10px;width:22px;height:2px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,0.55);"></div>';
+                document.body.appendChild(x); EGGX.xh = x;
+            }
+            EGGX.xh.style.display = (gState.control !== 'pad' && document.pointerLockElement && !(o.busy && o.busy())) ? 'block' : 'none';
             if (EGGX.clockBtn) { let ck = o.clockPos; EGGX.clockBtn.style.display = (gState.control === 'pad' && ck && Math.hypot(ck.x - p.x, ck.z - p.z) < 14 && !(o.busy && o.busy())) ? 'block' : 'none'; }
             // 钟走字，6:07 全场猫一起喵一次
             if (now.getMinutes() !== EGGX.clockMin) { EGGX.clockMin = now.getMinutes(); eggsClockDraw(now); }
