@@ -18028,7 +18028,7 @@ async function enterExit(tab, key) {
             const N = await openTab(chrome, url);
             const miss = JSON.parse(await N.eval(`JSON.stringify((function () {
                 let list = EGG_ACH.map(function (e) { return e.n; }).concat(ACH_LIST.filter(function (a) { return a.egg; }).map(function (a) { return a.name; }));
-                const code2 = ['开打喵', '就差一点', '发呆', '这么快？', '又是我', '地板好滑', '我会回来的', '六七连！', '够了够了', '腿酸了', '滑溜溜', '空气被你打败了', '六七！', '喵！', '撑了', '卷毛', '一起闪', '我是猫（牛）顿！', '换口味了', '这个数好', '运气！！！', '完美', '赔我 10 元'];
+                const code2 = [];
                 return list.filter(function (n) { return code2.indexOf(n) < 0 && !EGG_HINT[n]; }).concat(Object.keys(EGG_HINT).filter(function (n) { return /[0-9（）()]/.test(EGG_HINT[n].replace(/^6\.7\.67$/, '')); }));
             })())`));
             if (miss.length) bad.push('没提示或提示里有数字括号：' + miss.join('、'));
