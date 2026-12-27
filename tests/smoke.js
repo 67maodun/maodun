@@ -18022,6 +18022,32 @@ async function enterExit(tab, key) {
             await N.close();
             report('AC7 对战彩蛋成就：消息认得出、乱写的不给、名字都登记了', bad.length === 0, bad.join(' / '));
         }
+        if (want('AC8')) {
+            // AC8 成就页：拿到的排最前、彩蛋档位颜色、红点出现看过就消、设置关掉就不出
+            const bad = [];
+            const N = await openTab(chrome, url);
+            const r = JSON.parse(await N.eval(`(function () {
+                let o = {}; gState.ach = null; achState(); let A = gState.ach;
+                o.tiers = EGG_ACH.every(function (e) { return e.t === undefined || (e.t >= 0 && e.t <= 3); }) && EGG_ACH.some(function (e) { return e.t === 3; });
+                achEgg('放假'); achEgg('67');
+                o.badge = achUnseen().length === 2;
+                achBadgeSync(); o.dotOn = document.getElementById('ach-badge').style.display === 'block';
+                openAchievements('ach'); let h = document.getElementById('sys-modal-text').innerHTML;
+                o.order = h.indexOf('>67<') > 0 && h.indexOf('>67<') < h.indexOf('>放假<');
+                o.tag = h.indexOf('史诗') > 0 && h.indexOf('#ff9800') > 0;
+                o.hidden = h.indexOf('???') < 0 && h.indexOf('没发现') > 0;
+                o.groupDot = h.indexOf('background:#ff5252') > 0;
+                o.seen = achUnseen().length === 0;
+                achBadgeSync(); o.dotOff = document.getElementById('ach-badge').style.display === 'none';
+                achEgg('放假'); achEgg('秒了'); o.again = achUnseen().length === 1;
+                SETTINGS.reg = SETTINGS.reg || {}; SETTINGS.reg.ach_dot = false; achBadgeSync(); o.setOff = document.getElementById('ach-badge').style.display === 'none';
+                openAchievements('ach'); o.noGroupDot = document.getElementById('sys-modal-text').innerHTML.indexOf('background:#ff5252') < 0;
+                SETTINGS.reg.ach_dot = true; gState.ach = null; return JSON.stringify(o);
+            })()`));
+            Object.keys(r).forEach(function (k) { if (!r[k]) bad.push(k); });
+            await N.close();
+            report('AC8 成就页：拿到的排前、彩蛋档位、红点出现和看过消失、设置能关', bad.length === 0, bad.join(' / '));
+        }
         if (want('BW1')) {
             // BW1 对战：大厅有入口，开始游戏进全屏壳，里面的页面跑起来、没报错，退出回大厅；第一次练习记进 tutSeen
             const bad = [];

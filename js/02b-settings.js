@@ -305,6 +305,7 @@ keyRebuild();
     settingsRegister({ group: '显示', id: 'hud_scale', label: '界面大小', type: 'slider', def: 1, min: 0.8, max: 1.5, step: 0.05, onChange: function (v) { document.documentElement.style.setProperty('--hud-scale', String(v)); } });
     settingsRegister({ group: '显示', id: 'hotbar_pos', label: '快捷栏位置', type: 'choice', def: 'bottom', choices: [['bottom', '下边'], ['left', '左边']], onChange: function (v) { if (B()) B().dataset.hotbar = v; } });
     settingsRegister({ group: '显示', id: 'btn_pos', label: '工业右上那排按钮', type: 'choice', def: 'tr', choices: [['tr', '右上'], ['tl', '左上'], ['br', '右下'], ['bl', '左下']], onChange: function (v) { if (B()) B().dataset.btnpos = v; } });
+    settingsRegister({ group: '显示', id: 'ach_dot', label: '新成就红点提醒', type: 'toggle', def: true, onChange: function () { try { achBadgeSync(); } catch (e) { } } });
     settingsRegister({ group: '显示', id: 'show_minimap', label: '小地图', type: 'toggle', def: true, onChange: function (v) { cls('set-no-minimap', !v); } });
     settingsRegister({ group: '显示', id: 'show_xhair', label: '准星', type: 'toggle', def: true, onChange: function (v) { cls('set-no-xhair', !v); } });
     settingsRegister({ group: '显示', id: 'show_nums', label: '血条体力条上的数字', type: 'toggle', def: true, onChange: function (v) { cls('set-no-nums', !v); } });
