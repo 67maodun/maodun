@@ -18,9 +18,9 @@ permissions:
   id-token: write
   actions: read
 
-# 跟正式部署同一组，不会同时发两份；排队不取消
+# 单独一组：GitHub 每组只留一个排队的，跟正式部署同组会把它顶掉。偶尔撞上正式部署发布失败就重跑
 concurrency:
-  group: pages
+  group: pages-proto
   cancel-in-progress: false
 
 jobs:
