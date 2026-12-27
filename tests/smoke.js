@@ -18585,6 +18585,25 @@ async function enterExit(tab, key) {
             await N.close();
             report('RF1 竞速岔路：每张图有岔路、牌子、AI 分开走、各路用时差不多、不卡死', bad.length === 0, bad.join(' / '));
         }
+        if (want('KT1')) {
+            // KT1 寻宝带上次的：没记录不动；仓库里有的挪进背包；缺的按价买；钱不够一样都不动
+            const N = await openTab(chrome, url);
+            const r = JSON.parse(await N.eval(`(function () {
+                let o = {}; showSysModal = function () { };
+                gState.inv = gState.inv.map(function () { return null; });
+                gState.garage = gState.garage.map(function () { return null; });
+                gState.garage[0] = { ...shopItems['鱼骨棒'], isShop: true };
+                gState.lastKit = ['鱼骨棒', '回家哨'];
+                gState.money = 0; kitLast(); o.poor = gState.inv.every(function (x) { return !x; }) && !!gState.garage[0] && gState.money === 0;
+                gState.money = 5000000; var m0 = gState.money; kitLast();
+                let names = gState.inv.filter(Boolean).map(function (x) { return x.n; }).sort();
+                o.got = names.join() === ['回家哨', '鱼骨棒'].sort().join() && !gState.garage[0] && gState.money === m0 - (shopItems['回家哨'].price || shopItems['回家哨'].v);
+                let n1 = gState.inv.filter(Boolean).length, mm = gState.money; kitLast(); o.again = gState.inv.filter(Boolean).length === n1 && gState.money === mm;
+                return JSON.stringify(o);
+            })()`));
+            report('KT1 寻宝带上次的', r.poor && r.got && r.again, JSON.stringify(r));
+            await N.close();
+        }
         if (want('HR1')) {
             // HR1 寻宝出发前：准备好了（单人马上开、组队要所有真人都按、AI 不用按）、一键买一套（不重复买、钱不够一个不买）
             const bad = [];

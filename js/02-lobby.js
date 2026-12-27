@@ -606,6 +606,7 @@
         function requestEnterMap() {
             if (lobbyParty.length && !peerIsHost) { showSysModal('提示', '等房主开局。', [{ label: '确定' }]); return; }
             mSize = HUNT_SIZE;
+            gState.lastKit = (gState.inv || []).filter(function (it) { return it && it.isShop; }).map(function (it) { return it.n; });   // 记下这回带的，下回一键带上
             {
                 let s = Math.floor(Math.random() * 1000000);
                 gState.extractTarget = mapConfigs[gState.mapDifficulty].extr;
@@ -2063,6 +2064,30 @@
             if (!HUNT_TEST_MONEY) gState.money -= cost;
             initGarage(); blazeFlash('买了' + name + '，花 $' + cost.toLocaleString());
             buySetFly(lack, window.event && window.event.target && window.event.target.closest ? window.event.target.closest('.shop-item') : null);
+        }
+        // 带上次的：把上回出发带的东西装进背包。仓库里有的直接挪，缺的按商店价买，钱不够一样都不买
+        function kitLast() {
+            let want = gState.lastKit || [];
+            if (!want.length) { showSysModal('带上次的', '还没有上次的记录，出发一回就有了。', [{ label: '知道了' }]); return; }
+            let inv = gState.inv, have = {};
+            inv.forEach(function (it) { if (it) have[it.n] = (have[it.n] || 0) + 1; });
+            let need = [];
+            want.forEach(function (n) { if (have[n]) have[n]--; else need.push(n); });
+            if (!need.length) { showSysModal('带上次的', '上次带的你都带着了。', [{ label: '知道了' }]); return; }
+            let gUse = {}, buy = [], cost = 0;
+            need.forEach(function (n) {
+                let gi = gState.garage.findIndex(function (it, i) { return it && it.n === n && !gUse[i]; });
+                if (gi >= 0) gUse[gi] = n; else { buy.push(n); cost += shopItems[n].price || shopItems[n].v; }
+            });
+            let slots = []; inv.forEach(function (it, i) { if (!it) slots.push(i); });
+            if (slots.length < need.length) { showSysModal('背包放不下', '上次带的还缺 ' + need.length + ' 样，背包只剩 ' + slots.length + ' 格。', [{ label: '知道了' }]); return; }
+            if (!HUNT_TEST_MONEY && gState.money < cost) { showSysModal('钱不够', '缺的要买，还差 $' + (cost - gState.money).toLocaleString() + '，一样都没动。', [{ label: '知道了' }]); return; }
+            let si = 0;
+            Object.keys(gUse).forEach(function (gi) { inv[slots[si++]] = gState.garage[gi]; gState.garage[gi] = null; });
+            buy.forEach(function (n) { inv[slots[si++]] = { ...shopItems[n], isShop: true }; });
+            if (!HUNT_TEST_MONEY) gState.money -= cost;
+            initGarage(); saveProgress();
+            blazeFlash('带上了上次的' + (cost ? '，买花了 $' + cost.toLocaleString() : ''));
         }
         function repairSelected() {
 
