@@ -18028,13 +18028,13 @@ async function enterExit(tab, key) {
             const N = await openTab(chrome, url);
             const r = JSON.parse(await N.eval(`(function () {
                 let o = {}; gState.ach = null; achState(); let A = gState.ach;
-                o.tiers = EGG_ACH.every(function (e) { return e.t === undefined || (e.t >= 0 && e.t <= 3); }) && EGG_ACH.some(function (e) { return e.t === 3; });
-                achEgg('放假'); achEgg('67');
+                o.tiers = ACH_TIERS.length === 5 && ACH_LIST.every(function (a) { let t = achTier(a); return t >= 0 && t <= 4; }) && [0, 1, 2, 3].every(function (t) { return ACH_LIST.some(function (a) { return !a.egg && achTier(a) === t; }); });
+                achEgg('放假'); achEgg('67'); A.at['e:放假'] = 1; A.at['e:67'] = 2;
                 o.badge = achUnseen().length === 2;
                 achBadgeSync(); o.dotOn = document.getElementById('ach-badge').style.display === 'block';
                 openAchievements('ach'); let h = document.getElementById('sys-modal-text').innerHTML;
                 o.order = h.indexOf('>67<') > 0 && h.indexOf('>67<') < h.indexOf('>放假<');
-                o.tag = h.indexOf('史诗') > 0 && h.indexOf('#ff9800') > 0;
+                o.tag = h.indexOf('史诗') > 0 && h.indexOf('#ff9800') > 0 && h.indexOf('#e91e63') > 0;
                 o.hidden = h.indexOf('???') < 0 && h.indexOf('没发现') > 0;
                 o.groupDot = h.indexOf('background:#ff5252') > 0;
                 o.seen = achUnseen().length === 0;

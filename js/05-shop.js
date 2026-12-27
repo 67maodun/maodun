@@ -589,42 +589,42 @@
         const ACH_GROUPS = ['猫盾寻宝', '猫盾追逃', '猫盾竞技', '竞速', '推推乐', '监狱救援', '躲避球', '合作密室', '猫盾乐园', '松饼大作战', '拍卖行', '爬塔'];
         // 彩蛋成就：名字和说明在这里登记，没拿到成就页显示 ???。achEgg(名字) 拿到、只有真人拿
         const EGG_ACH = [
-            { n: '空着手回来了', t: 1, d: '一个宝都不捡就回家' },
-            { n: '开箱狂', t: 1, d: '一共开 67 个宝箱' },
-            { n: '一个不留', t: 1, d: '一局开完地图上全部宝箱' },
-            { n: '富到流油', t: 1, d: '一局赚 100 万' },
-            { n: '？？？', t: 2, d: '被抓前 1 秒刚好修完一台机器' },
+            { n: '空着手回来了', d: '一个宝都不捡就回家' },
+            { n: '开箱狂', d: '一共开 67 个宝箱' },
+            { n: '一个不留', d: '一局开完地图上全部宝箱' },
+            { n: '富到流油', d: '一局赚 100 万' },
+            { n: '？？？', d: '被抓前 1 秒刚好修完一台机器' },
             { n: '放假', d: '当抓人的，一个都没抓' },
-            { n: '你是真无聊', t: 1, d: '一局只修机器，一次都没被追过' },
-            { n: '莫名其妙的赢了', t: 1, d: '一个人都没淘汰就赢了' },
-            { n: '秒了', t: 2, d: '开局 5 秒内第一下就打掉对面' },
-            { n: '卡点冲线', t: 2, d: '比第一名慢 6.5 到 6.9 秒过线' },
-            { n: '这个数好', t: 2, d: '拍卖行出价正好 676767' },
-            { n: '运气！！！', t: 3, d: '出价是第二名的 5 倍还拍下了，而且最后赚钱' },
-            { n: '完美', t: 2, d: '正好用碾压价拍下，而且赚钱' },
-            { n: '摊成饼了', t: 1, d: '松饼大作战开局 6.7 秒内就被拍出局' },
-            { n: '67好吃', t: 2, d: '松饼大作战一共拍出局 67 个' },
-            { n: '从头再来', t: 1, d: '爬塔从第 30 块以上掉回起点' },
-            { n: '崩溃了！', t: 2, d: '爬塔在第 50 到 60 块之间摔下去' },
-            { n: '别催', t: 1, d: '合作密室里站着不动 67 秒' },
-            { n: '67', t: 3, d: '合作密室过关用时的小数部分正好是 .67 秒' },
-            { n: '开打喵', t: 3, d: '对战里 6 点 7 分开打，全场猫喵一声' },
-            { n: '就差一点', t: 1, d: '对战里只剩一滴血还活着' },
+            { n: '你是真无聊', d: '一局只修机器，一次都没被追过' },
+            { n: '莫名其妙的赢了', d: '一个人都没淘汰就赢了' },
+            { n: '秒了', d: '开局 5 秒内第一下就打掉对面' },
+            { n: '卡点冲线', d: '比第一名慢 6.5 到 6.9 秒过线' },
+            { n: '这个数好', d: '拍卖行出价正好 676767' },
+            { n: '运气！！！', d: '出价是第二名的 5 倍还拍下了，而且最后赚钱' },
+            { n: '完美', d: '正好用碾压价拍下，而且赚钱' },
+            { n: '摊成饼了', d: '松饼大作战开局 6.7 秒内就被拍出局' },
+            { n: '67好吃', d: '松饼大作战一共拍出局 67 个' },
+            { n: '从头再来', d: '爬塔从第 30 块以上掉回起点' },
+            { n: '崩溃了！', d: '爬塔在第 50 到 60 块之间摔下去' },
+            { n: '别催', d: '合作密室里站着不动 67 秒' },
+            { n: '67', d: '合作密室过关用时的小数部分正好是 .67 秒' },
+            { n: '开打喵', d: '对战里 6 点 7 分开打，全场猫喵一声' },
+            { n: '就差一点', d: '对战里只剩一滴血还活着' },
             { n: '发呆', d: '对战里 6.7 秒不碰任何键' },
-            { n: '这么快？', t: 1, d: '对战开打 3 秒内被打倒' },
-            { n: '又是我', t: 1, d: '对战里被同一个人打倒 3 次' },
+            { n: '这么快？', d: '对战开打 3 秒内被打倒' },
+            { n: '又是我', d: '对战里被同一个人打倒 3 次' },
             { n: '地板好滑', d: '对战里自己连着掉下去 3 次' },
             { n: '我会回来的', d: '对战里被打倒时喊出我会回来的' },
-            { n: '六七连！', t: 2, d: '对战里打出 67 连击' },
-            { n: '够了够了', t: 2, d: '对战里在练习假人身上打 67 下' },
-            { n: '腿酸了', t: 1, d: '对战里一共跳 67 次' },
-            { n: '滑溜溜', t: 1, d: '对战里一共冲刺 67 次' },
+            { n: '六七连！', d: '对战里打出 67 连击' },
+            { n: '够了够了', d: '对战里在练习假人身上打 67 下' },
+            { n: '腿酸了', d: '对战里一共跳 67 次' },
+            { n: '滑溜溜', d: '对战里一共冲刺 67 次' },
             { n: '空气被你打败了', d: '对战里大招打空' },
-            { n: '六七！', t: 3, d: '对战赢的时候正好剩 67 血' },
-            { n: '喵！', t: 2, d: '乐园里一共被猫挠 67 次' },
-            { n: '六点零七', t: 2, d: '大厅的钟走到 6:07' }, { n: '晕了', t: 1, d: '大厅原地转 67 圈' }, { n: '看风景', d: '对着大厅的窗户站一分钟' },
-            { n: '6.7.67', t: 1, d: '连着点大厅的版本号 7 下' }, { n: '一起睡', t: 1, d: '在大厅站着不动 2 分钟' }, { n: '赔我 10 元', d: '把拍卖厅的木槌扔出窗外' },
-            { n: '换口味了', t: 1, d: '连着打开同一个小游戏 6 次再换第 7 个' }
+            { n: '六七！', d: '对战赢的时候正好剩 67 血' },
+            { n: '喵！', d: '乐园里一共被猫挠 67 次' },
+            { n: '六点零七', d: '大厅的钟走到 6:07' }, { n: '晕了', d: '大厅原地转 67 圈' }, { n: '看风景', d: '对着大厅的窗户站一分钟' },
+            { n: '6.7.67', d: '连着点大厅的版本号 7 下' }, { n: '一起睡', d: '在大厅站着不动 2 分钟' }, { n: '赔我 10 元', d: '把拍卖厅的木槌扔出窗外' },
+            { n: '换口味了', d: '连着打开同一个小游戏 6 次再换第 7 个' }
         ];
         // 普通成就的计数：achBump 加一，achMax 取最大值；只有真人自己做的事才调，教程里不算
         function achBump(key, n) {
@@ -639,8 +639,7 @@
             if (typeof CRAZY !== 'undefined' && CRAZY.on) return false;
             let A = achState(); if (A.eggs[name]) return false;
             A.eggs[name] = 1; A.at['e:' + name] = Date.now();
-            let T = achEggTier(name);
-            setTimeout(function () { try { blazeFlash(['彩蛋：', '稀有彩蛋：', '超稀有彩蛋：', '史诗彩蛋：'][T] + name); sfxChime(2 + (T > 1 ? 1 : 0)); if (T > 1) setTimeout(function () { sfxChime(3); }, 260); if (T > 2 && typeof eggsStarBurst === 'function' && typeof camera !== 'undefined') eggsStarBurst(camera.position); } catch (e) { } achBadgeSync(); }, 600);
+                        setTimeout(function () { try { blazeFlash('彩蛋：' + name); sfxChime(2); setTimeout(function () { sfxChime(3); }, 260); if (typeof eggsStarBurst === 'function' && typeof camera !== 'undefined') eggsStarBurst(camera.position); } catch (e) { } achBadgeSync(); }, 600);
             saveProgress(); return true;
         }
         function achState() {
@@ -685,8 +684,11 @@
         }
         function achClaimable() { let A = achState(); return ACH_LIST.filter(function (a) { return A.done[a.id] && !A.got[a.id]; }); }
         function achBadgeSync() { let b = document.getElementById('ach-badge'); if (b) b.style.display = (achClaimable().length || (achDotOn() && achUnseen().length)) ? 'block' : 'none'; }
-        const ACH_TIERS = [['正常', '#78909c'], ['稀有', '#1e88e5'], ['超稀有', '#8e24aa'], ['史诗', '#ff9800']];
-        function achEggTier(name) { let e = EGG_ACH.filter(function (x) { return x.n === name; })[0]; return e && e.t || 0; }
+        // 五档：前四档按难度分（没写 t 就看猫盾币：20 以下正常，30 到 50 稀有，60 超稀有，100 以上史诗），彩蛋单独第五档
+        const ACH_TIERS = [['正常', '#78909c'], ['稀有', '#1e88e5'], ['超稀有', '#8e24aa'], ['史诗', '#ff9800'], ['彩蛋', '#e91e63']];
+        function achTier(a) { if (a.egg) return 4; if (a.t !== undefined) return a.t; return a.coin >= 100 ? 3 : a.coin >= 60 ? 2 : a.coin >= 30 ? 1 : 0; }
+        function achTierTag(t) { return '<span style="display:inline-block; margin-left:6px; padding:0 6px; border-radius:8px; font-size:10px; color:#fff; background:' + ACH_TIERS[t][1] + ';">' + ACH_TIERS[t][0] + '</span>'; }
+        function achTierBox(t, extra) { return 'display:flex; align-items:center; gap:8px; padding:7px 6px; border-top:1px solid #eee; border-left:4px solid ' + ACH_TIERS[t][1] + ';' + (t === 4 ? ' background:linear-gradient(90deg,#fde3ee,#fff); box-shadow:inset 0 0 0 1px #f8bbd0;' : t === 3 ? ' background:linear-gradient(90deg,#fff3d6,#fff);' : t === 2 ? ' background:#f6ecfa;' : t === 1 ? ' background:#eef6fd;' : '') + (extra || ''); }
         function achDotOn() { try { return settingsGet('ach_dot') !== false; } catch (e) { return true; } }
         // 拿到了的成就和彩蛋的键：成就用 id，彩蛋用 e:名字
         function achEarned() {
@@ -753,22 +755,19 @@
         let achEggOpen = false;
         function achEggToggle() { achEggOpen = !achEggOpen; openAchievements(); }
         function achEggHtml(A, achRow) {
-            let tag = function (t) { return '<span style="display:inline-block; margin-left:6px; padding:0 6px; border-radius:8px; font-size:10px; color:#fff; background:' + ACH_TIERS[t][1] + ';">' + ACH_TIERS[t][0] + '</span>'; };
-            let box = function (t) { return 'display:flex; align-items:center; gap:8px; padding:7px 6px; border-top:1px solid #eee; border-left:4px solid ' + ACH_TIERS[t][1] + ';' + (t === 3 ? ' background:linear-gradient(90deg,#fff3d6,#fff); box-shadow:inset 0 0 0 1px #ffcc80;' : t === 2 ? ' background:#f6ecfa;' : t === 1 ? ' background:#eef6fd;' : ''); };
-            let got = [], miss = [];
+            let got = [], miss = 0;
             ACH_LIST.filter(function (a) { return a.egg; }).forEach(function (a) {
-                if (A.done[a.id] || Math.min(a.goal, achStat(a.stat)) >= a.goal) got.push({ at: achAtOf(a.id), h: achRow(a) }); else miss.push(0);
+                if (A.done[a.id] || Math.min(a.goal, achStat(a.stat)) >= a.goal) got.push({ at: achAtOf(a.id), h: achRow(a) }); else miss++;
             });
             EGG_ACH.forEach(function (e) {
-                let t = e.t || 0;
-                if (A.eggs[e.n]) got.push({ at: achAtOf('e:' + e.n), h: '<div style="' + box(t) + '"><div style="flex:1;"><b style="font-size:13px;">' + e.n + '</b>' + tag(t) + '<div style="font-size:12px; color:#777;">' + e.d + '</div></div><span style="color:#66bb6a; font-size:12px;">拿到了</span></div>' });
-                else miss.push(t);
+                if (A.eggs[e.n]) got.push({ at: achAtOf('e:' + e.n), h: '<div style="' + achTierBox(4) + '"><div style="flex:1;"><b style="font-size:13px;">' + e.n + '</b>' + achTierTag(4) + '<div style="font-size:12px; color:#777;">' + e.d + '</div></div><span style="color:#66bb6a; font-size:12px;">拿到了</span></div>' });
+                else miss++;
             });
             got.sort(function (x, y) { return y.at - x.at; });
             let more = '';
-            if (miss.length) {
-                more = '<div onclick="achEggToggle()" style="cursor:pointer; padding:9px 4px; border-top:1px solid #eee; font-size:13px; color:#6a1b9a;">还有 ' + miss.length + ' 个没发现　' + (achEggOpen ? '收起' : '点开看') + '</div>';
-                if (achEggOpen) miss.sort(function (x, y) { return y - x; }).forEach(function (t) { more += '<div style="' + box(t) + '"><div style="flex:1;"><b style="font-size:13px;">???</b><div style="font-size:12px; color:#777;">???</div></div><span style="color:' + ACH_TIERS[t][1] + '; font-size:12px;">' + ACH_TIERS[t][0] + '</span></div>'; });
+            if (miss) {
+                more = '<div onclick="achEggToggle()" style="cursor:pointer; padding:9px 4px; border-top:1px solid #eee; font-size:13px; color:#e91e63;">还有 ' + miss + ' 个没发现　' + (achEggOpen ? '收起' : '点开看') + '</div>';
+                if (achEggOpen) for (let k = 0; k < miss; k++) more += '<div style="' + achTierBox(4) + '"><div style="flex:1;"><b style="font-size:13px;">???</b><div style="font-size:12px; color:#777;">???</div></div><span style="color:#e91e63; font-size:12px;">彩蛋</span></div>';
             }
             return got.map(function (o) { return o.h; }).join('') + more;
         }
@@ -786,8 +785,9 @@
                     let right = got ? '<span style="color:#9e9e9e; font-size:12px;">已领</span>' :
                         done ? '<button onclick="achClaim(\'' + a.id + '\')" style="margin:0; padding:4px 10px; font-size:12px; background:#e6a23c; color:#fff; border:none;">领取</button>' :
                             '<span style="color:#9e9e9e; font-size:12px;">' + v + ' / ' + a.goal + '</span>';
-                    return '<div style="display:flex; align-items:center; gap:8px; padding:7px 4px; border-top:1px solid #eee; opacity:' + (got ? 0.6 : 1) + ';">' +
-                        '<div style="flex:1;"><b style="font-size:13px;">' + a.name + '</b>' + (a.title ? ' <span style="font-size:11px; color:#8e24aa;">送称号「' + TITLES[a.title].name + '」</span>' : '') +
+                    let tr = achTier(a);
+                    return '<div style="' + achTierBox(tr, ' opacity:' + (got ? 0.6 : 1) + ';') + '">' +
+                        '<div style="flex:1;"><b style="font-size:13px;">' + a.name + '</b>' + achTierTag(tr) + (a.title ? ' <span style="font-size:11px; color:#8e24aa;">送称号「' + TITLES[a.title].name + '」</span>' : '') +
                         '<div style="font-size:12px; color:#777;">' + a.desc + '　' + coinBadgeHtml('+' + a.coin, 13) + '</div>' +
                         '<div style="height:4px; background:#eee; border-radius:2px; margin-top:3px;"><div style="height:4px; width:' + Math.round(v / a.goal * 100) + '%; background:' + (done ? '#66bb6a' : '#ba68c8') + '; border-radius:2px;"></div></div></div>' +
                         '<div style="white-space:nowrap;">' + right + '</div></div>';
