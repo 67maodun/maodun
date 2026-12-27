@@ -18115,7 +18115,7 @@ async function enterExit(tab, key) {
                 gState.garage = new Array(gState.garage.length).fill(null); gState.inv = new Array(6).fill(null); gState.money = 1000000;
                 buySet('我的刀'); o.buyC = gState.garage.filter(function (x) { return x; }).length === 1 && gState.money === 1000000 - 25000;
                 gState.buySets.splice(0, 1); o.del = gState.buySets.length === 2;
-                shopSetsRender(); let h = document.getElementById('shop-sets').innerText; o.price = h.indexOf('省钱回家') >= 0 && h.indexOf('$30,000') >= 0 && h.indexOf('回家哨') < 0;
+                shopSetsRender(); let h = document.getElementById('shop-sets').innerText; o.price = h.indexOf('省钱回家') >= 0 && h.indexOf('$30,000') >= 0 && h.indexOf('高手套装') >= 0 && h.indexOf('$965,000') >= 0 && BUY_SETS.filter(function (s) { return s.name === '省钱回家'; })[0].items['回家哨'] === undefined;
                 gState.buySets = [];
                 return JSON.stringify(o);
             })()`));

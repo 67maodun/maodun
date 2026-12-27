@@ -1944,7 +1944,8 @@
             { name: '打怪一套', items: { '鱼骨棒': 1, '猫罐头': 2, '猫薄荷': 1 }, col: '#fce4ec' },
             { name: '跑得快一套', items: { '能量糖': 2, '猫罐头': 1, '挎包': 1 }, col: '#e8f5e9' },
             { name: '省钱打怪', items: { '鱼骨棒': 1, '猫罐头': 1 }, col: '#fff3e0' },
-            { name: '省钱回家', items: { '能量糖': 1, '猫罐头': 1 }, col: '#f3e5f5' }
+            { name: '省钱回家', items: { '能量糖': 1, '猫罐头': 1 }, col: '#f3e5f5' },
+            { name: '高手套装', items: { '回家哨': 1, '鱼骨棒': 1, '猫罐头': 2, '能量糖': 1 }, col: '#fff8e1' }
         ];
         const BUY_SET_ITEMS = ['猫罐头', '鱼骨棒', '挎包', '猫薄荷', '能量糖', '回家哨'], BUY_SET_MAX = 3;
         function buySetsClean(raw) {

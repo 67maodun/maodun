@@ -1692,7 +1692,7 @@
         (function () { let v = document.getElementById('lobby-version'); if (v) v.innerText = '版本 ' + GAME_VERSION; })();
         const CHANGELOG = [
             {
-                id: '2026.11.5-341', date: '12 月 26 日', title: '最近更新', items: [
+                id: '2026.11.5-342', date: '12 月 26 日', title: '最近更新', items: [
                     '竞速赛道有岔路了，近路险，远路稳',
                     '推推乐台上多了 6 种新道具',
                     '寻宝出发前有准备好了按钮，商店能一键买套装，还能自己配',
