@@ -53,23 +53,24 @@
             { id: 'lift', name: '升降台' },
             { id: 'zigzag', name: '回廊' },
             { id: 'chasm', name: '裂谷' },
-            { id: 'gate', name: '扫杆闸' }
+            { id: 'gate', name: '扫杆闸' },
+            { id: 'fork', name: '岔路' }
         ];
 
         // ── 固定地图 ──
         // 10 张固定的赛道（编号 + 名字），每张的段落顺序是定好的，每张一个记录榜（key 是 'm1'…'m10'）。
         // 一个人带 15 个 AI 跑一轮，不淘汰，只看完赛时间；第一段永远是直跑道。
         const RACE_MAPS = [
-            { no: 1, name: '新手草坪', segs: ['straight', 'boost', 'gaps', 'bounce', 'straight', 'boost'] },
-            { no: 2, name: '老宅走廊', segs: ['straight', 'zigzag', 'narrow', 'gaps', 'zigzag', 'crumble'] },
-            { no: 3, name: '地窖迷宫', segs: ['straight', 'zigzag', 'crumble', 'narrow', 'lift', 'zigzag', 'gaps'] },
-            { no: 4, name: '迷雾坟地', segs: ['straight', 'narrow', 'gaps', 'spinner', 'chasm', 'bounce', 'narrow'] },
+            { no: 1, name: '新手草坪', segs: ['straight', 'boost', 'gaps', 'fork', 'bounce', 'straight', 'boost'] },
+            { no: 2, name: '老宅走廊', segs: ['straight', 'zigzag', 'fork', 'narrow', 'gaps', 'zigzag', 'crumble'] },
+            { no: 3, name: '地窖迷宫', segs: ['straight', 'zigzag', 'crumble', 'fork', 'narrow', 'lift', 'zigzag', 'gaps'] },
+            { no: 4, name: '迷雾坟地', segs: ['straight', 'narrow', 'fork', 'gaps', 'spinner', 'chasm', 'fork', 'bounce', 'narrow'] },
             { no: 5, name: '废弃工厂', segs: ['straight', 'spinner', 'lift', 'gate', 'crumble', 'boost', 'spinner', 'gaps'] },
-            { no: 6, name: '钟楼', segs: ['straight', 'lift', 'narrow', 'spinner', 'bounce', 'lift', 'chasm', 'narrow'] },
+            { no: 6, name: '钟楼', segs: ['straight', 'lift', 'fork', 'narrow', 'spinner', 'bounce', 'lift', 'chasm', 'narrow'] },
             { no: 7, name: '花园迷阵', segs: ['straight', 'zigzag', 'bounce', 'zigzag', 'gaps', 'boost', 'zigzag', 'narrow'] },
-            { no: 8, name: '河湾', segs: ['straight', 'gaps', 'chasm', 'boost', 'gaps', 'narrow', 'chasm', 'bounce', 'gaps'] },
+            { no: 8, name: '河湾', segs: ['straight', 'gaps', 'fork', 'chasm', 'boost', 'gaps', 'narrow', 'fork', 'chasm', 'bounce', 'gaps'] },
             { no: 9, name: '山顶', segs: ['straight', 'bounce', 'chasm', 'spinner', 'crumble', 'lift', 'gate', 'narrow', 'chasm'] },
-            { no: 10, name: '最后一关', segs: ['straight', 'gate', 'spinner', 'chasm', 'crumble', 'lift', 'narrow', 'gaps', 'zigzag', 'bounce', 'boost', 'gate'] }
+            { no: 10, name: '最后一关', segs: ['straight', 'gate', 'fork', 'spinner', 'chasm', 'crumble', 'fork', 'lift', 'narrow', 'gaps', 'zigzag', 'fork', 'bounce', 'boost', 'gate'] }
         ];
         // 当前这局的记录榜 key：固定地图是 'm编号'，淘汰赛是 'r轮次'
         function raceRecKey() { return race && race.fixedMap != null ? 'm' + RACE_MAPS[race.fixedMap].no : 'r' + (race.round + 1); }
@@ -220,7 +221,7 @@
                     raceDeco(arm);
                     let foot = new THREE.Mesh(new THREE.RingGeometry(7.5, 8.8, 24), new THREE.MeshBasicMaterial({ color: 0xffca85 }));
                     foot.rotation.x = -Math.PI / 2; foot.position.set(0, 0.035, arm.position.z); raceDeco(foot);
-                    race.spinners.push({ mesh: arm, z: z0 + L * t, a: i * Math.PI / 2, spd: 1.6 + i * 0.5 });
+                    race.spinners.push({ mesh: arm, z: z0 + L * t, a: i * Math.PI / 2, spd: 1.6 + i * 0.5, cx: 0, r: RACE.width * 0.8 });
                 });
             }
             else if (id === 'crumble') {
@@ -298,7 +299,71 @@
                 race.lifts.push({ mesh: lift, base: 0, amp: 8, spd: 1.0, t: Math.random() * 6 });
                 racePlat(0, 0, z0 + L - apr / 2, W, apr, 0x78909c);
             }
+            else if (id === 'fork') {
+                // 岔路：入口大平台分三条路，出口再汇合。三条路各有好坏，没有哪条一直最好：
+                // 左边近路窄，有加速带，但是有两个缺口，掉下去就亏大了；
+                // 中间横杆路，宽，有一根转臂拦着，要看准时机；
+                // 右边远路绕着走，路宽，有加速带和两个道具箱，稳但是绕。
+                let LX = 80, pre = L * 0.14, post = L * 0.14, mid = L - pre - post, lz = z0 + pre;
+                racePlat(0, 0, z0 + pre / 2, LX * 2 + TILE * 3, pre, 0x78909c);
+                racePlat(0, 0, z0 + L - post / 2, LX * 2 + TILE * 3, post, 0x78909c);
+                // 近路：窄桥 + 两个缺口 + 一条加速带
+                let nw = TILE * 1.3, gp = [16, 20], piece = (mid - gp[0] - gp[1]) / 3, zz = lz;
+                for (let i = 0; i < 3; i++) {
+                    racePlat(-LX, 0, zz + piece / 2, nw, piece, 0x8d6e63, { deck: 'gap' });
+                    if (i === 1) { let b = racePlat(-LX, 0.3, zz + piece / 2, nw * 0.8, piece * 0.5, 0x29b6f6, { kind: 'boost', h: 0.6, emis: 0x01579b }); b.userData.power = 1.6; }
+                    zz += piece + (gp[i] || 0);
+                }
+                // 中路：一根转臂
+                racePlat(0, 0, lz + mid / 2, TILE * 2.6, mid, 0x6d4c41);
+                let arm = raceBumper(TILE * 3.4, 5, 5, false); arm.position.set(0, 5, lz + mid * 0.5); raceDeco(arm);
+                let foot = new THREE.Mesh(new THREE.RingGeometry(7.5, 8.8, 24), new THREE.MeshBasicMaterial({ color: 0xffca85 }));
+                foot.rotation.x = -Math.PI / 2; foot.position.set(0, 0.035, arm.position.z); raceDeco(foot);
+                race.spinners.push({ mesh: arm, z: lz + mid * 0.5, a: 0, spd: 1.9, cx: 0, r: TILE * 1.8 });
+                // 远路：绕着走，往外拐一下再回来，宽，有加速带和道具箱
+                let ww = TILE * 2.2, q = mid / 4, ox = TILE * 1.6;
+                racePlat(LX, 0, lz + q / 2, ww, q, 0x607d8b);
+                racePlat(LX + ox / 2, 0, lz + q, ox + ww, TILE * 1.4, 0x607d8b);
+                racePlat(LX + ox, 0, lz + q * 2, ww, q * 1.6, 0x607d8b);
+                racePlat(LX + ox / 2, 0, lz + q * 2.8, ox + ww, TILE * 1.4, 0x607d8b);
+                racePlat(LX, 0, lz + q * 3.4 + (mid - q * 3.4) / 2, ww, mid - q * 3.4, 0x607d8b);
+                let fb = racePlat(LX + ox, 0.3, lz + q * 2, ww * 0.8, q * 0.8, 0x29b6f6, { kind: 'boost', h: 0.6, emis: 0x01579b }); fb.userData.power = 1.7;
+                if (!raceEv('nobox')) { raceSpawnBox(LX, lz + q * 0.5); raceSpawnBox(LX + ox, lz + q * 2); }
+                // 岔口牌子：三块，各画一条路的样子
+                [[-LX, 'near'], [0, 'mid'], [LX, 'far']].forEach(function (o) { raceForkSign(o[0], z0 + pre * 0.7, o[1]); });
+                race.forks.push({ z0: z0, z1: z0 + L, lz: lz, lx: [-LX, 0, LX + ox * 0.0] });
+            }
             return z0 + L;
+        }
+
+        // 岔口牌子：一块立着的大牌，上面画这条路的样子和两个字，一眼看出是近的险还是远的稳
+        function raceForkSign(x, z, kind) {
+            let cv = document.createElement('canvas'); cv.width = 256; cv.height = 192;
+            let c = cv.getContext('2d'), col = kind === 'near' ? '#e53935' : kind === 'mid' ? '#fb8c00' : '#43a047';
+            c.fillStyle = '#1c2a33'; c.fillRect(0, 0, 256, 192);
+            c.fillStyle = col; c.fillRect(0, 0, 256, 34);
+            c.fillStyle = '#fff'; c.font = 'bold 26px sans-serif'; c.textAlign = 'center';
+            c.fillText(kind === 'near' ? '近路' : kind === 'mid' ? '中路' : '远路', 128, 27);
+            c.fillStyle = '#90a4ae';
+            if (kind === 'near') {
+                c.fillRect(104, 50, 48, 36); c.fillRect(104, 108, 48, 36);   // 窄桥，中间两个缺口
+                c.fillStyle = '#ffeb3b'; c.beginPath(); c.moveTo(128, 148); c.lineTo(112, 176); c.lineTo(144, 176); c.fill();
+                c.fillStyle = '#1c2a33'; c.font = 'bold 18px sans-serif'; c.fillText('!', 128, 173);
+            } else if (kind === 'mid') {
+                c.fillRect(88, 50, 80, 120);
+                c.strokeStyle = '#ffb74d'; c.lineWidth = 12; c.beginPath(); c.moveTo(70, 110); c.lineTo(186, 110); c.stroke();
+                c.fillStyle = '#ffb74d'; c.beginPath(); c.arc(128, 110, 10, 0, 6.3); c.fill();
+            } else {
+                c.fillRect(100, 50, 56, 30); c.fillRect(124, 80, 56, 30); c.fillRect(100, 110, 56, 30); c.fillRect(100, 140, 56, 30);   // 绕着走的宽路
+                c.fillStyle = '#29b6f6'; c.fillRect(132, 86, 40, 18);
+                c.fillStyle = '#ffd54f'; c.fillRect(104, 58, 16, 16);
+            }
+            let tex = new THREE.CanvasTexture(cv);
+            let g = new THREE.Group(), steel = raceMat(0x263943);
+            let board = new THREE.Mesh(new THREE.PlaneGeometry(30, 22.5), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
+            board.position.set(0, 40, 0); g.add(board);
+            racePropBox(g, steel, 2.4, 28, 2.4, -12.5, 14, 0); racePropBox(g, steel, 2.4, 28, 2.4, 12.5, 14, 0);
+            g.position.set(x, 0, z); g.rotation.y = Math.PI; raceDeco(g);
         }
 
         // 抽这一轮的段落顺序。规则：整场里八种至少各出现一次，
@@ -329,7 +394,7 @@
             (race.meshes || []).forEach(function (m) { scene.remove(m); });
             if (race.deckTextures) race.deckTextures.clear();
             race.meshes = []; race.ground = []; race.spinners = []; race.sweeps = [];
-            race.crumbles = []; race.lifts = []; race.checkpoints = []; race.savePads = []; race.boxes = [];
+            race.crumbles = []; race.lifts = []; race.checkpoints = []; race.savePads = []; race.boxes = []; race.forks = [];
         }
         function raceFinishArch(z) {
             let group = new THREE.Group(), w = RACE.width * 1.6, steel = raceMat(0x263943), ivory = raceMat(0xf2e7bf);
@@ -1185,6 +1250,12 @@
                 }
                 if (fx !== null) best = fx;
             }
+            // 岔路：进岔口前按自己的性格和名次挑一条路，进了路以后就靠上面的脚下探测走
+            let fk = (race.forks || []).filter(function (f) { return r.p.z > f.z0 - 60 && r.p.z < f.z1; })[0];
+            if (fk) {
+                if (r.forkId !== fk.z0) { r.forkId = fk.z0; r.lane = raceForkPick(r, fk); }
+                if (r.p.z > fk.z0 && r.p.z < fk.lz + 24) best = fk.lx[r.lane];
+            }
             // 前面有闸口挡板：往空出来的那半边挪，挡板正对着自己就先站住等
             let hold = 0;
             for (let i = 0; i < race.sweeps.length; i++) {
@@ -1198,6 +1269,8 @@
             }
             r.aiWx = Math.max(-1, Math.min(1, (best - r.p.x) / 10));
             r.aiWz = hold ? -0.15 : 1;
+            // 岔口大平台上：先横着挪到自己那条路的正前面再往前跑，不然斜着冲出平台就掉了
+            if (fk && r.p.z > fk.z0 + 8 && r.p.z < fk.lz - 6 && Math.abs(r.p.x - fk.lx[r.lane]) > 9) r.aiWz = 0.1;
             // 前面近处和远处都没地板 → 该起跳了
             let near = raceGroundAt(new THREE.Vector3(best, r.p.y + 4, r.p.z + 5));
             let far = raceGroundAt(new THREE.Vector3(best, r.p.y + 4, r.p.z + 30));
@@ -1231,6 +1304,13 @@
             }
         }
 
+        // AI 挑路：爱冒险的走近路，求稳的走远路，剩下的走中路；落后的人更敢冒险。不看真人走哪条
+        function raceForkPick(r, fk) {
+            if (r.aiRisk === undefined) r.aiRisk = Math.random();
+            let behind = race.racers.filter(function (o) { return !o.out && o.p.z > r.p.z + 20; }).length > race.racers.length / 2;
+            let risk = r.aiRisk + (behind ? 0.25 : 0) + (Math.random() - 0.5) * 0.3;
+            return risk > 0.68 ? 0 : risk < 0.36 ? 2 : 1;
+        }
         // 闸口挡板当前挡住的 x 区间中心
         function raceSweepX(s) { return Math.sin(s.t * s.spd) * s.amp; }
 
@@ -1259,10 +1339,10 @@
                     if (r.out || r.finished || r.respawnT > 0) return;
                     if (Math.abs(r.p.z - s.z) > 6) return;
                     // 转臂是一根长条，判定简化成「离中心一定距离 + 角度对得上」
-                    let dx = r.p.x, dz = r.p.z - s.z;
+                    let dx = r.p.x - (s.cx || 0), dz = r.p.z - s.z;
                     let ang = Math.atan2(dz, dx);
                     let d = Math.hypot(dx, dz);
-                    if (d > RACE.width * 0.8) return;
+                    if (d > (s.r || RACE.width * 0.8)) return;
                     let diff = Math.abs(((ang - s.a + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
                     if (diff > 0.35 && Math.abs(diff - Math.PI) > 0.35) return;
                     if (r.stunT > 0) return;

@@ -18048,6 +18048,42 @@ async function enterExit(tab, key) {
             await N.close();
             report('AC8 成就页：拿到的排前、彩蛋档位、红点出现和看过消失、设置能关', bad.length === 0, bad.join(' / '));
         }
+        if (want('RF1')) {
+            // RF1 竞速岔路：固定地图都有岔路、牌子三块、AI 分开走、三条路用时差在 2 秒内、不会因为岔路卡死
+            const bad = [];
+            const N = await openTab(chrome, url);
+            const r0 = JSON.parse(await N.eval(`JSON.stringify({ rows: RACE_MAPS.map(function (m) { return m.segs.filter(function (x) { return x === 'fork'; }).length; }), seg: RACE_SEGS.some(function (x) { return x.id === 'fork'; }) })`));
+            if (!r0.seg) bad.push('岔路没进段落表');
+            if (!(r0.rows.every(function (n) { return n <= 3; }) && r0.rows.filter(function (n) { return n >= 1; }).length >= 6)) bad.push('固定地图岔路数不对 ' + r0.rows.join(','));
+            await N.eval(`nav('screen-lobby'); raceMapStart(0); true;`);
+            if (!(await until(N, `race && race.forks && race.forks.length >= 1 && race.racers.length >= 8`, 20000))) bad.push('地图 1 没起来');
+            else {
+                const r = JSON.parse(await N.eval(`(function () {
+                    document.getElementById('sys-modal').classList.add('hidden'); introQ.length = 0; introOpen = false;
+                    race.racers[0].isPlayer = false; race.phase = 'sim'; race.gateUp = 1;
+                    let f = race.forks[0], t = 0, rec = {}, end = f.z1 - (f.z1 - f.z0) * 0.14, signs = 0;
+                    scene.traverse(function (o) { if (o.material && o.material.map && o.geometry && o.geometry.type === 'PlaneGeometry' && Math.abs(o.geometry.parameters.width - 30) < 0.1) signs++; });
+                    for (let k = 0; k < 9000; k++) {
+                        t += 0.03; raceTickTrack(0.03); raceBoxTick(0.03);
+                        race.racers.forEach(function (x, i) { raceTickRacer(x, 0.03); let o = rec[i] = rec[i] || {}; if (o.a === undefined && x.p.z > f.lz) { o.a = t; o.lane = x.lane; } if (o.a !== undefined && o.d === undefined && x.p.z > end) o.d = t - o.a; });
+                        raceSeparate(0.03);
+                        if (k % 50 === 0 && race.racers.every(function (x, i) { return rec[i] && rec[i].d !== undefined; })) break;
+                    }
+                    let by = [[], [], []]; Object.keys(rec).forEach(function (i) { if (rec[i].d !== undefined && rec[i].lane !== undefined) by[rec[i].lane].push(rec[i].d); });
+                    let med = function (a) { a = a.slice().sort(function (x, y) { return x - y; }); return a.length >= 3 ? a[Math.floor(a.length / 2)] : null; };
+                    return JSON.stringify({ signs: signs, used: by.filter(function (a) { return a.length; }).length, done: by[0].length + by[1].length + by[2].length, n: race.racers.length, med: by.map(med) });
+                })()`));
+                if (r.signs < 3) bad.push('岔口牌子不够三块 ' + r.signs);
+                if (r.used < 2) bad.push('AI 全挤一条路 ' + JSON.stringify(r));
+                if (r.done < r.n * 0.4) bad.push('过岔路的人太少，可能卡住了 ' + JSON.stringify(r));
+                const m = r.med.filter(function (x) { return x !== null; });
+                if (m.length >= 2 && Math.max.apply(null, m) - Math.min.apply(null, m) > 2) bad.push('三条路用时差超过 2 秒 ' + JSON.stringify(r.med));
+                await N.eval(`raceExit(); true;`);
+            }
+            if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
+            await N.close();
+            report('RF1 竞速岔路：每张图有岔路、牌子、AI 分开走、各路用时差不多、不卡死', bad.length === 0, bad.join(' / '));
+        }
         if (want('BW1')) {
             // BW1 对战：大厅有入口，开始游戏进全屏壳，里面的页面跑起来、没报错，退出回大厅；第一次练习记进 tutSeen
             const bad = [];
