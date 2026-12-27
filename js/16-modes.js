@@ -510,18 +510,19 @@
                     part(new THREE.OctahedronGeometry(1.2).scale(0.88, 1.26, 0.19), 0xcaf4ee, 0, 0.24, d * 0.91);
                 }
             } else if (kind === 'tilt') {
-                // 跷跷板：三角底座、歪着的板子，球往低的那头滚
-                let tri = new THREE.Shape(); tri.moveTo(-2.6, -3.4); tri.lineTo(2.6, -3.4); tri.lineTo(0, 0.2); tri.closePath();
-                part(new THREE.ExtrudeGeometry(tri, { depth: 3.4, bevelEnabled: false }), 0x8d6e63, 0, 0, -1.7);
-                let plank = part(new THREE.BoxGeometry(11, 1.3, 4.2), 0xffca28, 0, 0.6, 0); plank.rotation.z = 0.4;
-                part(new THREE.SphereGeometry(1.7, 10, 8), 0xe53935, 3.4, 3, 0);
-                part(new THREE.ConeGeometry(1.2, 2.6, 8).rotateZ(-Math.PI / 2), 0xffffff, 5.6, -3, 0).rotation.z = -0.4;
+                // 歪着的盘子，球和一个大箭头往低的那边滑
+                let disc = part(new THREE.CylinderGeometry(4.6, 4.6, 0.9, 24), 0xfff3e0, 0, 0, 0); disc.rotation.z = 0.45;
+                let rim = part(new THREE.TorusGeometry(4.6, 0.35, 6, 28).rotateX(Math.PI / 2), 0xff8f00, 0, 0, 0); rim.rotation.z = 0.45;
+                part(new THREE.SphereGeometry(1.5, 10, 8), 0xe53935, 1.2, 2.6, 0);
+                part(new THREE.BoxGeometry(3.6, 1.1, 1.1), 0x2e7d32, 2.4, -3.2, 0).rotation.z = -0.45;
+                part(new THREE.ConeGeometry(1.7, 2.6, 8).rotateZ(-Math.PI / 2), 0x2e7d32, 5.2, -4.2, 0).rotation.z = -0.45;
             } else if (kind === 'chip') {
-                // 石头块被敲掉一角，碎块飞出去，中间一颗火星
-                part(new THREE.BoxGeometry(5.2, 4.4, 4.4), 0x90a4ae, -0.8, -0.4, 0);
-                part(new THREE.BoxGeometry(2.4, 2, 4.5), 0x263238, 1.7, 1.5, 0);
-                for (let i = 0; i < 3; i++) part(new THREE.BoxGeometry(1.3, 1.3, 1.3), 0xb0bec5, 3.6 + i * 1.2, 1.6 + i * 1.5, 1.2 - i * 1.4).rotation.set(i, i * 2, 0);
-                part(new THREE.OctahedronGeometry(1.5), 0xffc107, 2.4, 2.8, 2.6).scale.set(1, 1, 0.5);
+                // 一块方砖裂开，掉下一角，碎渣往下掉
+                part(new THREE.BoxGeometry(7.4, 1.4, 7.4), 0xd7b98e, -0.6, -0.4, 0);
+                part(new THREE.BoxGeometry(7.5, 1.45, 0.45), 0x3e2723, -0.6, -0.35, 0.2).rotation.y = 0.5;
+                part(new THREE.BoxGeometry(7.5, 1.45, 0.45), 0x3e2723, -1.6, -0.35, -1.4).rotation.y = -0.4;
+                let chunk = part(new THREE.BoxGeometry(3, 1.4, 3), 0xc9a26b, 4.4, -2.4, 3.4); chunk.rotation.set(0.5, 0.6, 0.4);
+                for (let i = 0; i < 3; i++) part(new THREE.BoxGeometry(0.9, 0.9, 0.9), 0xb0bec5, 3 + i * 1.1, -3.6 - i * 0.4, 1 - i);
             } else if (kind === 'stance') {
                 // 杠铃：一根杆，两头各两个大铁片
                 part(new THREE.CylinderGeometry(0.55, 0.55, 11, 8).rotateZ(Math.PI / 2), 0xcfd8dc, 0, 0, 0);
@@ -538,11 +539,14 @@
                 part(new THREE.SphereGeometry(1.7, 10, 8), c, 1.5, 1.1, 0);
                 part(new THREE.ConeGeometry(3.05, 4.4, 10).rotateZ(Math.PI), c, 0, -1.4, 0);
             } else if (kind === 'wind') {
-                // 吹风机：粉色机身，黑喇叭口，粗手柄，前面三道弯风
-                part(new THREE.CylinderGeometry(2.6, 2.6, 5, 12).rotateZ(Math.PI / 2), 0xf48fb1, -0.6, 1.6, 0);
-                part(new THREE.CylinderGeometry(3.3, 2.6, 2.2, 12).rotateZ(Math.PI / 2), 0x263238, 2.9, 1.6, 0);
-                part(new THREE.BoxGeometry(2.1, 5.4, 2.4), 0xf06292, -1.6, -2.6, 0).rotation.z = 0.25;
-                for (let i = -1; i <= 1; i++) part(new THREE.BoxGeometry(3.6 - Math.abs(i) * 0.8, 0.5, 0.5), 0x81d4fa, 6.6 + Math.abs(i) * 0.5, 1.6 + i * 1.5, 0);
+                // 吹风机：粗圆筒机身，前面出风口，手柄，后面一圈电线，前面三道风
+                part(new THREE.CylinderGeometry(3, 3, 6.4, 14).rotateZ(Math.PI / 2), 0xf06292, -0.6, 1.8, 0);
+                part(new THREE.CylinderGeometry(3.7, 3, 1.4, 14).rotateZ(Math.PI / 2), 0xeceff1, 3.3, 1.8, 0);
+                part(new THREE.CylinderGeometry(2.6, 2.6, 0.5, 14).rotateZ(Math.PI / 2), 0x212121, 4.1, 1.8, 0);
+                part(new THREE.BoxGeometry(2.4, 6, 2.6), 0xec407a, -1.6, -3, 0).rotation.z = 0.2;
+                part(new THREE.TorusGeometry(1.8, 0.35, 6, 16), 0x37474f, -4.6, -2.6, 0);
+                part(new THREE.BoxGeometry(0.5, 0.5, 0.5), 0x37474f, -3.2, -5.6, 0);
+                for (let i = -1; i <= 1; i++) part(new THREE.BoxGeometry(3.8 - Math.abs(i) * 0.8, 0.55, 0.55), 0x4fc3f7, 7.6 + Math.abs(i) * 0.5, 1.8 + i * 1.7, 0);
             } else {
                 let rings = [];
                 for (let i = 0; i <= 36; i++) rings.push(new THREE.Vector3(Math.cos(i * Math.PI / 6) * 2, -2.55 + 5.1 * i / 36, Math.sin(i * Math.PI / 6) * 2));

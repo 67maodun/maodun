@@ -587,7 +587,7 @@
                 if (!ok) continue;
                 let px = x * TILE, pz = z * TILE;
                 let m = new THREE.Mesh(new THREE.CylinderGeometry(CAKE.platformHalf, CAKE.platformHalf, 2, 16),
-                    new THREE.MeshLambertMaterial({ color: 0xffe082 }));
+                    new THREE.MeshLambertMaterial({ color: 0x5d4037 }));
                 m.position.set(px, CAKE.platformH, pz); scene.add(m);
                 let leg = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, CAKE.platformH, 8),
                     new THREE.MeshLambertMaterial({ color: 0xd7ccc8 }));

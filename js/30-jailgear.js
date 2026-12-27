@@ -36,15 +36,15 @@
                     puff.position.set(p[0], p[1], p[2]); body.add(puff);
                 });
             } else if (kind === 'shoes') {
-                let sole = new THREE.Mesh(new THREE.BoxGeometry(8, 1.2, 3.6), m(0xffffff)); sole.position.set(0.4, -2.4, 0); body.add(sole);
-                let toe = new THREE.Mesh(new THREE.BoxGeometry(3.6, 2, 3.4), m(0xe53935)); toe.position.set(2.6, -1.2, 0); body.add(toe);
-                let back = new THREE.Mesh(new THREE.BoxGeometry(4.2, 4.4, 3.4), m(0xe53935)); back.position.set(-1.4, -0.2, 0); body.add(back);
-                let tongue = new THREE.Mesh(new THREE.BoxGeometry(1, 1.6, 3), m(0xffffff)); tongue.position.set(0.9, 0.9, 0); tongue.rotation.z = -0.5; body.add(tongue);
-                for (let i = 0; i < 2; i++) { let lace = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, 3.6), m(0xffffff)); lace.position.set(0.8 + i * 0.9, 0 - i * 0.5, 0); body.add(lace); }
-                [-1, 1].forEach(function (s) {
-                    let w = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.5, 1.6), m(0xfff176)); w.position.set(-3.8, 1.6, s * 2.3); w.rotation.z = 0.5; body.add(w);
-                });
-                [0.2, 1.4, 2.6].forEach(function (y, i) { let l = new THREE.Mesh(new THREE.BoxGeometry(3.4 - i * 0.6, 0.35, 0.35), new THREE.MeshBasicMaterial({ color: 0xb3e5fc })); l.position.set(-6.8 - i * 0.4, y - 1.4, 0); body.add(l); });
+                let M = function (w, h, d, c, x, y, z) { let q = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m(c)); q.position.set(x, y, z); body.add(q); return q; };
+                M(9.4, 1.5, 4, 0xffffff, 0, -2.8, 0);
+                M(3.6, 2.2, 3.6, 0x1e88e5, 3, -1.2, 0);
+                M(5, 4.6, 3.6, 0x1e88e5, -1.6, -0.3, 0);
+                M(1.6, 0.8, 3, 0x212121, -2.4, 2.2, 0);
+                M(2.4, 0.5, 3, 0xffffff, 1, 0.5, 0).rotation.z = -0.5;
+                for (let i = 0; i < 3; i++) M(0.45, 0.45, 3.9, 0xffffff, 0.4 + i * 1.0, 0.1 - i * 0.55, 0);
+                M(1.6, 1.6, 3.8, 0xffeb3b, -2.6, -0.9, 0).rotation.z = 0.78;
+                M(2, 0.5, 4.2, 0xe53935, 0.4, -2.2, 0);
             } else {
                 let box = new THREE.Mesh(new THREE.BoxGeometry(6.4, 5.2, 6.4), m(0xc9a26b)); body.add(box);
                 let tape = new THREE.Mesh(new THREE.BoxGeometry(1.3, 5.3, 6.5), m(0x8d6e63)); body.add(tape);

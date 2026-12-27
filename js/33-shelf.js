@@ -38,8 +38,8 @@
             let m = R.models[key]; R.sc.add(m);
             m.rotation.set(0.25, yaw, 0); m.position.set(0, 0, 0);
             let glow = m.getObjectByName('glow'); if (glow) glow.visible = false;
-            let d = 10.5 / (zoom || 1);
-            R.cam.position.set(0, 1.6 / (zoom || 1), d); R.cam.lookAt(0, 0, 0);
+            let d = 7.2 / (zoom || 1);
+            R.cam.position.set(0, 1.2 / (zoom || 1), d); R.cam.lookAt(0, 0, 0);
             R.r.setSize(cv.width, cv.height, false); R.cam.aspect = cv.width / cv.height; R.cam.updateProjectionMatrix();
             R.r.render(R.sc, R.cam); R.sc.remove(m);
             let c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height); c.drawImage(R.r.domElement, 0, 0, cv.width, cv.height);
