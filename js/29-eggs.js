@@ -392,7 +392,7 @@
             if (!EGGX.clickBound) { EGGX.clickBound = true;
             window.addEventListener('mousedown', function (e) {
                 let R2 = SLEEPCAT.run; if (!R2 || !R2.o.clockPos || e.button !== 0) return;
-                let t = e.target; if (t && t.tagName && t.tagName !== 'CANVAS') return;
+                let t = e.target; if (!document.pointerLockElement && t && t.tagName && t.tagName !== 'CANVAS') return;   // 鼠标锁住后点击的 target 是 body，不能挡掉
                 let p = R2.o.pos && R2.o.pos(); if (eggsClockLook(R2, p)) eggsClockHit();
             }); }
             if (EGGX.clockBtn) return;
