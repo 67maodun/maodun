@@ -17950,6 +17950,26 @@ async function enterExit(tab, key) {
             await N.close();
             report('LD1 猫盾竞技段位：赢加星输扣星、5 星升段送称号、0 星不掉段、AI 戴得到、存档', bad.length === 0, bad.join(' / '));
         }
+        if (want('KD1')) {
+            // KD1 按键不重复：同一个场景（通用加该模式）里没有两个功能用同一个键；摸猫不用回车；盾按钮不压摇杆
+            const bad = [];
+            const N = await openTab(chrome, url);
+            await N.eval(`nav('screen-lobby'); hubBegin(); true;`);
+            if (!(await until(N, `typeof hub !== 'undefined' && hub && SLEEPCAT.run`, 30000))) bad.push('大厅没起来');
+            const d = JSON.parse(await N.eval(`(function () { let k = SETREG.keys, o = [];
+                k.forEach(function (a) { k.forEach(function (c) { if (a < c && (a.mode === c.mode || a.mode === 'all' || c.mode === 'all') && keyOf(a.mode, a.action) === keyOf(c.mode, c.action)) o.push(a.mode + ':' + a.action + '/' + c.mode + ':' + c.action); }); });
+                return JSON.stringify({ dup: o, pet: keyOf('all', 'sleepcat') }); })()`));
+            if (d.dup.length) bad.push('按键重复 ' + d.dup.slice(0, 4).join(','));
+            if (d.pet === 'enter') bad.push('摸猫还在用回车');
+            await N.eval(`gState.control = 'pad'; SLEEPCAT.run.sh.has = true; true;`);
+            const ov = JSON.parse(await N.eval(`(function () { let s = document.getElementById('sleepcat-shield-btn'), j = document.getElementById('joystick-left');
+                s.style.display = 'flex'; j.style.display = 'block';
+                let a = s.getBoundingClientRect(), b = j.getBoundingClientRect();
+                return JSON.stringify({ hit: a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top }); })()`));
+            if (ov.hit) bad.push('盾按钮压在摇杆上');
+            report('KD1 按键不重复、摸猫不用回车、盾按钮不压摇杆', bad.length === 0, bad.join(' / '));
+            await N.close();
+        }
         if (want('SC1')) {
             // SC1 睡觉的猫：大厅有猫，站定半秒出摸摸按钮、一动就收；按钮不盖别的按钮和画面中间；连摸同一只十下拿成就，换猫重数
             const bad = [];
@@ -17977,8 +17997,8 @@ async function enterExit(tab, key) {
             if (!(await until(N, `document.getElementById('sleepcat-btn').style.display === 'none'`, 4000))) bad.push('走开了按钮没收');
             await N.eval(`(function () { let c = SLEEPCAT.run.cats[0].g.position; hub.p.set(c.x + 6, 0, c.z + 6); return true; })()`);
             await until(N, `document.getElementById('sleepcat-btn').style.display === 'block'`, 8000);
-            await N.eval(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); true;`);
-            if (!(await until(N, `SLEEPCAT.run.cats.some(function (c) { return c.petT > 0; })`, 3000))) bad.push('按 Enter 没摸到猫');
+            await N.eval(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'v', bubbles: true })); true;`);
+            if (!(await until(N, `SLEEPCAT.run.cats.some(function (c) { return c.petT > 0; })`, 3000))) bad.push('按 V 没摸到猫');
             await N.eval(`SLEEPCAT.run.cats.forEach(function (c) { c.petT = 0; }); SLEEPCAT.pets = { cat: null, n: 0, t: 0 }; true;`);
             const r = JSON.parse(await N.eval(`(function () {
                 let o = {}; gState.ach = null; let A = achState();

@@ -14,6 +14,9 @@
                 c.beginPath(); c.moveTo(30, 76); c.lineTo(22, 92); c.lineTo(46, 80); c.closePath(); c.fill(); c.stroke();
                 c.fillStyle = '#d9a35c'; c.strokeStyle = '#6d4c2f'; c.lineWidth = 3; c.beginPath(); c.moveTo(24, 44); c.quadraticCurveTo(40, 26, 62, 38); c.lineTo(76, 28); c.lineTo(70, 44); c.lineTo(76, 60); c.lineTo(62, 50); c.quadraticCurveTo(40, 62, 24, 44); c.closePath(); c.fill(); c.stroke();
                 c.fillStyle = '#3b2a1a'; c.beginPath(); c.arc(32, 41, 2.5, 0, 6.3); c.fill();
+            } else if (kind === 'bang') {
+                c.fillStyle = '#ff5252'; c.strokeStyle = '#fff'; c.lineWidth = 5; c.beginPath(); c.arc(32, 32, 26, 0, 6.3); c.fill(); c.stroke();
+                c.fillStyle = '#fff'; c.fillRect(28, 14, 8, 22); c.beginPath(); c.arc(32, 46, 4.5, 0, 6.3); c.fill();
             } else if (kind === 'z') {
                 c.font = 'bold 46px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 7; c.strokeStyle = '#3d4a7a'; c.strokeText('z', 32, 34); c.fillStyle = '#fff'; c.fillText('z', 32, 34);
             } else {
@@ -60,9 +63,10 @@
             sh.rotation.x = -Math.PI / 2; sh.position.y = 0.02; g.add(sh);
             let zs = [0, 1, 2].map(function () { let s = sleepCatSprite('z', 0.4); g.add(s); return s; });
             let hs = [0, 1, 2, 3, 4].map(function () { let s = sleepCatSprite('h', 0.4); g.add(s); return { s: s, t: 0, vx: 0 }; });
+            let bub = sleepCatSprite('bang', 1.1); bub.position.set(0, 1.9, 0.3); g.add(bub);
             let hand = new THREE.Group(); sleepCatBox(0.3, 0.2, 0.5, 0xf2c9a0, 0, 0, 0, hand); hand.visible = false; g.add(hand);
             g.scale.setScalar(sc || 1);
-            return { g: g, sh: sh, body: body, head: head, tail: tail, eyes: eyes, zs: zs, hs: hs, hand: hand, ph: Math.random() * 6, petT: 0, petK: 0, flip: 0, hi: 0, scale: sc || 1 };
+            return { g: g, sh: sh, body: body, head: head, tail: tail, eyes: eyes, zs: zs, hs: hs, bub: bub, hand: hand, ph: Math.random() * 6, petT: 0, petK: 0, flip: 0, hi: 0, scale: sc || 1 };
         }
         function sleepCatStart(o) {
             sleepCatStop();
@@ -74,7 +78,7 @@
             let b = document.createElement('button');
             b.id = 'sleepcat-btn'; b.type = 'button';
             b.style.cssText = 'position:fixed; left:50%; transform:translateX(-50%); bottom:150px; z-index:40; display:none; padding:8px 14px; border:2px solid #fff; border-radius:20px; background:#ff6b8a; color:#fff; font:bold 15px system-ui,sans-serif; box-shadow:0 2px 8px rgba(0,0,0,.35);';
-            b.innerText = (gState.control === 'pad' ? '摸摸' : '摸摸 Enter');
+            b.innerText = (gState.control === 'pad' ? '摸摸' : '摸摸 ' + String(keyOf('all', 'sleepcat') || 'v').toUpperCase());
             b.onclick = function () { sleepCatPetNear(); };
             document.body.appendChild(b); R.hint = b;
             if (o.shieldCfg) sleepCatShieldInit(R);
@@ -96,7 +100,7 @@
             let R = SLEEPCAT.run; if (!R) return;
             SLEEPCAT.run = null;
             if (R.raf) cancelAnimationFrame(R.raf);
-            R.cats.forEach(function (c) { if (c.g.parent) c.g.parent.remove(c.g); });
+            R.cats.forEach(function (c) { if (c.g.parent) c.g.parent.remove(c.g); if (c.arm && c.arm.parent) c.arm.parent.remove(c.arm); });
             if (R.hint && R.hint.parentNode) R.hint.parentNode.removeChild(R.hint);
             if (R.sh) { if (R.sh.item && R.sh.item.parent) R.sh.item.parent.remove(R.sh.item); if (R.sh.mesh && R.sh.mesh.parent) R.sh.mesh.parent.remove(R.sh.mesh); if (R.sh.btn && R.sh.btn.parentNode) R.sh.btn.parentNode.removeChild(R.sh.btn); }
             if (R.feedBtn && R.feedBtn.parentNode) R.feedBtn.parentNode.removeChild(R.feedBtn);
@@ -135,7 +139,7 @@
             R.shown = show ? near : null;
             R.hint.style.display = show ? 'block' : 'none';
             R.cats.forEach(function (c) { sleepCatAnim(c, dt, now / 1000); });
-            if (p) R.cats.forEach(function (c) { let dd = Math.hypot(c.g.position.x - p.x, c.g.position.z - p.z); c.g.visible = dd < 90; c.far = dd > 35; c.sh.visible = !c.far; });
+            if (p) R.cats.forEach(function (c) { let dd = Math.hypot(c.g.position.x - p.x, c.g.position.z - p.z); c.g.visible = dd < 90; c.far = dd > 35; c.farz = dd > 70; c.sh.visible = !c.far; });
             if (p) {
                 (R.fish || []).forEach(function (f) { f.m.visible = Math.hypot(f.x - p.x, f.z - p.z) < 45; });
                 if (R.eggs) { if (R.eggs.win) R.eggs.win.g.visible = Math.hypot(R.eggs.win.g.position.x - p.x, R.eggs.win.g.position.z - p.z) < 110; if (R.eggs.clock) R.eggs.clock.visible = Math.hypot(R.eggs.clock.position.x - p.x, R.eggs.clock.position.z - p.z) < 110; }
@@ -152,18 +156,18 @@
             c.tail.rotation.y = 2.4 + Math.sin(t * 0.9 + c.ph) * 0.35 * (Math.sin(t * 0.3 + c.ph) > 0.4 ? 1.6 : 0.4);
             let pet = c.petT > 0;
             if (pet) c.petT = Math.max(0, c.petT - dt);
-            let u = pet ? 1 - c.petT / 1.1 : 0;
-            c.hand.visible = pet;
+            let u = pet ? 1 - c.petT / 1.6 : 0;
+            c.hand.visible = false;
+            sleepCatArm(c, pet ? u : -1);
             if (pet) {
                 let s = Math.sin(Math.min(1, u) * Math.PI);
-                c.hand.position.set(Math.sin(u * 14) * 0.12, 0.85 - s * 0.22, 0.75 + s * 0.1);
                 c.head.rotation.z = Math.sin(u * 10) * 0.12 * s; c.head.rotation.x = -0.18 * s;
                 c.eyes.forEach(function (e) { e.scale.y = 1 + s * 1.2; });
             } else { c.head.rotation.z *= 0.85; c.head.rotation.x *= 0.85; c.eyes.forEach(function (e) { e.scale.y += (1 - e.scale.y) * 0.2; }); }
             if (c.swatT > 0) {
-                c.swatT = Math.max(0, c.swatT - dt); let u2 = 1 - c.swatT / 0.7, s2 = Math.sin(Math.min(1, u2) * Math.PI);
+                c.swatT = Math.max(0, c.swatT - dt); let u2 = 1 - c.swatT / 1.1, s2 = Math.sin(Math.min(1, u2) * Math.PI);
                 c.eyes.forEach(function (e) { e.scale.y = 1 + s2 * 3.5; });
-                c.hand.visible = true; c.hand.position.set(0.7 - u2 * 1.4, 0.7 + s2 * 0.35, 1.1); c.hand.rotation.z = (u2 - 0.5) * 1.8;
+                c.hand.visible = true; c.hand.position.set(0.7 - Math.max(0, (u2 - 0.55) / 0.45) * 1.4, 0.7 + (u2 < 0.55 ? u2 / 0.55 * 0.6 : 0.6 - (u2 - 0.55) * 0.5), 1.1); c.hand.rotation.z = (Math.max(0, u2 - 0.55) / 0.45 - 0.5) * 1.8;
                 c.head.rotation.x = -0.25 * s2; c.pulse = 1 + 0.14 * s2;
             } else { c.pulse = 1; if (!pet) c.hand.rotation.z = 0; }
             if (c.dazeT > 0) { c.dazeT = Math.max(0, c.dazeT - dt); c.head.rotation.z = Math.sin(t * 9) * 0.22 * Math.min(1, c.dazeT * 2); }
@@ -172,11 +176,34 @@
             if (c.flip > 0) { c.flip = Math.max(0, c.flip - dt); c.g.rotation.z = Math.sin((1 - c.flip / 0.7) * Math.PI) * 0.5; } else c.g.rotation.z *= 0.8;
             c.zs.forEach(function (s, i) {
                 let k = ((t * 0.35 + i / 3 + c.ph) % 1);
-                s.visible = !c.far; s.position.set(0.15 + k * 0.5 + (i - 1) * 0.1, 0.9 + k * 0.9, 0.7); s.material.opacity = Math.sin(k * Math.PI); s.scale.set(0.25 + k * 0.25, 0.25 + k * 0.25, 1);
+                s.visible = !c.farz; s.position.set(0.15 + k * 0.7 + (i - 1) * 0.15, 0.9 + k * 1.7, 0.7); s.material.opacity = Math.min(1, Math.sin(k * Math.PI) * 1.4); s.scale.set(0.65 + k * 0.7, 0.65 + k * 0.7, 1);
             });
+            if (c.bangT > 0) { c.bangT -= dt; c.bub.visible = true; c.bub.material.depthTest = false; c.bub.scale.setScalar(1.1 + Math.sin(t * 16) * 0.12); } else c.bub.visible = false;
             c.hs.forEach(function (h) {
                 if (h.t > 0) { h.t -= dt; h.s.visible = true; h.s.position.y += dt * 0.9; h.s.position.x += h.vx * dt; h.s.material.opacity = Math.min(1, h.t * 2); if (h.t <= 0) h.s.visible = false; }
             });
+        }
+        // 摸猫的手臂：从猫盾的肩膀伸到猫头上，来回摸三下再收回（u 是 0 到 1 的进度，-1 是没在摸）
+        function sleepCatArm(c, u) {
+            let R = SLEEPCAT.run; if (!R) return;
+            if (u < 0 || !R.o.pos) { if (c.arm) c.arm.visible = false; return; }
+            let p = R.o.pos(); if (!p) return;
+            if (!c.arm) {
+                let g = new THREE.Group(), col = new THREE.MeshLambertMaterial({ color: 0xf2c9a0 });
+                let bar = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), col); bar.position.z = 0.5; g.add(bar);
+                let paw = new THREE.Mesh(new THREE.SphereGeometry(0.95, 10, 8), new THREE.MeshLambertMaterial({ color: 0xffffff })); g.add(paw);
+                g.userData.bar = bar; g.userData.paw = paw; c.arm = g; R.o.scene.add(g);
+            }
+            let hp = c.g.position, sc = c.scale || 1;
+            let sx = p.x, sy = (p.y || 0) + 8, sz = p.z;
+            let ext = u < 0.2 ? u / 0.2 : u > 0.8 ? (1 - u) / 0.2 : 1;   // 伸出去、摸、收回来
+            let wob = Math.sin(Math.max(0, Math.min(1, (u - 0.2) / 0.6)) * Math.PI * 6) * 1.4 * sc;
+            let tx = hp.x, ty = (hp.y || 0) + 1.6 * sc, tz = hp.z;
+            let dx = tx - sx, dz = tz - sz, d = Math.hypot(dx, dz) || 1, nx = -dz / d, nz = dx / d;
+            let ex = sx + (tx + nx * wob - sx) * ext, ey = sy + (ty - sy) * ext, ez = sz + (tz + nz * wob - sz) * ext;
+            let g = c.arm, len = Math.max(0.1, Math.hypot(ex - sx, ey - sy, ez - sz));
+            g.position.set(sx, sy, sz); g.lookAt(ex, ey, ez); g.visible = true;
+            g.userData.bar.scale.set(1.5, 1.5, len); g.userData.bar.position.z = len / 2; g.userData.paw.position.z = len;
         }
         // 摸摸：手伸过去、猫蹭一下眯眼冒小心心叫一声；第三下起翻个身；连摸十下是成就
         function sleepCatPetNear() {
@@ -188,7 +215,7 @@
             if (c.petT > 0.35) return;   // 上一下还没摸完
             if (P.cat !== c || now - P.t > 3000) P.n = 0;
             P.cat = c; P.t = now; P.n++;
-            c.petT = 1.1; c.petK++;
+            c.petT = 1.6; c.petK++;
             let k = 0; c.hs.forEach(function (h) { if (k < 3 && h.t <= 0) { h.t = 1.1 + Math.random() * 0.4; h.s.position.set((Math.random() - 0.5) * 0.5, 0.9, 0.6); h.vx = (Math.random() - 0.5) * 0.5; k++; } });
             if (P.n % 3 === 0) c.flip = 0.7;
             try { sfxPlay(P.n % 3 === 0 ? [660, 880, 740] : [740, 560], 0.28, 0.05, 'sine'); } catch (e) { }
@@ -198,9 +225,10 @@
             let A = achState();
             if (!A.c.catlover) { A.c.catlover = 1; achCheck('catlover'); }
         }
-        keyRegister('all', 'sleepcat', 'enter', '摸猫、喂猫', null);
+        keyRegister('all', 'sleepcat', 'v', '摸猫、喂猫', null);
         (function () {
             let k = keyEntry('all', 'sleepcat');
+            if (k) k.def = 'v';   // 猫盾工业那份先登记了回车，这里改成全游戏没人用的 V，跟聊天不抢
             if (k) k.fn = function (e) { if ((sleepCatFeedNear() || sleepCatPetNear()) && e && e.stopImmediatePropagation) { e.stopImmediatePropagation(); e.preventDefault(); } };
         })();
 
@@ -213,10 +241,10 @@
                 let air = (R.o.air ? R.o.air() : null) || { up: p.y - (c.g.position.y || 0), vy: 0 };
                 let hit = d < rad && air.up > 0.8 && air.up < top + 3 && air.vy <= 0;
                 if (!hit || c.swatCd > 0) return;
-                c.swatCd = 1.5; c.swatT = 0.7;
+                c.swatCd = 2.2; c.swatT = 1.1; c.bangT = 1.3;
                 SLEEPCAT.pets = { cat: null, n: 0, t: 0 };
                 if (R.o.swat === false) { c.flip = 0.7; return; }
-                c.swatPend = 0.35;
+                c.swatPend = 0.6;
             });
             R.cats.forEach(function (c) {
                 if (!(c.swatPend > 0)) return;
@@ -331,6 +359,9 @@
             let w = new THREE.MeshLambertMaterial({ color: 0xffffff });
             let v = new THREE.Mesh(new THREE.BoxGeometry(0.34, 2.0, 0.1), w); v.position.set(0, 0.1, 0.46); g.add(v);
             let h = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.34, 0.1), w); h.position.set(0, 0.55, 0.46); g.add(h);
+            let inner2 = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.2, bevelEnabled: false }), new THREE.MeshLambertMaterial({ color: 0x2f6fd0 }));
+            inner2.scale.set(0.82, 0.82, 1); inner2.position.set(0, 0.08, -0.17); g.add(inner2);
+            let v2 = v.clone(); v2.position.z = -0.22; g.add(v2); let h2 = h.clone(); h2.position.z = -0.22; g.add(h2);
             return g;
         }
         // 火花：挡住的那一下，在盾前面炸几颗小亮点
@@ -366,7 +397,7 @@
             }
             let b = document.createElement('button');
             b.id = 'sleepcat-shield-btn'; b.type = 'button'; b.innerText = '盾';
-            b.style.cssText = 'position:fixed; left:12px; bottom:calc(var(--lb-h, 105px) + 70px); width:56px; height:56px; z-index:40; display:none; border:3px solid #fff; border-radius:50%; background:#2f6fd0; color:#fff; font:bold 20px system-ui,sans-serif; box-shadow:0 2px 8px rgba(0,0,0,.35); touch-action:none;';
+            b.style.cssText = 'position:fixed; left:50%; transform:translateX(-50%); bottom:250px; width:56px; height:56px; z-index:40; display:none; border:3px solid #fff; border-radius:50%; background:#2f6fd0; color:#fff; font:bold 20px system-ui,sans-serif; box-shadow:0 2px 8px rgba(0,0,0,.35); touch-action:none;';
             b.addEventListener('touchstart', function (e) { e.preventDefault(); R.sh.up = true; }, { passive: false });
             b.addEventListener('touchend', function (e) { e.preventDefault(); R.sh.up = false; }, { passive: false });
             b.addEventListener('touchcancel', function () { R.sh.up = false; });
@@ -379,17 +410,18 @@
                 if (p && Math.hypot(p.x - cfg.x, p.z - cfg.z) < 4.5) {
                     S.has = true; S.item.visible = false;
                     let body = cfg.body && cfg.body();
-                    if (body) { S.mesh = sleepCatShieldMesh(); S.mesh.scale.setScalar(0.55); body.add(S.mesh); }
+                    if (body) { S.mesh = sleepCatShieldMesh(); S.mesh.scale.setScalar(1.7); body.add(S.mesh); }
                     try { sfxPlay([700, 900, 1200], 0.2, 0.05, 'triangle'); blazeFlash(gState.control === 'pad' ? '拿到盾牌，按住盾按钮举盾' : '拿到盾牌，按住右键举盾'); } catch (e) { }
                 }
                 return;
             }
             S.btn.style.display = (gState.control === 'pad' && (R.o.busy ? !R.o.busy() : true)) ? 'flex' : 'none';
-            S.k += ((S.up ? 1 : 0) - S.k) * Math.min(1, dt * 14);
+            S.k += ((S.up ? 1 : 0) - S.k) * Math.min(1, dt * 7);
             if (S.mesh) {
                 let k = S.k;
-                S.mesh.position.set(-1.9 + 1.9 * k, 3.0 + 0.6 * k, 0.2 + 2.4 * k);
-                S.mesh.rotation.set(0, -0.5 * (1 - k), 0);
+                S.mesh.position.set(-6.8 * k, 6.5 + 1.2 * k + Math.sin(t * 3) * 0.2 * (1 - k), -5 + 9.5 * k);
+                S.mesh.rotation.set(-0.1 * k, Math.PI * (1 - k) - 0.9 * k, 0);
+                S.mesh.scale.setScalar(1.7 + 0.5 * k);
             }
         }
         function sleepCatShieldBlock(R, nx, nz) {

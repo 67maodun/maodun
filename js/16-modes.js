@@ -510,18 +510,22 @@
                     part(new THREE.OctahedronGeometry(1.2).scale(0.88, 1.26, 0.19), 0xcaf4ee, 0, 0.24, d * 0.91);
                 }
             } else if (kind === 'tilt') {
-                // 歪着的盘子，球和一个大箭头往低的那边滑
-                let disc = part(new THREE.CylinderGeometry(4.6, 4.6, 0.9, 24), 0xfff3e0, 0, 0, 0); disc.rotation.z = 0.45;
-                let rim = part(new THREE.TorusGeometry(4.6, 0.35, 6, 28).rotateX(Math.PI / 2), 0xff8f00, 0, 0, 0); rim.rotation.z = 0.45;
-                part(new THREE.SphereGeometry(1.5, 10, 8), 0xe53935, 1.2, 2.6, 0);
-                part(new THREE.BoxGeometry(3.6, 1.1, 1.1), 0x2e7d32, 2.4, -3.2, 0).rotation.z = -0.45;
-                part(new THREE.ConeGeometry(1.7, 2.6, 8).rotateZ(-Math.PI / 2), 0x2e7d32, 5.2, -4.2, 0).rotation.z = -0.45;
+                // 歪着的黄黑条纹大台子，三颗球往低处滚，一个大绿箭头
+                let slab = part(new THREE.BoxGeometry(10, 1.3, 8), 0xffc107, 0, 0, 0); slab.rotation.z = 0.5;
+                for (let i = -2; i <= 2; i += 2) { let st = part(new THREE.BoxGeometry(1.4, 1.4, 8.2), 0x212121, i * 1.6, 0, 0); st.rotation.z = 0.5; st.position.y = -i * 1.6 * 0.5 * 0.9 + 0.05; st.position.x = i * 1.6 * Math.cos(0.5); }
+                part(new THREE.SphereGeometry(1.3, 10, 8), 0xe53935, -2.4, 4.2, 1.8);
+                part(new THREE.SphereGeometry(1.1, 10, 8), 0x1e88e5, -3.4, 4.8, -1.6);
+                part(new THREE.BoxGeometry(5, 1.5, 1.5), 0x00c853, 3.2, -3.4, 0).rotation.z = -0.5;
+                part(new THREE.ConeGeometry(2.6, 3.6, 8).rotateZ(-Math.PI / 2), 0x00c853, 7, -5.2, 0).rotation.z = -0.5;
             } else if (kind === 'chip') {
-                // 炸药：三根红圆柱捆一起，顶上一根引线冒火花
-                for (let k = -1; k <= 1; k++) part(new THREE.CylinderGeometry(1.35, 1.35, 6.4, 12), 0xd32f2f, k * 2.5, 0, k === 0 ? 0.9 : -0.2);
-                part(new THREE.CylinderGeometry(3.9, 3.9, 1, 12).rotateZ(Math.PI / 2).rotateY(Math.PI / 2), 0xfff176, 0, 0.4, 0.4).scale.set(1.3, 1, 0.5);
-                part(new THREE.CylinderGeometry(0.2, 0.2, 3, 5), 0x6d4c41, 0.8, 4.6, 0.9).rotation.z = -0.5;
-                part(new THREE.OctahedronGeometry(1), 0xffc107, 1.7, 6.2, 0.9);
+                // 炸药：三根红圆柱捆一起，白色 TNT 标签，顶上一根引线冒火花
+                let tnt = document.createElement('canvas'); tnt.width = 128; tnt.height = 64; let tc = tnt.getContext('2d');
+                tc.fillStyle = '#fff'; tc.fillRect(0, 0, 128, 64); tc.fillStyle = '#b71c1c'; tc.font = 'bold 44px system-ui,sans-serif'; tc.textAlign = 'center'; tc.textBaseline = 'middle'; tc.fillText('TNT', 64, 34);
+                for (let k = -1; k <= 1; k++) part(new THREE.CylinderGeometry(1.6, 1.6, 7.6, 12), 0xe53935, k * 2.9, 0, k === 0 ? 1.1 : -0.3);
+                let lab = new THREE.Mesh(new THREE.PlaneGeometry(6.2, 3.1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(tnt), side: THREE.DoubleSide })); lab.position.set(0, 0, 2.8); sym.add(lab);
+                let lab2 = lab.clone(); lab2.position.z = -2; sym.add(lab2);
+                part(new THREE.CylinderGeometry(0.3, 0.3, 3.4, 5), 0x6d4c41, 0.9, 5.4, 1.1).rotation.z = -0.5;
+                part(new THREE.OctahedronGeometry(1.4), 0xffeb3b, 2, 7.2, 1.1);
             } else if (kind === 'stance') {
                 // 铁锚：竖杆、顶上的环、横杆、两个弯钩加尖
                 part(new THREE.CylinderGeometry(0.6, 0.6, 9, 8), 0x37474f, 0, 0, 0);
@@ -531,13 +535,14 @@
                 part(new THREE.ConeGeometry(1.1, 2.4, 6).rotateZ(Math.PI / 2 + 0.5), 0x78909c, 3.9, -2.4, 0);
                 part(new THREE.ConeGeometry(1.1, 2.4, 6).rotateZ(-Math.PI / 2 - 0.5), 0x78909c, -3.9, -2.4, 0);
             } else if (kind === 'reflect') {
-                // 乒乓球拍：红色圆拍面，木手柄，一颗白球，两个反着的箭头
-                part(new THREE.CylinderGeometry(3.6, 3.6, 0.7, 24).rotateX(Math.PI / 2), 0xe53935, 0, 1.4, 0);
-                part(new THREE.TorusGeometry(3.6, 0.3, 6, 24), 0xf5f5f5, 0, 1.4, 0);
-                part(new THREE.CylinderGeometry(0.75, 0.9, 4, 8), 0xc89b64, 0, -3.1, 0);
-                part(new THREE.SphereGeometry(1, 10, 8), 0xffffff, 5, 4.4, 0.8);
-                part(new THREE.ConeGeometry(0.8, 1.8, 6).rotateZ(-Math.PI / 2), c, 5.2, -1, 0);
-                part(new THREE.ConeGeometry(0.8, 1.8, 6).rotateZ(Math.PI / 2), c, -5.2, 5, 0);
+                // 乒乓球拍：大红拍面带白边，黄木手柄，橙色小球，两个反着的箭头
+                part(new THREE.CylinderGeometry(4.6, 4.6, 1, 24).rotateX(Math.PI / 2), 0xd50000, 0, 1.8, 0);
+                part(new THREE.TorusGeometry(4.6, 0.5, 8, 24), 0xffffff, 0, 1.8, 0);
+                part(new THREE.CylinderGeometry(0.95, 1.15, 5.2, 8), 0xffb74d, 0, -4.1, 0);
+                part(new THREE.CylinderGeometry(1.2, 1.2, 1, 10), 0x4e342e, 0, -6.9, 0);
+                part(new THREE.SphereGeometry(1.5, 12, 10), 0xff9800, 6.2, 5.2, 1);
+                part(new THREE.ConeGeometry(1, 2.2, 6).rotateZ(-Math.PI / 2), c, 6.6, -1, 0);
+                part(new THREE.ConeGeometry(1, 2.2, 6).rotateZ(Math.PI / 2), c, -6.6, 6, 0);
             } else if (kind === 'hug') {
                 // 套索：一圈粗绳，一个绳结，一截绳尾
                 part(new THREE.TorusGeometry(3.4, 0.7, 8, 24), 0xc8a165, 0, 1.2, 0);
@@ -546,14 +551,15 @@
                 part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0, -2.4, 0), new THREE.Vector3(1.5, -4, 0.6), new THREE.Vector3(0.2, -5.8, -0.4), new THREE.Vector3(2.4, -7.4, 0.3)]), 12, 0.42, 6, false), 0xc8a165);
                 part(new THREE.TorusGeometry(1.5, 0.45, 6, 14), 0xc8a165, 0, 2.3, 0).rotation.x = 1.2;
             } else if (kind === 'wind') {
-                // 电风扇：底座、立杆、圆框里三片扇叶，前面三道风
-                part(new THREE.CylinderGeometry(3.4, 3.8, 0.9, 14), 0x546e7a, 0, -4.4, 0);
-                part(new THREE.CylinderGeometry(0.6, 0.6, 5.4, 8), 0xcfd8dc, 0, -1.8, 0);
-                part(new THREE.CylinderGeometry(1.4, 1.4, 1.8, 10).rotateZ(Math.PI / 2), 0x37474f, -0.4, 1.8, 0);
-                part(new THREE.TorusGeometry(3.8, 0.28, 6, 24).rotateY(Math.PI / 2), 0xeceff1, 1.2, 1.8, 0);
-                for (let k = 0; k < 3; k++) { let bl = part(new THREE.BoxGeometry(0.3, 3.2, 1.5), 0x4fc3f7, 0.9, 1.8, 0); bl.position.y = 1.8 + Math.cos(k * 2.094) * 1.7; bl.position.z = Math.sin(k * 2.094) * 1.7; bl.rotation.x = -k * 2.094; }
-                part(new THREE.SphereGeometry(0.6, 8, 6), 0xffffff, 1.1, 1.8, 0);
-                for (let i = -1; i <= 1; i++) part(new THREE.BoxGeometry(3.4 - Math.abs(i) * 0.8, 0.5, 0.5), 0x81d4fa, 6.4 + Math.abs(i) * 0.5, 1.8 + i * 1.8, 0);
+                sym.rotation.y = -0.9;
+                // 电风扇：蓝底座、立杆、黄色圆框里三片大红扇叶，前面三道风
+                part(new THREE.CylinderGeometry(4, 4.4, 1.2, 16), 0x1565c0, 0, -5.2, 0);
+                part(new THREE.CylinderGeometry(0.8, 0.8, 6.4, 8), 0xeceff1, 0, -2, 0);
+                part(new THREE.CylinderGeometry(1.8, 1.8, 2.2, 10).rotateZ(Math.PI / 2), 0x37474f, -0.6, 2.2, 0);
+                part(new THREE.TorusGeometry(5, 0.45, 8, 28).rotateY(Math.PI / 2), 0xffd600, 1.4, 2.2, 0);
+                for (let k = 0; k < 3; k++) { let bl = part(new THREE.BoxGeometry(0.5, 4.2, 2.2), 0xf44336, 1.1, 2.2, 0); bl.position.y = 2.2 + Math.cos(k * 2.094) * 2.3; bl.position.z = Math.sin(k * 2.094) * 2.3; bl.rotation.x = -k * 2.094; }
+                part(new THREE.SphereGeometry(0.9, 8, 6), 0xffffff, 1.5, 2.2, 0);
+                for (let i = -1; i <= 1; i++) part(new THREE.BoxGeometry(4 - Math.abs(i) * 0.9, 0.7, 0.7), 0x29b6f6, 8.2 + Math.abs(i) * 0.6, 2.2 + i * 2.3, 0);
             } else {
                 let rings = [];
                 for (let i = 0; i <= 36; i++) rings.push(new THREE.Vector3(Math.cos(i * Math.PI / 6) * 2, -2.55 + 5.1 * i / 36, Math.sin(i * Math.PI / 6) * 2));
