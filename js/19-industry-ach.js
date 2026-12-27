@@ -30,7 +30,7 @@
             { id: 'm_asu', main: 4, name: '空气分离塔', desc: '获得空气分离塔' },
             // 彩蛋成就（作者 12-26）：没拿到显示？？，不算进总数
             { id: 'e_full', egg: 1, hide: 1, name: '撑了', desc: '一口气吃 6.7 个东西' },
-            { id: 'e_curl', egg: 1, hide: 1, name: '卷毛', desc: '对着熔炉站 67 秒' }
+            { id: 'e_curl', egg: 1, hide: 1, name: '卷毛', desc: '对着熔炉站 12 秒' }
         ];
 
         // 成就图标：全是画的，不用 emoji（作者 11-19）。每个一个 24 × 24 的 svg，颜色区分
