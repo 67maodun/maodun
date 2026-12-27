@@ -1,0 +1,29 @@
+<!doctype html><html lang="zh"><head><meta charset="utf-8"><title>别动，扫描中</title><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body>
+<script src="maodun.js"></script><script src="nf-lite.js"></script>
+<script>
+/* 灵感：neal.fun 的 I'm Not a Robot（证明你不是机器人）。这里改成潜行：猫要走过安检走廊，机器人一扫描就得站住不动 */
+var room,px,ph,phT,warn,lives,cd,caught,mood,done,shk;
+function nextPhase(){var r=Math.max(.7,2.2-room*.3);if(ph==='go'){ph='warn';phT=.55}else if(ph==='warn'){ph='scan';phT=.9+Math.random()*.9}else{ph='go';phT=r*(.6+Math.random())}}
+var g={idle:function(){g.start()},title:'别动，扫描中',text:'按住屏幕或空格往右走。<br>机器人眼睛变红就得松手站住。<br>动了就被抓回起点，三条命，走过五个走廊。',
+start:function(){room=0;px=0;ph='go';phT=1.5;lives=3;caught=0;mood='idle';done=0;shk=0},
+update:function(dt){var k=Lite.keys,mv=Lite.p.d||k[' ']||k.d||k.arrowright;
+ phT-=dt;if(phT<=0)nextPhase();if(shk>0)shk-=dt;
+ if(caught>0){caught-=dt;px=Math.max(0,px-dt*2.5);if(caught<=0){mood='idle'}return}
+ if(mv){if(ph==='scan'){lives--;caught=.9;mood='sad';shk=.4;if(lives<=0){Lite.end(room,'被扣下了');return}}else px+=dt*(.22+room*.01)}
+ if(px>=1){room++;px=0;mood='happy';ph='go';phT=1.2;if(room>=5){Lite.end(5,'全部通过');return}}},
+draw:function(c,W,H){
+ c.fillStyle='#10142a';c.fillRect(0,0,W,H);
+ var fy=H*.78;c.fillStyle='#1c2347';c.fillRect(0,fy,W,H-fy);c.fillStyle='#262f5c';for(var i=0;i<12;i++)c.fillRect(i*W/10-(room*37)%40,fy+6,W/20,3);
+ c.fillStyle='#161c3d';c.fillRect(0,H*.12,W,fy-H*.12);
+ for(var i=0;i<5;i++){c.fillStyle=i<room?'#6fe0a0':'#34407a';c.fillRect(W/2-70+i*30,14,22,8)}Lite.txt('命 '+lives,W-40,22,14,'#9aa6cf');
+ var rx=W-64,ry=fy-6,col=ph==='scan'?'#ff4d4d':ph==='warn'?'#ffd24d':'#6fe0a0';
+ if(ph==='scan'){var gr=c.createLinearGradient(rx,ry-70,40,ry);gr.addColorStop(0,'rgba(255,77,77,.5)');gr.addColorStop(1,'rgba(255,77,77,0)');c.fillStyle=gr;c.beginPath();c.moveTo(rx-10,ry-72);c.lineTo(20,fy-60);c.lineTo(20,fy+20);c.closePath();c.fill()}
+ c.fillStyle='#5a6499';Lite.rr(rx-26,ry-110,52,100,10);c.fill();c.fillStyle='#3a4373';c.fillRect(rx-34,ry-14,68,14);
+ c.fillStyle='#0b0f22';Lite.rr(rx-20,ry-100,40,30,8);c.fill();c.fillStyle=col;c.beginPath();c.arc(rx-9,ry-85,6+(ph==='warn'?2*Math.sin(Lite.t*30):0),0,7);c.arc(rx+9,ry-85,6,0,7);c.fill();
+ c.fillStyle='#8a94c8';c.fillRect(rx-2,ry-125,4,16);c.fillStyle=col;c.beginPath();c.arc(rx,ry-127,5,0,7);c.fill();
+ Lite.txt(ph==='scan'?'别动':ph==='warn'?'要扫了':'可以走',rx,ry-146,15,col);
+ var sx=40+px*(W-170),u=Math.min(5,H/110);if(shk>0)sx+=Math.sin(Lite.t*70)*5;
+ Lite.cat(sx,fy+10,u,{mood:mood,tt:Lite.t,walk:(Lite.p.d||Lite.keys[' '])&&ph!=='scan'&&caught<=0});
+ Lite.txt('第 '+(room+1)+' 个走廊',W/2,H*.9,13,'#9aa6cf')}};
+Lite.run(g);
+</script></body></html>

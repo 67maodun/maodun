@@ -1,0 +1,41 @@
+<!doctype html><html lang="zh"><head><meta charset="utf-8"><title>接口令</title><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body>
+<script src="maodun.js"></script><script src="nf-lite.js"></script>
+<script>
+/* 灵感：neal.fun 的 The Password Game（规则越来越多的密码）。这里改成接牌：牌从天上掉，用猫接，凑齐四张符合门上规则的口令 */
+var COL=['#ff7a6b','#6fe0a0','#6fb6ff'],CN=['红','绿','蓝'];
+var RULES=[
+ {t:'四张加起来正好 12',f:function(s){return s.reduce(function(a,b){return a+b.n},0)===12}},
+ {t:'四张都是奇数',f:function(s){return s.every(function(b){return b.n%2})}},
+ {t:'四张同一个颜色',f:function(s){return s.every(function(b){return b.c===s[0].c})}},
+ {t:'从小到大，一张比一张大',f:function(s){return s.every(function(b,i){return !i||b.n>s[i-1].n})}},
+ {t:'有两张红，总和 20',f:function(s){return s.filter(function(b){return b.c===0}).length===2&&s.reduce(function(a,b){return a+b.n},0)===20}},
+ {t:'三种颜色都要有，不能重数字',f:function(s){var c={},n={};s.forEach(function(b){c[b.c]=1;n[b.n]=1});return Object.keys(c).length===3&&Object.keys(n).length===4}}];
+var lv,slots,tiles,cx,tx,lives,sp,door,shake,fx,mood,moodT,spawnT;
+var g={idle:function(){g.start()},title:'接口令',text:'牌从天上掉，用猫接住。<br>接满四张，要合门上的规则。<br>左右拖动或按 A D。口令错了扣一颗心。',
+start:function(){lv=0;slots=[];tiles=[];lives=3;cx=Lite.W/2;tx=cx;door=0;shake=0;fx=[];mood='idle';moodT=0;spawnT=0},
+down:function(x,y){if(y<Lite.H*.3&&slots.length){slots=[]}},
+update:function(dt){var W=Lite.W,H=Lite.H,k=Lite.keys;
+ if(Lite.p.d&&Lite.p.y>H*.3)tx=Lite.p.x;if(k.a||k.arrowleft)tx-=W*.8*dt;if(k.d||k.arrowright)tx+=W*.8*dt;tx=Math.max(30,Math.min(W-30,tx));cx+=(tx-cx)*Math.min(1,dt*14);
+ sp=H*(.3+lv*.04);spawnT-=dt;if(spawnT<=0){spawnT=.75-lv*.04;tiles.push({x:30+Math.random()*(W-60),y:-20,n:1+Math.floor(Math.random()*9),c:Math.floor(Math.random()*3)})}
+ var fy=H-110;
+ tiles.forEach(function(b){b.y+=sp*dt;if(!b.dead&&b.y>fy-30&&b.y<fy+10&&Math.abs(b.x-cx)<36&&slots.length<4){b.dead=1;slots.push({n:b.n,c:b.c});mood='happy';moodT=.3;for(var i=0;i<6;i++)fx.push({x:b.x,y:b.y,vx:(Math.random()-.5)*200,vy:-Math.random()*200,l:.5,c:COL[b.c]})}});
+ tiles=tiles.filter(function(b){return !b.dead&&b.y<H+30});
+ if(slots.length===4){var ok=RULES[lv%RULES.length].f(slots);
+  if(ok){door=1;lv++;slots=[];mood='happy';moodT=1;for(var i=0;i<30;i++)fx.push({x:W/2,y:H*.2,vx:(Math.random()-.5)*400,vy:(Math.random()-.8)*300,l:1,c:'#ffc857'})}
+  else{lives--;shake=.4;slots=[];mood='sad';moodT=.8;if(lives<=0){Lite.end(lv,'口令全错，门没开');return}}}
+ if(door>0)door-=dt*.8;if(shake>0)shake-=dt;if(moodT>0){moodT-=dt;if(moodT<=0)mood='idle'}
+ fx.forEach(function(p){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=500*dt;p.l-=dt});fx=fx.filter(function(p){return p.l>0})},
+draw:function(c,W,H){
+ var gr=c.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#1a2150');gr.addColorStop(1,'#0c1030');c.fillStyle=gr;c.fillRect(0,0,W,H);
+ for(var i=0;i<20;i++){c.fillStyle='rgba(255,255,255,.35)';c.fillRect((i*97)%W,(i*53+Lite.t*8)%H,2,2)}
+ var dx=W/2+(shake>0?Math.sin(Lite.t*60)*6:0),dw=Math.min(300,W*.8);
+ c.fillStyle='#262f5c';Lite.rr(dx-dw/2,12,dw,H*.24,14);c.fill();c.strokeStyle='#34407a';c.lineWidth=3;c.stroke();
+ if(door>0){c.fillStyle='rgba(255,200,87,'+door*.5+')';Lite.rr(dx-dw/2,12,dw,H*.24,14);c.fill()}
+ if(typeof lv!=='undefined'&&lv>=0){Lite.txt('第 '+(lv+1)+' 道门　'+'\u2665'.repeat(0),dx,34,13,'#9aa6cf');Lite.txt(RULES[lv%RULES.length].t,dx,56,Math.min(18,dw/14),'#ffc857')}
+ for(var i=0;i<4;i++){var sx=dx-dw/2+dw/8+i*dw/4*1;var s=slots[i];c.fillStyle=s?COL[s.c]:'#0b0f22';Lite.rr(sx-dw*.09,H*.1,dw*.18,H*.1,10);c.fill();c.strokeStyle='#34407a';c.stroke();if(s)Lite.txt(s.n,sx,H*.15,26,'#11152b')}
+ Lite.txt('命 '+lives+'　点门可清空',dx,H*.235,12,'#9aa6cf');
+ tiles.forEach(function(b){c.fillStyle=COL[b.c];Lite.rr(b.x-18,b.y-18,36,36,8);c.fill();Lite.txt(b.n,b.x,b.y+1,22,'#11152b')});
+ fx.forEach(function(p){c.globalAlpha=Math.max(0,p.l);c.fillStyle=p.c;c.fillRect(p.x,p.y,5,5)});c.globalAlpha=1;
+ Lite.cat(cx,H-60,Math.min(5,H/110),{mood:mood,tt:Lite.t,walk:Math.abs(tx-cx)>6,flip:tx<cx?-1:1})}};
+Lite.run(g);
+</script></body></html>

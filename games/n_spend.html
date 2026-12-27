@@ -1,0 +1,34 @@
+<!doctype html><html lang="zh"><head><meta charset="utf-8"><title>败家球</title><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body>
+<script src="maodun.js"></script><script src="nf-lite.js"></script>
+<script>
+/* 灵感：neal.fun 的 Spend Bill Gates' Money（花光首富的钱）。这里改成打砖块：猫老板的货架，球撞到就算花掉，三个球花不光就破产 */
+var ITEMS=[['小鱼干',10,'#6fb6ff'],['猫抓板',20,'#6fe0a0'],['猫爬架',40,'#ffc857'],['鱼缸',60,'#ff9ecb'],['游艇',100,'#ff7a6b']];
+var tot,bx,by,vx,vy,pad,tx,bricks,spent,balls,stuck,fx,mood,moodT,hit;
+function build(){bricks=[];var cols=8,rows=5;for(var r=0;r<rows;r++)for(var i=0;i<cols;i++){var it=ITEMS[Math.min(4,Math.floor(r*.9+Math.random()*1.4))];bricks.push({i:i,r:r,it:it,hp:1})}tot=bricks.reduce(function(a,b){return a+b.it[1]},0)}
+function ball(){stuck=true;vx=0;vy=0}
+var g={idle:function(){g.start()},title:'败家球',text:'猫老板给了你一晚上花钱。<br>左右拖动猫，用锅接球，球撞到的货就算买了。<br>三个球，花得越多越好，全买光算通关。',
+start:function(){build();spent=0;balls=3;pad=Lite.W/2;tx=pad;fx=[];mood='idle';moodT=0;hit=0;ball()},
+down:function(){if(stuck){stuck=false;vx=(Math.random()-.5)*160;vy=-Math.max(300,Lite.H*.6)}},
+key:function(k){if(k===' '&&stuck)g.down()},
+update:function(dt){var W=Lite.W,H=Lite.H,k=Lite.keys;
+ if(Lite.p.d)tx=Lite.p.x;if(k.a||k.arrowleft)tx-=W*.9*dt;if(k.d||k.arrowright)tx+=W*.9*dt;tx=Math.max(50,Math.min(W-50,tx));pad+=(tx-pad)*Math.min(1,dt*18);
+ var bw=(W-20)/8,bh=Math.min(34,H*.06),top=50,py=H-70;
+ if(stuck){bx=pad;by=py-26}else{bx+=vx*dt;by+=vy*dt;
+  if(bx<8){bx=8;vx=Math.abs(vx)}if(bx>W-8){bx=W-8;vx=-Math.abs(vx)}if(by<8){by=8;vy=Math.abs(vy)}
+  if(vy>0&&by>py-22&&by<py-4&&Math.abs(bx-pad)<48){vy=-Math.abs(vy)*1.015;vx+=(bx-pad)*5;vx=Math.max(-420,Math.min(420,vx));mood='happy';moodT=.25}
+  bricks.forEach(function(b){if(b.hp<=0)return;var x=10+b.i*bw,y=top+b.r*(bh+4);if(bx>x-6&&bx<x+bw+6&&by>y-6&&by<y+bh+6){b.hp=0;spent+=b.it[1];hit=1;var ox=Math.min(bx-x,x+bw-bx),oy=Math.min(by-y,y+bh-by);if(ox<oy)vx=-vx;else vy=-vy;fx.push({x:x+bw/2,y:y,t:.8,s:'-'+b.it[1]+'亿'})}});
+  if(by>H+10){balls--;mood='sad';moodT=.8;if(balls<=0){Lite.end(spent,'钱包没花光，破产了');return}ball()}}
+ if(!bricks.some(function(b){return b.hp>0})){Lite.end(spent,'货架清空');return}
+ if(moodT>0){moodT-=dt;if(moodT<=0)mood='idle'}fx.forEach(function(f){f.t-=dt;f.y-=40*dt});fx=fx.filter(function(f){return f.t>0})},
+draw:function(c,W,H){
+ c.fillStyle='#10142a';c.fillRect(0,0,W,H);
+ var bw=(W-20)/8,bh=Math.min(34,H*.06),top=50;
+ bricks.forEach(function(b){if(b.hp<=0)return;var x=10+b.i*bw,y=top+b.r*(bh+4);c.fillStyle=b.it[2];Lite.rr(x+2,y,bw-4,bh,6);c.fill();Lite.txt(b.it[0],x+bw/2,y+bh/2-5,Math.min(12,bw/5),'#11152b');Lite.txt(b.it[1]+'亿',x+bw/2,y+bh/2+8,10,'#11152b')});
+ Lite.txt('花掉 '+spent+' 亿 / 共 '+tot+' 亿　球 '+balls,W/2,22,15,'#ffc857');
+ fx.forEach(function(f){c.globalAlpha=Math.min(1,f.t*2);Lite.txt(f.s,f.x,f.y,15,'#ff7a6b');c.globalAlpha=1});
+ var py=H-70;c.fillStyle='#ffc857';c.beginPath();c.arc(bx,by,7,0,7);c.fill();
+ c.fillStyle='#8a94c8';Lite.rr(pad-40,py-8,80,10,5);c.fill();
+ Lite.cat(pad,H-10,Math.min(3.6,H/150),{mood:mood,tt:Lite.t,walk:Math.abs(tx-pad)>6,flip:tx<pad?-1:1});
+ if(stuck&&Lite.on)Lite.txt('点一下发球',W/2,H*.6,16,'#9aa6cf')}};
+Lite.run(g);
+</script></body></html>

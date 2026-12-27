@@ -1,0 +1,38 @@
+<!doctype html><html lang="zh"><head><meta charset="utf-8"><title>别被套路</title><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body>
+<script src="maodun.js"></script><script src="nf-lite.js"></script>
+<script>
+/* 灵感：neal.fun 的 Dark Patterns（躲开商城里的套路）。这里改成推车跑酷：猫推着购物车冲过货架，只捡真猫粮，躲开会员卡、试吃盘和促销牌 */
+var lane,lx,items,got,junk,spd,spawnT,mood,moodT,fx,dist,shk;
+function spawn(){var l=Math.floor(Math.random()*3),r=Math.random(),ty=r<.42?'food':['card','plate','sale'][Math.floor(Math.random()*3)];items.push({l:l,y:-30,ty:ty})}
+function itemDraw(c,x,y,ty){
+ if(ty==='food'){c.fillStyle='#ffc857';Lite.rr(x-18,y-24,36,48,6);c.fill();c.fillStyle='#ff7a6b';c.fillRect(x-18,y-6,36,12);c.fillStyle='#11152b';c.beginPath();c.ellipse(x,y-14,8,4,0,0,7);c.fill();c.beginPath();c.moveTo(x+8,y-14);c.lineTo(x+14,y-18);c.lineTo(x+14,y-10);c.fill();Lite.txt('猫粮',x,y+2,11,'#fff');Lite.txt('2kg',x,y+17,9,'#11152b')}
+ else if(ty==='card'){c.fillStyle='#8f6bff';Lite.rr(x-26,y-16,52,32,5);c.fill();c.fillStyle='#ffc857';c.fillRect(x-20,y-8,14,10);Lite.txt('会员',x+8,y+7,12,'#fff')}
+ else if(ty==='plate'){c.fillStyle='#d9d9e8';c.beginPath();c.ellipse(x,y+4,26,10,0,0,7);c.fill();c.fillStyle='#c98b5a';c.beginPath();c.arc(x-6,y-2,8,0,7);c.arc(x+8,y,7,0,7);c.fill();Lite.txt('试吃',x,y-18,11,'#fff')}
+ else{c.fillStyle='#e04b4b';Lite.rr(x-24,y-24,48,34,6);c.fill();c.fillStyle='#8a94c8';c.fillRect(x-2,y+10,4,18);Lite.txt('买二',x,y-14,11,'#fff');Lite.txt('送一',x,y-2,11,'#fff')}}
+var g={idle:function(){g.start()},title:'别被套路',text:'推着购物车冲过货架。<br>只拿猫粮，装满 8 袋就能结账。<br>会员卡、试吃盘、促销牌是套路，拿到三个就破费了。<br>左右点屏幕或按 A D 换道。',
+start:function(){lane=1;lx=1;items=[];got=0;junk=0;spd=1;spawnT=.6;mood='idle';moodT=0;fx=[];dist=0;shk=0},
+down:function(x){if(x<Lite.W/2&&lane>0)lane--;else if(x>=Lite.W/2&&lane<2)lane++},
+key:function(k){if((k==='a'||k==='arrowleft')&&lane>0)lane--;if((k==='d'||k==='arrowright')&&lane<2)lane++},
+update:function(dt){var H=Lite.H;lx+=(lane-lx)*Math.min(1,dt*14);dist+=dt*spd;spd=1+got*.07;spawnT-=dt;if(spawnT<=0){spawnT=.62/spd;spawn()}
+ var py=H-110,sp=H*.5*spd;
+ items.forEach(function(it){it.y+=sp*dt;if(!it.dead&&it.l===lane&&Math.abs(it.y-py)<34){it.dead=1;
+  if(it.ty==='food'){got++;mood='happy';moodT=.4;for(var i=0;i<8;i++)fx.push({x:Lite.W/2+(it.l-1)*Lite.W*.24,y:py,vx:(Math.random()-.5)*260,vy:-Math.random()*260,l:.5,c:'#ffc857'})}
+  else{junk++;mood='sad';moodT=.6;shk=.35}}});
+ items=items.filter(function(it){return !it.dead&&it.y<H+40});
+ if(got>=8){Lite.end(got*10-junk*5,'结账，只买了猫粮');return}
+ if(junk>=3){Lite.end(got,'被套路了，多花了钱');return}
+ if(shk>0)shk-=dt;if(moodT>0){moodT-=dt;if(moodT<=0)mood='idle'}
+ fx.forEach(function(p){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=600*dt;p.l-=dt});fx=fx.filter(function(p){return p.l>0})},
+draw:function(c,W,H){
+ c.fillStyle='#2a2f55';c.fillRect(0,0,W,H);var lw=W*.24,off=(dist*H*.5)%80;
+ c.fillStyle='#3a4373';c.fillRect(W/2-lw*1.5,0,lw*3,H);
+ for(var l=1;l<3;l++){c.fillStyle='rgba(255,255,255,.12)';for(var y=-80+off;y<H;y+=80)c.fillRect(W/2+(l-2)*lw+(l-1)*0-2+lw*.5*0,y,4,40)}
+ for(var s=0;s<2;s++)for(var y=-100+off*1.5%100;y<H;y+=100){c.fillStyle=s?'#6b4a8f':'#8f6b4a';c.fillRect(s?W/2+lw*1.5+6:W/2-lw*1.5-6-(W/2-lw*1.5-6>60?60:W/2-lw*1.5-6),y,s?Math.min(60,W/2-lw*1.5-6):Math.min(60,W/2-lw*1.5-6),70)}
+ items.forEach(function(it){itemDraw(c,W/2+(it.l-1)*lw,it.y,it.ty)});
+ var px=W/2+(lx-1)*lw+(shk>0?Math.sin(Lite.t*80)*5:0),py=H-110;
+ Lite.cat(px,py+20,Math.min(4.6,H/120),{mood:mood,tt:Lite.t,walk:true});
+ c.strokeStyle='#cfd6f2';c.lineWidth=3;c.strokeRect(px-26,py-6,52,30);c.beginPath();c.moveTo(px-26,py-6);c.lineTo(px-34,py-20);c.stroke();c.fillStyle='#6fe0a0';for(var i=0;i<got&&i<8;i++)c.fillRect(px-22+(i%4)*11,py-2+(i>3?10:0),8,8);c.fillStyle='#e04b4b';for(var i=0;i<junk;i++)c.fillRect(px-22+i*11,py+22,8,5);
+ fx.forEach(function(p){c.globalAlpha=Math.max(0,p.l*2);c.fillStyle=p.c;c.fillRect(p.x,p.y,5,5)});c.globalAlpha=1;
+ Lite.txt('猫粮 '+got+' / 8　套路 '+junk+' / 3',W/2,22,15,'#ffc857')}};
+Lite.run(g);
+</script></body></html>
