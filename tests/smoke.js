@@ -18022,6 +18022,33 @@ async function enterExit(tab, key) {
             await M.close();
             report('TB2 触屏按钮不叠：十一个模式开局后按钮和摇杆两两不重叠，竖屏横屏都量', bad.length === 0, bad.join(' / '));
         }
+        if (want('ESS1')) {
+            // ESS1 合作密室第 4 关隐藏小屋：不拿钥匙过不去；带钥匙靠近假墙后能走进去，捡金币得彩蛋成就和 30 猫盾币；开了以后里面的人出得来
+            const bad = [];
+            const N = await openTab(chrome, url);
+            await N.eval(`gState.introSeen = gState.introSeen || {}; Object.keys(ESC_INTROS).forEach(function (k) { gState.introSeen['esc.' + k] = 1; }); selectGameMode('escape'); escapeBegin(null, null, 4); true;`);
+            if (!(await until(N, `escapeRoom && escapeRoom.started`, 30000))) bad.push('密室第 4 关没开局');
+            else {
+                const me = `escapeRoom.actors.filter(function (a) { return a.isPlayer; })[0]`;
+                await N.eval(`(function () { let m = ${me}; m.p.x = -24; m.p.z = 51; for (let i = 0; i < 6; i++) escMove(m, -4, 0); return true; })()`);
+                const x0 = Number(await N.eval(`${me}.p.x`));
+                if (x0 < -27) bad.push('没拿钥匙就穿过了假墙 x=' + x0);
+                const c0 = Number(await N.eval(`coinsOf()`));
+                await N.eval(`(function () { let m = ${me}; escapeRoom.mechs[0].keyCarrier = m.idx; m.p.x = -24; m.p.z = 51; return true; })()`);
+                if (!(await until(N, `!!escapeRoom.secretOpen`, 8000))) bad.push('带钥匙靠近假墙没打开');
+                await N.eval(`(function () { let m = ${me}; for (let i = 0; i < 12; i++) escMove(m, -3, 0); return true; })()`);
+                const x1 = Number(await N.eval(`${me}.p.x`));
+                if (x1 > -33) bad.push('假墙开了也走不进去 x=' + x1);
+                await N.eval(`(function () { let m = ${me}; m.p.x = -34; m.p.z = 51; return true; })()`);
+                if (!(await until(N, `!!achState().eggs['你不该来这里']`, 8000))) bad.push('进小屋没拿到彩蛋成就');
+                await N.eval(`(function () { let m = ${me}; for (let i = 0; i < 20; i++) escMove(m, 3, 0); return true; })()`);
+                if (Number(await N.eval(`${me}.p.x`)) < -27) bad.push('小屋里出不来');
+                if (Number(await N.eval(`coinsOf()`)) - c0 < 30) bad.push('没给金币');
+            }
+            if (N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
+            await N.close();
+            report('ESS1 合作密室隐藏小屋：没钥匙进不去、带钥匙能进、出得来、有成就和金币', bad.length === 0, bad.join(' / '));
+        }
         if (want('EGH1')) {
             // EGH1 彩蛋触发提示：主游戏的每个彩蛋都有提示、不报数字、没括号；成就页没拿到的彩蛋展开后显示提示
             const bad = [];

@@ -52,6 +52,7 @@
                 gates: [{ id: 'g1', z: 60 }],
                 mechs: [{ type: 'lever', gate: 'g1', x: 18, z: 45 }] },
             { name: '钥匙', intro: true, time: 120, stars: [16, 30], finish: 95,
+                secret: { z: 51, d: 8 },   // 左墙上一段假墙，带着钥匙靠近才能走过去，里面藏着彩蛋小屋
                 gates: [{ id: 'g1', z: 70 }],
                 mechs: [{ type: 'key', gate: 'g1', key: { x: -20, z: 32 }, lock: { x: 18, z: 62 } }] },
             { name: '按钮', intro: true, time: 120, stars: [16, 30], finish: 95,
@@ -372,7 +373,7 @@
         // py 传 undefined 表示不管矮栏（寻路/镜头用）
         function escBlocked(px, pz, py, r) {
             let R = escapeRoom;
-            for (let i = 0; i < R.solids.length; i++) if (escCircleHits(px, pz, r, R.solids[i])) return true;
+            for (let i = 0; i < R.solids.length; i++) { if (R.solids[i].secret && R.secretOpen) continue; if (escCircleHits(px, pz, r, R.solids[i])) return true; }
             for (let i = 0; i < R.gates.length; i++) { let g = R.gates[i]; if (!g.open && escCircleHits(px, pz, r, g.box)) return true; }
             if (py !== undefined) for (let i = 0; i < R.hurdles.length; i++) { let h = R.hurdles[i]; if (py < h.h && escCircleHits(px, pz, r, h)) return true; }
             if (R.boulder && !R.boulder.gone && escCircleHits(px, pz, r, escBoulderBox())) return true;
@@ -644,6 +645,50 @@
             return geo;
         }
 
+        // ── 隐藏小屋（作者 12-27）：左墙上一段假墙，墙面跟别的墙一模一样；
+        //    带着钥匙走到它跟前（不去送锁，拿去撞墙）它就能走过去，开了就一直开着，里面的人不会被关住。
+        //    屋里有金币和彩蛋成就，只有真人自己拿，不影响过关。 ──
+        function escSecretSolids(R, S, zEnd) {
+            let H = ESCAPE.halfW, z0 = S.z - S.d / 2, z1 = S.z + S.d / 2, top = zEnd + 3, bot = ESCAPE.zMin - 3;
+            R.solids[0] = { x: -H - 1.5, z: (bot + z0) / 2, w: 3, d: z0 - bot };
+            R.solids.splice(1, 0, { x: -H - 1.5, z: (z1 + top) / 2, w: 3, d: top - z1 }, { x: -H - 1.5, z: S.z, w: 3, d: S.d, secret: true });
+            R.solids.push({ x: -H - 18.5, z: S.z, w: 3, d: S.d + 6 }, { x: -H - 11, z: z0 - 1.5, w: 18, d: 3 }, { x: -H - 11, z: z1 + 1.5, w: 18, d: 3 });
+        }
+        function escSecretBuild(R, S) {
+            let H = ESCAPE.halfW, ftex = escStoneTex(false).clone(); ftex.needsUpdate = true; ftex.repeat.set(1, 1);
+            let fl = new THREE.Mesh(new THREE.PlaneGeometry(14, S.d), new THREE.MeshLambertMaterial({ map: ftex, color: 0xffe9b0 }));
+            fl.rotation.x = -Math.PI / 2; fl.position.set(-H - 10, 0.05, S.z); escAddMesh(fl);
+            R.secret = { open: false, got: 0, coins: [] };
+            for (let i = 0; i < 5; i++) {
+                let g = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 0.4, 16), new THREE.MeshBasicMaterial({ color: 0xffc107 }));
+                g.rotation.x = Math.PI / 2; let c = escAddMesh(new THREE.Group()); c.add(g);
+                escPart(new THREE.CylinderGeometry(1.0, 1.0, 0.46, 16), 0xffe082, 0, 0, 0, true, c).rotation.x = Math.PI / 2;
+                c.position.set(-H - 5.5 - i * 2.2, 3.2 + (i % 2) * 0.8, S.z + (i - 2) * 1.2);
+                R.secret.coins.push(c);
+            }
+        }
+        function escSecretTick(R, dt) {
+            let S = R.lv.secret, H = ESCAPE.halfW; if (!S || !R.secret) return;
+            if (!R.secretOpen) {
+                R.mechs.forEach(function (M) {
+                    if (M.def.type !== 'key' || M.keyCarrier < 0) return;
+                    let c = R.actors[M.keyCarrier];
+                    if (c && Math.hypot(c.p.x + H, c.p.z - S.z) < 6) { R.secretOpen = true; try { sfxPlay([330, 262, 392], 0.25, 0.08, 'triangle'); } catch (e) { } }
+                });
+            }
+            let me = R.actors.filter(function (a) { return a.isPlayer; })[0];
+            R.secret.coins.forEach(function (c, i) {
+                if (!c.visible) return;
+                c.rotation.y += dt * 3;
+                if (me && Math.hypot(me.p.x - c.position.x, me.p.z - c.position.z) < 3.5 && me.p.y < 6) {
+                    c.visible = false; R.secret.got++; try { sfxChime(1); } catch (e) { }
+                    if (me.p.x < -H - 3) {
+                        if (achEgg('你不该来这里')) { try { coinsAdd(null, 30); blazeFlash('你不该来这里，不过金币归你了'); } catch (e) { } }
+                    }
+                }
+            });
+            if (me && R.secretOpen && me.p.x < -H - 3 && !R.secret.met) { R.secret.met = true; achEgg('你不该来这里') && (function () { try { coinsAdd(null, 30); blazeFlash('你不该来这里，不过金币归你了'); } catch (e) { } })(); }
+        }
         function escBuildLevel() {
             let R = escapeRoom, lv = R.lv, H = ESCAPE.halfW, WH = ESCAPE.wallH;
             let zEnd = lv.finish + 20, len = zEnd - ESCAPE.zMin;
@@ -657,7 +702,9 @@
                 { x: 0, z: ESCAPE.zMin - 1.5, w: H * 2 + 6, d: 3 },
                 { x: 0, z: zEnd + 1.5, w: H * 2 + 6, d: 3 }
             ].concat((lv.walls || []).map(function (w) { return { x: w.x, z: w.z, w: w.w, d: w.d }; }));
+            if (lv.secret) escSecretSolids(R, lv.secret, zEnd);
             R.solids.forEach(function (s) { escStoneWall(s, WH); });
+            if (lv.secret) escSecretBuild(R, lv.secret);
             // 墙上的火把有金属支座和焰心。
             for (let z = 10; z < zEnd - 5; z += 34) {
                 for (let side of [-1, 1]) escSconce(side * (H - 0.4), z, side);
@@ -1308,6 +1355,7 @@
                 else if (a.ai && host) escAiMove(a, dt);
                 if (a.isPlayer || (a.ai && host)) { escHazards(a); escUpdateCheckpoint(a); }
             });
+            escSecretTick(R, dt);
             if (host && R.started) escMechTick(dt);
             if (R.netOn) escapeNetTick(dt);
             if (host && R.started && !R.over) {
