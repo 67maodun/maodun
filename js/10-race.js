@@ -70,8 +70,25 @@
             { no: 7, name: '花园迷阵', segs: ['straight', 'zigzag', 'bounce', 'zigzag', 'gaps', 'boost', 'zigzag', 'narrow'] },
             { no: 8, name: '河湾', segs: ['straight', 'gaps', 'fork', 'chasm', 'boost', 'gaps', 'narrow', 'fork', 'chasm', 'bounce', 'gaps'] },
             { no: 9, name: '山顶', segs: ['straight', 'bounce', 'chasm', 'spinner', 'crumble', 'lift', 'gate', 'narrow', 'chasm'] },
-            { no: 10, name: '最后一关', segs: ['straight', 'gate', 'fork', 'spinner', 'chasm', 'crumble', 'fork', 'lift', 'narrow', 'gaps', 'zigzag', 'fork', 'bounce', 'boost', 'gate'] }
+            { no: 10, name: '最后一关', segs: ['straight', 'gate', 'fork', 'spinner', 'chasm', 'crumble', 'fork', 'lift', 'narrow', 'gaps', 'zigzag', 'fork', 'bounce', 'boost', 'gate'] },
+            { no: 11, name: '今日赛道', daily: true, segs: [] }
         ];
+        // 今日赛道：按日期当种子拼段，同一天谁来跑都一样，每天不一样。难的段（旋转横杆、裂谷、扫杆闸）最多 3 个，不连着出，不进记录榜
+        function raceDailySegs() {
+            let d = new Date(), seed = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+            let rnd = function () { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+            for (let i = 0; i < 5; i++) rnd();
+            let hard = { spinner: 1, chasm: 1, gate: 1 }, out = ['straight'], nHard = 0, n = 9;
+            while (out.length < n) {
+                let c = RACE_SEGS[Math.floor(rnd() * RACE_SEGS.length)].id, last = out[out.length - 1];
+                if (c === 'straight' || c === last) continue;
+                if (hard[c] && (nHard >= 3 || hard[last])) continue;
+                if (c === 'fork' && out.filter(function (x) { return x === 'fork'; }).length >= 2) continue;
+                if (hard[c]) nHard++;
+                out.push(c);
+            }
+            return out;
+        }
         // 当前这局的记录榜 key：固定地图是 'm编号'，淘汰赛是 'r轮次'
         function raceRecKey() { return race && race.fixedMap != null ? 'm' + RACE_MAPS[race.fixedMap].no : 'r' + (race.round + 1); }
 
@@ -1447,7 +1464,7 @@
             let segLenArr = race.duo ? RACE_DUO.segLen : RACE.segLen;
             let eventId = race.round === 0 ? 'none'
                 : RACE_EVENTS[1 + Math.floor(Math.random() * (RACE_EVENTS.length - 1))].id;
-            if (race.fixedMap != null) { raceBuildTrack(0, RACE_MAPS[race.fixedMap].segs.slice()); eventId = 'none'; }
+            if (race.fixedMap != null) { if (RACE_MAPS[race.fixedMap].daily) RACE_MAPS[race.fixedMap].segs = raceDailySegs(); raceBuildTrack(0, RACE_MAPS[race.fixedMap].segs.slice()); eventId = 'none'; }
             else raceBuildTrack(segLenArr[Math.min(idx, segLenArr.length - 1)], null);
             if (race.net) bc.postMessage({ type: 'RACE_ROUND', target: '*', sender: gState.id, round: idx, segs: race.segs, event: eventId });
             raceApplyRoundCommon(eventId);
@@ -1618,7 +1635,7 @@
         // 固定地图跑完：不淘汰，记完赛时间（进这张图的记录榜），按完赛顺序列前 8 名
         function raceMapOver(order) {
             let idx = race.fixedMap, mp = RACE_MAPS[idx], me = race.racers[0];
-            if (me.finished) raceSubmitRecord('m' + mp.no, me.time);
+            if (me.finished && !mp.daily) raceSubmitRecord('m' + mp.no, me.time);
             let lines = order.slice(0, 8).map(function (r, i) {
                 return (i + 1) + '. ' + r.name + (r.finished ? '　' + r.time.toFixed(2) + 's' : '　未完赛') + (r === me ? '　← 你' : '');
             }).join('<br>');
@@ -1627,7 +1644,7 @@
             if (me.finished && me.place <= 3) sfxChime(4); else sfxBuzz();
             showSysModal(title, lines, [
                 { label: '再跑一次', color: '#5cb85c', onClick: function () { raceExit(); raceMapStart(idx); } },
-                { label: '记录榜', color: '#455a64', onClick: function () { raceExit(); raceBoardOpen('m' + mp.no); } },
+                mp.daily ? { label: '明天换一条', color: '#455a64', onClick: function () { raceExit(); } } : { label: '记录榜', color: '#455a64', onClick: function () { raceExit(); raceBoardOpen('m' + mp.no); } },
                 { label: '返回大厅', color: '#888', onClick: function () { raceExit(); } }
             ]);
         }
@@ -1774,7 +1791,7 @@
                 return '<button onclick="' + js + '" style="margin:2px; padding:4px 8px; font-size:12px; ' +
                     'background:' + (on ? '#5e35b1' : '#eee') + '; color:' + (on ? '#fff' : '#666') + '; border:none;">' + txt + '</button>';
             };
-            let mapTabs = RACE_MAPS.map(function (m) { return btn(race_boardSeg === 'm' + m.no, "race_boardSeg='m" + m.no + "';raceBoardRender()", m.no + ' ' + m.name); }).join('');
+            let mapTabs = RACE_MAPS.filter(function (m) { return !m.daily; }).map(function (m) { return btn(race_boardSeg === 'm' + m.no, "race_boardSeg='m" + m.no + "';raceBoardRender()", m.no + ' ' + m.name); }).join('');
             let tabs = [1, 2, 3, 4, 5].map(function (n) { return btn(race_boardSeg === n, 'race_boardSeg=' + n + ';raceBoardRender()', '第 ' + n + ' 轮'); }).join('');
             let mp = isMap ? RACE_MAPS[+race_boardSeg.slice(1) - 1] : null;
             document.getElementById('race-board-body').innerHTML =

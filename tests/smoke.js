@@ -2769,13 +2769,28 @@ async function enterExit(tab, key) {
         }
 
 
+        if (want('RD1')) {
+            // RD1 竞速今日赛道：同一天拼出来一样、第一段直跑道、难段不超过 3 个且不连着、岔路不超过 2 个；起一局能跑起来，不进记录榜
+            const T = await openTab(chrome, url);
+            const d = JSON.parse(await T.eval(`(function () {
+                let a = raceDailySegs(), b = raceDailySegs(), hard = { spinner: 1, chasm: 1, gate: 1 };
+                let nh = a.filter(function (x) { return hard[x]; }).length, adj = a.some(function (x, i) { return i && hard[x] && hard[a[i - 1]]; });
+                return JSON.stringify({ same: a.join() === b.join(), first: a[0] === 'straight', n: a.length, nh: nh, adj: adj, forks: a.filter(function (x) { return x === 'fork'; }).length, ok: a.every(function (id) { return RACE_SEGS.some(function (s) { return s.id === id; }); }) });
+            })()`));
+            const bad = [];
+            if (!(d.same && d.first && d.n === 9 && d.nh <= 3 && !d.adj && d.forks <= 2 && d.ok)) bad.push('拼段不对 ' + JSON.stringify(d));
+            await T.eval(`nav('screen-lobby'); raceMapStart(10); true;`);
+            if (!(await until(T, `race && race.fixedMap === 10 && race.segs.length === 9 && race.racers.length >= 8`, 20000))) bad.push('今日赛道没起来');
+            report('RD1 竞速今日赛道', bad.length === 0, bad.join(' / '));
+            await T.close();
+        }
         if (want('RM1')) {
             // RM1 竞速 10 张固定地图（编号 + 名字）：每张段落固定、第一段直跑道；记录榜在大厅里点得开（以前弹层放在仓库界面里面，大厅里看不见）；
             // 每张地图一个榜；起一张图跑完记进这张图的榜、不淘汰
             const bad = [];
             const T = await openTab(chrome, url);
-            const d = JSON.parse(await T.eval(`JSON.stringify({ n: RACE_MAPS.length, names: RACE_MAPS.map(function (m) { return m.no + m.name; }), badSeg: RACE_MAPS.filter(function (m) { return m.segs[0] !== 'straight' || m.segs.some(function (id) { return !RACE_SEGS.some(function (s) { return s.id === id; }); }); }).length, btns: document.querySelectorAll('#race-maps button').length })`));
-            if (d.n !== 10 || d.names.join() !== '1新手草坪,2老宅走廊,3地窖迷宫,4迷雾坟地,5废弃工厂,6钟楼,7花园迷阵,8河湾,9山顶,10最后一关' || d.badSeg || d.btns !== 10) bad.push('地图表 ' + JSON.stringify(d));
+            const d = JSON.parse(await T.eval(`JSON.stringify({ n: RACE_MAPS.length, names: RACE_MAPS.map(function (m) { return m.no + m.name; }), badSeg: RACE_MAPS.filter(function (m) { return !m.daily; }).filter(function (m) { return m.segs[0] !== 'straight' || m.segs.some(function (id) { return !RACE_SEGS.some(function (s) { return s.id === id; }); }); }).length, btns: document.querySelectorAll('#race-maps button').length })`));
+            if (d.n !== 11 || d.names.join() !== '1新手草坪,2老宅走廊,3地窖迷宫,4迷雾坟地,5废弃工厂,6钟楼,7花园迷阵,8河湾,9山顶,10最后一关,11今日赛道' || d.badSeg || d.btns !== 11) bad.push('地图表 ' + JSON.stringify(d));
             // 大厅里点「记录榜」看得见
             await T.eval(`selectGameMode('race'); document.querySelector('#race-only button[onclick="raceBoardOpen(1)"]').click(); true;`);
             const b = JSON.parse(await T.eval(`(function(){ let r = document.getElementById('race-board').getBoundingClientRect(); return JSON.stringify({ w: r.width, h: r.height, rows: document.querySelectorAll('#race-board-body span').length, tabs: document.querySelectorAll('#race-board-body button').length }); })()`));
@@ -18552,7 +18567,7 @@ async function enterExit(tab, key) {
             // RF1 竞速岔路：固定地图都有岔路、牌子三块、AI 分开走、三条路用时差在 2 秒内、不会因为岔路卡死
             const bad = [];
             const N = await openTab(chrome, url);
-            const r0 = JSON.parse(await N.eval(`JSON.stringify({ rows: RACE_MAPS.map(function (m) { return m.segs.filter(function (x) { return x === 'fork'; }).length; }), seg: RACE_SEGS.some(function (x) { return x.id === 'fork'; }) })`));
+            const r0 = JSON.parse(await N.eval(`JSON.stringify({ rows: RACE_MAPS.filter(function (m) { return !m.daily; }).map(function (m) { return m.segs.filter(function (x) { return x === 'fork'; }).length; }), seg: RACE_SEGS.some(function (x) { return x.id === 'fork'; }) })`));
             if (!r0.seg) bad.push('岔路没进段落表');
             if (!(r0.rows.every(function (n) { return n <= 3; }) && r0.rows.filter(function (n) { return n >= 1; }).length >= 6)) bad.push('固定地图岔路数不对 ' + r0.rows.join(','));
             await N.eval(`nav('screen-lobby'); raceMapStart(0); true;`);

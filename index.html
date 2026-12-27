@@ -1424,6 +1424,7 @@
                 <button onclick="raceMapStart(7)" style="margin:0; background:#b2dfdb; color:#004d40; border:none; padding:7px 0; font-size:12px;">8 河湾</button>
                 <button onclick="raceMapStart(8)" style="margin:0; background:#b2dfdb; color:#004d40; border:none; padding:7px 0; font-size:12px;">9 山顶</button>
                 <button onclick="raceMapStart(9)" style="margin:0; background:#b2dfdb; color:#004d40; border:none; padding:7px 0; font-size:12px;">10 最后一关</button>
+                <button onclick="raceMapStart(10)" style="margin:0; grid-column:1 / 3; background:#ffe082; color:#5d4037; border:none; padding:7px 0; font-size:12px;">今日赛道　每天一条，不进记录榜</button>
             </div>
             <button onclick="raceBoardOpen(1)" style="width:100%; margin:6px 0 0; background:#455a64; color:#fff; border:none; padding:8px 0; font-size:13px;">记录榜</button>
             <button id="race-testcard-btn" onclick="raceTestPickCard()" style="width:100%; margin:6px 0 0; background:#eceff1; color:#607d8b; border:1px solid #cfd8dc; padding:7px 0; font-size:12px;">测试：自选牌，随机</button>
@@ -1964,7 +1965,7 @@
 
     <script>
         // B4：版本号。每次发版手动加一（同一天多次发版就把最后的 -N 加一）。B5 拆文件后，脚本地址也带这个版本号。
-        const GAME_VERSION = '2026.11.5-399';
+        const GAME_VERSION = '2026.11.5-400';
         // B5：脚本拆到 js/ 下面，按这个顺序执行（顺序不能乱，后面的文件要用前面定义的东西）。
         // 地址后面带 ?v=版本号，发新版时浏览器一定拿新文件，不会一半新一半旧。
         // L1：所有文件同时下载（异步），页面上显示"加载中 n/17"；全部到齐、页面也解析完以后再执行。
