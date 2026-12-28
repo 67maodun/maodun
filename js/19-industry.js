@@ -4291,7 +4291,7 @@
             try {
                 let grid = document.getElementById('game-mode-select');
                 if (grid && !document.getElementById('btn-mode-industry')) {
-                    let b = document.createElement('button'); b.id = 'btn-mode-industry'; b.textContent = '猫盾工业 测试版';
+                    let b = document.createElement('button'); b.id = 'btn-mode-industry'; b.innerHTML = '猫盾工业<br><span style="font-size:9px; background:#ff9800; color:#fff; border-radius:6px; padding:0 5px;">测试版</span>';   /* #33 测试版单独一个小徽章，不再孤零零折到第二行 */
                     b.style.cssText = 'display:none; margin:0; font-size:11px; padding:7px 2px;';
                     b.onclick = function () { selectGameMode('industry'); };
                     let lb = document.getElementById('btn-mode-lab');
