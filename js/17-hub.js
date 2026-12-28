@@ -903,7 +903,7 @@
                 for (let k = cand.length - 1; k > 0; k--) { let m = Math.floor(Math.random() * (k + 1)), t = cand[k]; cand[k] = cand[m]; cand[m] = t; }
                 let spots = cand.slice(0, 5).map(function (q) { return { x: q[0], z: q[1], rot: Math.random() * 6.28, sc: 4 }; });
                 sleepCatStart({
-                    scene: scene, range: 16, dy: 12, feed: { cat: 0 },
+                    scene: scene, range: 16, dy: 12, feed: { cat: 0 }, follow: true,
                     clockPos: { x: -26, z: 14 }, winPos: { x: 42, z: 54, rot: Math.PI },
                     shieldCfg: { x: 14, z: 40, body: function () { return h0.mesh; }, face: function () { return h0.faceDir; } },
                     spots: spots,

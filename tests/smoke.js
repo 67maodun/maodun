@@ -18535,6 +18535,49 @@ async function enterExit(tab, key) {
             await N.close();
             report('EN1 猫和小房子一进大厅就摆好、不变透明、默认名 67猫盾', bad.length === 0, bad.join(' / '));
         }
+        if (want('FL1')) {
+            // FL1 猫跟随：摸完猫醒来一直跟着，速度慢，一次一只，按让猫睡觉走回原位；奇怪角落的猫不跟；离开大厅都睡回去
+            const bad = [];
+            const N = await openTab(chrome, url);
+            await N.eval(`nav('screen-lobby'); if (typeof hub === 'undefined' || !hub) hubBegin(); true;`);
+            if (!(await until(N, `typeof hub !== 'undefined' && hub && SLEEPCAT.run && SLEEPCAT.run.cats.length >= 11`, 30000))) bad.push('大厅没起来');
+            else {
+                const r = JSON.parse(await N.eval(`(async function () {
+                    let o = {}, sl = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); }, R = SLEEPCAT.run;
+                    let cs = R.cats.filter(function (c) { return !c.bugTo && !eggsHouseBlocks(c.g.position.x, c.g.position.z, true) && c !== R.fat; });
+                    let a = cs[0], b = cs[1];
+                    hub.p.set(a.g.position.x + 5, 0, a.g.position.z + 5); a.petT = 0; a.petAt = 0; sleepCatPet(a);
+                    o.follow = a.following === true;
+                    // 走开 40，看它是不是慢慢跟过来
+                    let hx = a.home.x, hz = a.home.z; hub.p.set(a.g.position.x + 40, 0, a.g.position.z); hub.vy = 0;
+                    let d0 = Math.hypot(hub.p.x - a.g.position.x, hub.p.z - a.g.position.z); await sl(1000);
+                    let d1 = Math.hypot(hub.p.x - a.g.position.x, hub.p.z - a.g.position.z);
+                    o.slow = d1 < d0 - 3 && d1 > d0 - 25;
+                    let w = 0; while (Math.hypot(hub.p.x - a.g.position.x, hub.p.z - a.g.position.z) > 12 && w++ < 100) await sl(100);
+                    o.arrive = Math.hypot(hub.p.x - a.g.position.x, hub.p.z - a.g.position.z) <= 12;
+                    // 换一只：前一只回去
+                    hub.p.set(b.g.position.x + 5, 0, b.g.position.z + 5); b.petT = 0; b.petAt = 0; sleepCatPet(b);
+                    o.one = b.following === true && !a.following && a.goHome === true;
+                    sleepCatFollowStop(R);
+                    o.stop = !b.following && b.goHome === true;
+                    let w2 = 0; while ((a.goHome || b.goHome) && w2++ < 400) await sl(100);
+                    o.home = Math.hypot(a.g.position.x - hx, a.g.position.z - hz) < 1 && !b.goHome;
+                    // 怪角落的猫不跟
+                    let bc = R.cats.filter(function (c) { return c.bugTo; })[0]; hub.p.set(bc.g.position.x + 5, 0, bc.g.position.z + 5); bc.petT = 0; bc.petAt = 0; sleepCatPet(bc);
+                    o.bugNo = !bc.following;
+                    // 隔很远（复位之后）蹦到旁边
+                    hub.p.set(a.g.position.x + 5, 0, a.g.position.z + 5); a.petT = 0; a.petAt = 0; sleepCatPet(a); hub.p.set(a.g.position.x + 300, 0, a.g.position.z);
+                    await sl(400); o.warp = Math.hypot(hub.p.x - a.g.position.x, hub.p.z - a.g.position.z) < 30;
+                    return JSON.stringify(o);
+                })()`));
+                Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('FL1 ' + k + ' 不对'); });
+                await N.eval(`hubExit(); true;`);
+                if (await N.eval(`!!document.getElementById('sleepcat-follow-btn')`)) bad.push('离开大厅按钮还在');
+            }
+            if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
+            await N.close();
+            report('FL1 猫跟随：摸完一直跟、慢、一次一只、让猫睡觉走回去', bad.length === 0, bad.join(' / '));
+        }
         if (want('SC3')) {
             // SC3 大厅盾牌：地上有盾，走过去捡起；正对着猫举盾挡住那一爪不被推并给成就无效！；背对或没举照常被推
             const bad = [];

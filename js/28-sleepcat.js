@@ -86,6 +86,13 @@
             b.innerText = (gState.control === 'pad' ? '摸摸' : '摸摸 ' + String(keyOf('all', 'sleepcat') || 'v').toUpperCase());
             b.onclick = function () { sleepCatPetNear(); };
             document.body.appendChild(b); R.hint = b;
+            if (o.follow) {
+                let fb = document.createElement('button'); fb.id = 'sleepcat-follow-btn'; fb.type = 'button';
+                fb.style.cssText = 'position:fixed; right:14px; bottom:260px; z-index:40; display:none; padding:8px 12px; border:2px solid #fff; border-radius:18px; background:#7e57c2; color:#fff; font:bold 14px system-ui,sans-serif; box-shadow:0 2px 6px rgba(0,0,0,.35); cursor:pointer;';
+                fb.innerText = (gState.control === 'pad' ? '让猫睡觉' : '让猫睡觉 ' + String(keyOf('hub', 'catSleep') || 'x').toUpperCase());
+                fb.onclick = function () { sleepCatFollowStop(R); };
+                document.body.appendChild(fb); R.followBtn = fb;
+            }
             if (o.shieldCfg) sleepCatShieldInit(R);
             if (o.feed) {
                 let f = document.createElement('button');
@@ -112,6 +119,7 @@
             if (R.hint && R.hint.parentNode) R.hint.parentNode.removeChild(R.hint);
             if (R.sh) { if (R.sh.item && R.sh.item.parent) R.sh.item.parent.remove(R.sh.item); if (R.sh.mesh && R.sh.mesh.parent) R.sh.mesh.parent.remove(R.sh.mesh); if (R.sh.btn && R.sh.btn.parentNode) R.sh.btn.parentNode.removeChild(R.sh.btn); if (R.sh.dbtn && R.sh.dbtn.parentNode) R.sh.dbtn.parentNode.removeChild(R.sh.dbtn); if (R.sh.plat && R.sh.plat.parent) R.sh.plat.parent.remove(R.sh.plat); if (R.sh.cdEl && R.sh.cdEl.parentNode) R.sh.cdEl.parentNode.removeChild(R.sh.cdEl); }
             if (R.feedBtn && R.feedBtn.parentNode) R.feedBtn.parentNode.removeChild(R.feedBtn);
+            if (R.followBtn && R.followBtn.parentNode) R.followBtn.parentNode.removeChild(R.followBtn);
             (R.fish || []).forEach(function (f) { if (f.m.parent) f.m.parent.remove(f.m); });
             SLEEPCAT.pets = { cat: null, n: 0, t: 0 };
         }
@@ -146,9 +154,10 @@
             let show = !!near && R.still >= 0.5 && !busy;
             R.shown = show ? near : null;
             R.hint.style.display = show ? 'block' : 'none';
+            if (R.o.follow && p) sleepCatFollowTick(R, dt, now / 1000, p);
             R.cats.forEach(function (c) { sleepCatAnim(c, dt, now / 1000); });
             if (R.ghostT > 0) R.ghostT -= dt;
-            if (p) R.cats.forEach(function (c) { let dd = Math.hypot(c.g.position.x - p.x, c.g.position.z - p.z); c.g.visible = dd < 60; c.far = dd > 30; c.farz = dd > 55; c.sh.visible = !c.far; c.tail.visible = !c.far; c.eyes.forEach(function (e) { e.visible = !c.far; }); });
+            if (p) R.cats.forEach(function (c) { let dd = Math.hypot(c.g.position.x - p.x, c.g.position.z - p.z); c.g.visible = dd < 60 || !!c.following; c.far = c.following ? false : dd > 30; c.farz = c.following ? true : dd > 55; c.sh.visible = !c.far; c.tail.visible = !c.far; c.eyes.forEach(function (e) { e.visible = !c.far; }); });
             if (p) {
                 (R.fish || []).forEach(function (f) { f.m.visible = Math.hypot(f.x - p.x, f.z - p.z) < 45; });
                 if (R.eggs) { if (R.eggs.win) R.eggs.win.g.visible = Math.hypot(R.eggs.win.g.position.x - p.x, R.eggs.win.g.position.z - p.z) < 110; if (R.eggs.clock) R.eggs.clock.visible = Math.hypot(R.eggs.clock.position.x - p.x, R.eggs.clock.position.z - p.z) < 110; }
@@ -176,11 +185,80 @@
             let k = R.gk < 0.02 ? 0 : R.gk;
             body.userData.gms.forEach(function (x) { x.m.opacity = x.o * (1 - 0.72 * k); x.m.transparent = k > 0 ? true : x.t; });
         }
+        // ── 猫跟随（作者 12-28，只在大厅 o.follow）：摸过的猫醒来，一直慢慢跟在你后面，一次一只；按"让猫睡觉"它走回原来的地方睡下 ──
+        // 复位：猫留在原地，慢慢走过来，隔得太远（超过 90）就直接蹦到你旁边。进房子：猫进不去，在门外等。离开大厅（进模式）：猫都睡回原位，回来重新摸。
+        const SLEEPCAT_FOLLOW_V = 14;
+        function sleepCatFollowSet(R, c) {
+            if (c.bugTo || c.following) return;
+            if (typeof eggsHouseBlocks === 'function' && eggsHouseBlocks(c.g.position.x, c.g.position.z, true)) return;   // 屋里的猫不跟
+            R.cats.forEach(function (x) { if (x.following) { x.following = false; x.goHome = true; } });
+            if (!c.home) c.home = { x: c.g.position.x, z: c.g.position.z, rot: c.g.rotation.y };
+            c.following = true; c.goHome = false; c.stuck = 0;
+            try { sleepCatMeow(0.7); blazeFlash('猫醒了，跟着你走'); } catch (e) { }
+        }
+        function sleepCatFollowStop(R) {
+            R = R || SLEEPCAT.run; if (!R) return;
+            R.cats.forEach(function (c) { if (c.following) { c.following = false; c.goHome = true; } });
+            try { blazeFlash('猫回去睡觉了'); } catch (e) { }
+        }
+        function sleepCatCanStand(x, z) {
+            if (typeof eggsHouseBlocks === 'function' && eggsHouseBlocks(x, z, true)) return false;
+            if (typeof bugNookPart === 'function' && bugNookPart(x, z)) return false;
+            if (typeof hubInHill === 'function' && hubInHill(x, 0, z)) return false;
+            return true;
+        }
+        function sleepCatStep(c, tx, tz, v, dt) {
+            let dx = tx - c.g.position.x, dz = tz - c.g.position.z, d = Math.hypot(dx, dz); if (d < 0.01) return 0;
+            let st = Math.min(d, v * dt), nx = c.g.position.x + dx / d * st, nz = c.g.position.z + dz / d * st;
+            if (!sleepCatCanStand(nx, nz)) {
+                if (sleepCatCanStand(nx, c.g.position.z)) nz = c.g.position.z; else if (sleepCatCanStand(c.g.position.x, nz)) nx = c.g.position.x; else return -1;
+            }
+            let mv = Math.hypot(nx - c.g.position.x, nz - c.g.position.z);
+            c.g.position.x = nx; c.g.position.z = nz;
+            if (mv > 0.001) { let ty = Math.atan2(dx, dz), r = c.g.rotation.y, df = Math.atan2(Math.sin(ty - r), Math.cos(ty - r)); c.g.rotation.y = r + df * Math.min(1, dt * 8); }
+            return mv;
+        }
+        function sleepCatFollowTick(R, dt, t, p) {
+            let any = false;
+            R.cats.forEach(function (c) {
+                c.walkT = Math.max(0, (c.walkT || 0) - dt);
+                if (c.following) {
+                    any = true;
+                    let d = Math.hypot(p.x - c.g.position.x, p.z - c.g.position.z);
+                    if (d > 90) {   // 隔太远（复位、传送之后）：蹦到你旁边
+                        for (let k = 0; k < 12; k++) { let a = k / 12 * 6.283, x = p.x + Math.cos(a) * 10, z = p.z + Math.sin(a) * 10; if (sleepCatCanStand(x, z)) { c.g.position.x = x; c.g.position.z = z; break; } }
+                        c.stuck = 0; return;
+                    }
+                    if (d > 8) {
+                        let r = sleepCatStep(c, p.x, p.z, SLEEPCAT_FOLLOW_V, dt);
+                        if (r > 0) { c.walkT = 0.2; c.stuck = 0; } else { c.stuck = (c.stuck || 0) + dt; if (c.stuck > 4 && d < 40) { for (let k = 0; k < 12; k++) { let a = k / 12 * 6.283, x = p.x + Math.cos(a) * 9, z = p.z + Math.sin(a) * 9; if (sleepCatCanStand(x, z)) { c.g.position.x = x; c.g.position.z = z; c.stuck = 0; break; } } } }
+                    } else { let dx = p.x - c.g.position.x, dz = p.z - c.g.position.z, ty = Math.atan2(dx, dz), rr = c.g.rotation.y; c.g.rotation.y = rr + Math.atan2(Math.sin(ty - rr), Math.cos(ty - rr)) * Math.min(1, dt * 4); }
+                } else if (c.goHome && c.home) {
+                    let r = sleepCatStep(c, c.home.x, c.home.z, SLEEPCAT_FOLLOW_V, dt);
+                    if (r > 0) c.walkT = 0.2;
+                    if (r === 0 || r < 0 || Math.hypot(c.home.x - c.g.position.x, c.home.z - c.g.position.z) < 0.4) { c.g.position.x = c.home.x; c.g.position.z = c.home.z; c.g.rotation.y = c.home.rot; c.goHome = false; }
+                }
+            });
+            if (R.followBtn) R.followBtn.style.display = any ? 'block' : 'none';
+        }
+        // 醒着走路的样子：身子一颠一颠，睁眼，尾巴摆，不冒 zzz
+        function sleepCatWalkAnim(c, dt, t) {
+            let awake = c.following || c.goHome;
+            if (!awake) return false;
+            let w = c.walkT > 0 ? 1 : 0;
+            c.body.scale.y = 1; c.body.position.y = 0.3 + Math.abs(Math.sin(t * 9)) * 0.07 * w;
+            c.head.position.y = 0.4 + Math.abs(Math.sin(t * 9 + 1)) * 0.05 * w;
+            c.tail.rotation.y = 2.4 + Math.sin(t * 5) * 0.5;
+            c.eyes.forEach(function (e) { e.scale.y += (3 - e.scale.y) * 0.3; });
+            return true;
+        }
         function sleepCatAnim(c, dt, t) {
-            let breath = Math.sin(t * 1.8 + c.ph);
-            c.body.scale.y = 1 + breath * 0.06; c.body.position.y = 0.3 + breath * 0.015;
-            c.head.position.y = 0.36 + breath * 0.02;
-            c.tail.rotation.y = 2.4 + Math.sin(t * 0.9 + c.ph) * 0.35 * (Math.sin(t * 0.3 + c.ph) > 0.4 ? 1.6 : 0.4);
+            let breath = Math.sin(t * 1.8 + c.ph), awk = sleepCatWalkAnim(c, dt, t);
+            if (!awk) {
+                c.body.scale.y = 1 + breath * 0.06; c.body.position.y = 0.3 + breath * 0.015;
+                c.head.position.y = 0.36 + breath * 0.02;
+                c.tail.rotation.y = 2.4 + Math.sin(t * 0.9 + c.ph) * 0.35 * (Math.sin(t * 0.3 + c.ph) > 0.4 ? 1.6 : 0.4);
+            }
             let pet = c.petT > 0;
             if (pet) c.petT = Math.max(0, c.petT - dt);
             let u = pet ? 1 - c.petT / SLEEPCAT_PET_LEN : 0;
@@ -195,7 +273,7 @@
                 let s = Math.sin(Math.min(1, u) * Math.PI);
                 c.head.rotation.z = Math.sin(u * 10) * 0.12 * s; c.head.rotation.x = -0.18 * s;
                 c.eyes.forEach(function (e) { e.scale.y = 1 + s * 1.2; });
-            } else { c.head.rotation.z *= 0.85; c.head.rotation.x *= 0.85; c.eyes.forEach(function (e) { e.scale.y += (1 - e.scale.y) * 0.2; }); }
+            } else { c.head.rotation.z *= 0.85; c.head.rotation.x *= 0.85; if (!awk) c.eyes.forEach(function (e) { e.scale.y += (1 - e.scale.y) * 0.2; }); }
             if (c.swatT > 0) {
                 c.swatT = Math.max(0, c.swatT - dt); let u2 = 1 - c.swatT / 1.1, s2 = Math.sin(Math.min(1, u2) * Math.PI);
                 c.eyes.forEach(function (e) { e.scale.y = 1 + s2 * 3.5; });
@@ -258,6 +336,7 @@
             let P = SLEEPCAT.pets, now = performance.now();
             if (c.petT > 0 && now - (c.petAt || 0) < 350) return;   // 连点太快不算
             c.petAt = now;
+            if (SLEEPCAT.run && SLEEPCAT.run.o.follow) sleepCatFollowSet(SLEEPCAT.run, c);
             if (P.cat !== c || now - P.t > 3000) P.n = 0;
             P.cat = c; P.t = now; P.n++;
             // 一下摸 6.7 秒；摸的时候再按，继续摸、照样数一下（连摸十下的成就不用等十个 6.7 秒）
@@ -273,6 +352,7 @@
             if (!A.c.catlover) { A.c.catlover = 1; achCheck('catlover'); }
         }
         keyRegister('all', 'sleepcat', 'v', '摸猫、喂猫', null);
+        keyRegister('hub', 'catSleep', 'x', '让猫睡觉', function (e) { if (SLEEPCAT.run && SLEEPCAT.run.cats.some(function (c) { return c.following; })) { sleepCatFollowStop(SLEEPCAT.run); if (e && e.preventDefault) e.preventDefault(); } });
         keyRegister('hub', 'sleepcatDrop', 'q', '丢盾', function (e) { if (sleepCatShieldDrop() && e && e.preventDefault) e.preventDefault(); });
         (function () {
             let k = keyEntry('all', 'sleepcat');
