@@ -18514,6 +18514,27 @@ async function enterExit(tab, key) {
             await N.close();
             report('BG1 好玩的 bug 角落', bad.length === 0, bad.join(' / '));
         }
+        if (want('EN1')) {
+            // EN1 进大厅同一帧猫和小房子就摆好；摸猫踩猫自己身体不变透明；新号名字框预填 67猫盾，没填也用它
+            const bad = [];
+            const N = await openTab(chrome, url, { noLobby: true });
+            for (let i = 0; i < 100; i++) { if (await N.eval(`!!document.getElementById('player-id') && typeof requestLobbyAccess === 'function'`).catch(() => false)) break; await W(100); }
+            const v = await N.eval(`(function () { localStorage.removeItem('TH_lastId'); document.getElementById('player-id').value = ''; idPrefill(); return document.getElementById('player-id').value; })()`);
+            if (v !== '67猫盾') bad.push('名字框预填是 ' + v);
+            await N.eval(`document.getElementById('player-id').value = ''; requestLobbyAccess(); true;`);
+            if (!(await until(N, `typeof hub !== 'undefined' && !!hub && !!SLEEPCAT.run`, 15000))) bad.push('没进大厅');
+            else {
+                if (!(await N.eval(`/^67猫盾/.test(gState.id)`))) bad.push('没填名字没用默认名：' + await N.eval(`gState.id`));
+                // 拆掉重建，在同一个同步段里看
+                const r = JSON.parse(await N.eval(`(function () { let endFn = hubExit; if (endFn) endFn(); hubBegin(); let R = SLEEPCAT.run; return JSON.stringify({ eggs: !!(R.eggs && R.eggs.win), cats: R.cats.length, notGhost: !/sleepCatGhost\\(R/.test(sleepCatLoop.toString()) }); })()`));
+                if (!r.eggs) bad.push('钟和小房子没在同一帧摆好');
+                if (r.cats < 11) bad.push('猫只有 ' + r.cats + ' 只，屋里的没摆出来');
+                if (!r.notGhost) bad.push('身体还在变透明');
+            }
+            if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
+            await N.close();
+            report('EN1 猫和小房子一进大厅就摆好、不变透明、默认名 67猫盾', bad.length === 0, bad.join(' / '));
+        }
         if (want('SC3')) {
             // SC3 大厅盾牌：地上有盾，走过去捡起；正对着猫举盾挡住那一爪不被推并给成就无效！；背对或没举照常被推
             const bad = [];

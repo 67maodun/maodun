@@ -99,6 +99,8 @@
                 if (R.fat && sleepCatFedLeft() > 0) sleepCatFishTopUp(R, 3);
             }
             SLEEPCAT.run = R;
+            // 钟和小房子、屋里的猫一开始就摆好，不等循环第一帧（不然晚几秒才冒出来）
+            if (o.clockPos && typeof eggsLobbyTick === 'function') { try { let p0 = o.pos && o.pos(); if (p0) eggsLobbyTick(R, 0, performance.now() / 1000, p0); } catch (e) { } }
             R.raf = requestAnimationFrame(sleepCatLoop);
         }
         function sleepCatStop() {
@@ -146,7 +148,6 @@
             R.hint.style.display = show ? 'block' : 'none';
             R.cats.forEach(function (c) { sleepCatAnim(c, dt, now / 1000); });
             if (R.ghostT > 0) R.ghostT -= dt;
-            sleepCatGhost(R, dt, (R.ghostT > 0 || R.cats.some(function (c) { return c.petT > 0; })) ? 1 : (R.sh && R.sh.has && R.sh.k > 0.5 ? 0.7 : 0));
             if (p) R.cats.forEach(function (c) { let dd = Math.hypot(c.g.position.x - p.x, c.g.position.z - p.z); c.g.visible = dd < 60; c.far = dd > 30; c.farz = dd > 55; c.sh.visible = !c.far; c.tail.visible = !c.far; c.eyes.forEach(function (e) { e.visible = !c.far; }); });
             if (p) {
                 (R.fish || []).forEach(function (f) { f.m.visible = Math.hypot(f.x - p.x, f.z - p.z) < 45; });

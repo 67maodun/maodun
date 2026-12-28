@@ -486,7 +486,7 @@
             if (!el || el.value) return;
             let last = '';
             try { last = localStorage.getItem('TH_lastId') || ''; } catch (e) { }
-            el.value = sanitizeId(last) || ('猫猫' + (1000 + Math.floor(Math.random() * 9000)));
+            el.value = sanitizeId(last) || '67猫盾';
         }
         idPrefill();
         // 从邀请链接来的：开始玩上面说一声是谁叫你来的
@@ -503,7 +503,7 @@
             // 跟设备挂钩的 UI 状态就没套上过，直接照默认值补一次。
             selectControl(gState.control);
             let raw = sanitizeId(document.getElementById('player-id').value.trim());
-            if (!raw) { showSysModal('错误', '请输入ID', [{ label: '确定' }]); return; }
+            if (!raw) raw = '67猫盾';   // 没填名字就用默认名
             let pid = resolvePlayerId(raw);
             pendingIdCheck = pid; bc.postMessage({ type: 'CHECK_ID', target: '*', id: pid });
             idCheckTimeout = setTimeout(() => { if (pendingIdCheck === pid) { pendingIdCheck = ''; proceedToLobby(pid); } }, 300);
