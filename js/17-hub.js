@@ -348,7 +348,7 @@
             let canJump = (now - (hub.lastGroundedAt || -9999) <= 120) && (hub.vy || 0) <= 0;
             let wantsJump = (now - (hub.lastJumpPressAt || -9999)) <= 150;
             if (canJump && wantsJump) {
-                hub.vy = HUB.jumpV; if (typeof eggsJumpCount === 'function') eggsJumpCount();
+                hub.vy = HUB.jumpV * (typeof propJumpMul === 'function' ? propJumpMul() : 1); if (typeof eggsJumpCount === 'function') eggsJumpCount();
                 hub.lastJumpPressAt = -9999; hub.lastGroundedAt = -9999;
             }
 
@@ -770,6 +770,7 @@
             }
             hubUnstick();
             bugNooksTick(dt);
+            if (typeof propsTick === 'function') propsTick(dt);
             if (hub.resetAnim > 0) { hub.resetAnim = Math.max(0, hub.resetAnim - dt); let u = 1 - hub.resetAnim / 0.7, k = u < 0.5 ? 1 - 0.0 : 1; hub.mesh.scale.setScalar(Math.min(1, u * 2.2) * (1 + 0.25 * Math.sin(Math.min(1, u) * Math.PI))); if (hub.resetAnim <= 0) hub.mesh.scale.setScalar(1); }
             hubBackdropTick(dt);
             hub.spd = Math.hypot(hub.p.x - prevPx, hub.p.z - prevPz) / dt;
@@ -956,6 +957,7 @@
             scene.remove(hub.mesh);
             if (hub.far) scene.remove(hub.far);
             if (typeof bugHeavenCleanup === 'function') bugHeavenCleanup();
+            if (typeof propsCleanup === 'function') propsCleanup();
             hub = null;
             let rb = document.getElementById('hub-reset-btn'); if (rb) rb.remove();
             hubTouchUI(false);

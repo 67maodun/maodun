@@ -18620,6 +18620,42 @@ async function enterExit(tab, key) {
             await N.close();
             report('FR1 加好友要对方同意', bad.length === 0, bad.join(' / '));
         }
+        if (want('PR1')) {
+            // PR1 大厅三个道具：走近拿起、一次一个；弹弹鞋跳更高会自己蹦；风车帽飘下来、按住能飞但有时间上限和高度上限；猫薄荷球猫醒来过去、球没了回去睡
+            const bad = [];
+            const N = await openTab(chrome, url);
+            await N.eval(`nav('screen-lobby'); if (typeof hub === 'undefined' || !hub) hubBegin(); true;`);
+            if (!(await until(N, `typeof hub !== 'undefined' && hub && SLEEPCAT.run && !!hub.props`, 30000))) bad.push('道具台没建');
+            else {
+                const r = JSON.parse(await N.eval(`(async function () {
+                    let o = {}, sl = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); }, P = hub.props;
+                    o.three = P.items.length === 3 && P.items.every(function (d) { return !!d.g.parent; });
+                    let go = function (id) { let d = PROPS.filter(function (x) { return x.id === id; })[0]; hub.p.set(d.x, 0, d.z); return sl(400); };
+                    await go('shoes'); o.shoes = P.eq === 'shoes' && propJumpMul() === 1.5 && propKnockMul() > 1;
+                    await go('hat'); o.one = P.eq === 'hat' && propJumpMul() === 1;
+                    // 风车帽：在天上按住，飞一会儿就没油了，不会超过高度上限
+                    hub.p.set(0, 20, 20); hub.vy = 0; P.held = true; P.fuel = PROP_FLY_MAX; let maxY = 0;
+                    for (let i = 0; i < 90; i++) { await sl(50); maxY = Math.max(maxY, hub.p.y); }
+                    o.fuelOut = P.fuel <= 0.05; o.cap = maxY <= PROP_FLY_TOP + 6;
+                    P.held = false; hub.p.set(0, 30, 20); hub.vy = -80; await sl(150); o.slowFall = hub.vy >= -9.5;
+                    propUse(); o.drop = P.eq === null;
+                    // 猫薄荷球
+                    await go('catnip'); o.catnip = P.eq === 'catnip';
+                    let R = SLEEPCAT.run, c = R.cats.filter(function (x) { return !x.bugTo && !x.heaven && !eggsHouseBlocks(x.g.position.x, x.g.position.z, true) && x !== R.fat; })[0];
+                    hub.p.set(c.g.position.x + 25, 0, c.g.position.z); P.ballCd = 0; propUse(); await sl(300);
+                    o.wake = c.nip === true && c.awake === true;
+                    let d0 = Math.hypot(c.g.position.x - P.ball.x, c.g.position.z - P.ball.z); await sl(1500);
+                    o.walk = Math.hypot(c.g.position.x - P.ball.x, c.g.position.z - P.ball.z) < d0;
+                    o.cd = P.ballCd > 20;
+                    P.ball.t = 0.01; await sl(300); o.end = !P.ball && !c.nip && c.goHome === true;
+                    return JSON.stringify(o);
+                })()`));
+                Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('PR1 ' + k + ' 不对'); });
+            }
+            if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
+            await N.close();
+            report('PR1 大厅道具：弹弹鞋、猫薄荷球、小风车帽', bad.length === 0, bad.join(' / '));
+        }
         if (want('SC3')) {
             // SC3 大厅盾牌：地上有盾，走过去捡起；正对着猫举盾挡住那一爪不被推并给成就无效！；背对或没举照常被推
             const bad = [];

@@ -437,7 +437,7 @@
                 c.swatPend -= dt; if (c.swatPend > 0) return;
                 if (c.swatWho === 'other') { sleepCatHitSfx(0.5); return; }
                 let dx = p.x - c.g.position.x, dz = p.z - c.g.position.z, d = Math.hypot(dx, dz);
-                let k = d < 0.1 ? 0 : 1, nx = k ? dx / d : 1, nz = k ? dz / d : 0, f = c.knock || 1;
+                let k = d < 0.1 ? 0 : 1, nx = k ? dx / d : 1, nz = k ? dz / d : 0, f = (c.knock || 1) * (typeof propKnockMul === 'function' ? propKnockMul() : 1);
                 if (sleepCatShieldBlock(R, nx, nz)) { c.dazeT = 1.2; try { sfxPlay([1500, 2100], 0.25, 0.05, 'triangle'); } catch (e) { } return; }
                 if (c.bugTo && typeof bugNookPush === 'function' && bugNookPush(c)) { sleepCatHitSfx(1); return; }
                 if (R.o.push) R.o.push(nx, nz, 9 * f);
