@@ -1,15 +1,15 @@
-# 测试页部署（作者 12-28）：/proto/ 永远是 main 上最新的代码，不管冒烟过没过，可能有 bug。
-# 每次推 main 都跑，不等冒烟。
+# 测试页部署（作者 12-27、12-28）：每次推 main 都直接上线 /proto/，不等冒烟，里面永远是 main 最新的代码（可能有 bug，作者要的）。/proto/ 是一整份游戏页，tools/make-proto.js 从 index.html 现生成，proto/js/ 里的同名文件换掉主游戏的，存档加前缀不碰主游戏的。网址带 ?proto=1 进正式游戏，大厅里有一键测试。
 #
-# Pages 一次只能发一整份，所以这里发的是：「上一次冒烟加部署成功的提交」当正式根目录（一个字不动）
-# 加上 proto/，proto/ 里是最新代码的一份拷贝（proto/head/）和生成的测试页。正式部署（smoke-deploy.yml）
-# 也用同样的办法带上最新的 proto/，两边互不清掉对方。
+# 部署的是整个仓库，所以这里不能直接发 main：main 上可能有还没测过的代码。
+# 做法：正式部分取「上一次冒烟加部署成功的提交」当底，一行不变；/proto/ 另用现在 main 的 index.html 和全部 js/ 生成，
+# js/ 全部当覆盖文件放进 proto/js/，所以测试页跑的是最新代码，正式游戏跑的还是测过的。
 
 name: Proto deploy
 
 on:
   push:
     branches: [main]
+    paths-ignore: ['docs/**']
   workflow_dispatch:
 
 permissions:
@@ -38,15 +38,21 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          sha=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/smoke-deploy.yml/runs?branch=main&status=success&per_page=1" --jq '.workflow_runs[0].head_sha' || true)
-          if [ -z "$sha" ] || [ "$sha" = "null" ]; then echo "还没有成功的正式部署，正式根目录先用最新代码"; sha="$GITHUB_SHA"; fi
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/smoke-deploy.yml/runs?branch=main&status=success&per_page=1" --jq '.workflow_runs[0].head_sha')
+          [ -n "$sha" ] && [ "$sha" != "null" ] || { echo "找不到上一次成功的部署"; exit 1; }
           echo "底：$sha"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
-      - name: 底加上最新代码的测试页
+      - name: 用现在的代码生成测试页，放到底上
         run: |
-          cp tools/build-proto-site.sh /tmp/build-proto-site.sh
+          rm -rf /tmp/head && mkdir /tmp/head
+          git archive "$GITHUB_SHA" | tar -x -C /tmp/head
+          mkdir -p /tmp/head/proto/js
+          cp -n /tmp/head/js/*.js /tmp/head/proto/js/    # 全部当覆盖，测试页跑最新的 js；proto/js 里已有的同名文件优先
+          (cd /tmp/head && node tools/make-proto.js)
           git checkout -q "${{ steps.base.outputs.sha }}"
-          /tmp/build-proto-site.sh "$GITHUB_SHA"
+          rm -rf proto
+          cp -r /tmp/head/proto proto
+          ls proto proto/js | head -20
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

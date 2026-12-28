@@ -23,8 +23,7 @@ if (html.indexOf(fetchOld) < 0) { console.error('index.html 里找不到加载�
 html = html.replace(fetchOld, "fetch((PROTO_OVER[f] || f) + '?v=' + GAME_VERSION + ((PROTO_OVER[f] || /^proto\\//.test(f)) ? '&p=' + Date.now() : ''))");
 
 // 2 前缀存档的脚本，放在最前面，base 指回上一级
-const BASE = process.env.MAKE_PROTO_BASE || '../';   // 部署时测试页带着最新代码的一份拷贝在 proto/head/，base 指过去
-const shim = `<base href="${BASE}">
+const shim = `<base href="../">
     <script>
     // 测试页：存档加前缀，不碰主游戏的（tools/make-proto.js 生成）
     (function () {

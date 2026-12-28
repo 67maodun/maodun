@@ -1,37 +1,37 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>猫猫地牢</title>
+<title>猫猫探洞</title>
 <style>
-:root{--bg:#14120f;--pan:#211d18;--line:#3a332a;--fg:#ece6d8;--dim:#a39b88;--gold:#e0b25a;--red:#e0604f;--grn:#7fc97a}
+:root{--bg:#fff1cf;--pan:#fff9e6;--line:#e8c98a;--fg:#4a3418;--dim:#8a6a3a;--gold:#e8710a;--red:#d9503c;--grn:#3f9a3a}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,"Noto Sans SC",sans-serif;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 #app{max-width:480px;margin:0 auto;padding:8px 10px 14px;display:flex;flex-direction:column;gap:6px;min-height:100%}
 #hud{display:flex;justify-content:space-between;font-size:14px}
 #hud b{color:var(--gold);font-weight:600}
-canvas{width:100%;aspect-ratio:1;background:#0b0a08;border-radius:8px;display:block}
+canvas{width:100%;aspect-ratio:1;background:#fff1cf;border-radius:8px;display:block}
 #log{min-height:3.6em;color:var(--dim);font-size:14px}
 #log div:last-child{color:var(--fg)}
 #pad{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .dp{display:grid;grid-template-columns:repeat(3,58px);grid-template-rows:repeat(3,58px);gap:5px}
 .k{border-radius:10px;border:1px solid var(--line);background:var(--pan);color:var(--fg);font:600 18px system-ui;cursor:pointer;padding:0}
-.k:active{background:#3a332a}
+.k:active{background:#f5deaa}
 .k:focus-visible,.opt:focus-visible,.btn:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
 .it{display:flex;flex-direction:column;gap:6px}
 .it .k{width:110px;height:58px;font-size:15px}
-#ov{position:fixed;inset:0;background:#0a0908ee;display:none;align-items:flex-start;justify-content:center;padding:12px;overflow:auto;z-index:5}
+#ov{position:fixed;inset:0;background:rgba(255,241,207,.94);display:none;align-items:flex-start;justify-content:center;padding:12px;overflow:auto;z-index:5}
 #ov.on{display:flex}
 .card{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:16px;width:100%;max-width:440px}
 h1{margin:0 0 4px;font-size:26px;color:var(--gold)}h2{margin:0 0 8px;color:var(--gold);font-size:19px}
 p{margin:6px 0;color:var(--dim)}
 .btn{margin-top:10px;padding:11px 20px;border-radius:8px;border:0;background:var(--gold);color:#2a1d00;font:600 16px system-ui;cursor:pointer;width:100%}
-.opt{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;margin:6px 0;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:#0003;color:var(--fg);font:14px system-ui;cursor:pointer}
+.opt{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;margin:6px 0;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--fg);font:14px system-ui;cursor:pointer}
 .opt small{color:var(--dim);display:block}
 .opt:disabled{opacity:.4;cursor:default}.opt b{color:var(--gold)}
 .sec{margin-top:12px;color:var(--dim);font-size:13px;border-top:1px solid var(--line);padding-top:8px}
 .bs{font-size:13px;color:var(--dim);margin:3px 0}.bs b{color:var(--fg)}
 .ug{display:grid;grid-template-columns:1fr 1fr;gap:6px}.ug .opt{margin:0;flex-direction:column;align-items:flex-start}
 .it{display:grid!important;grid-template-columns:repeat(2,96px);grid-auto-rows:58px;gap:5px}.it .k{width:96px!important;font-size:14px!important}
-.stage{position:relative}#pad{position:absolute;left:6px;right:6px;bottom:6px;pointer-events:none;align-items:flex-end}#pad .dp,#pad .it{pointer-events:auto}#pad .dp{grid-template-columns:repeat(3,48px);grid-template-rows:repeat(3,48px);gap:4px}#pad .k{background:#1d1814aa;border-color:#ffffff33;backdrop-filter:blur(2px)}#pad .k:active{background:#5a4a38cc}#pad .it{grid-template-columns:repeat(2,84px)!important;grid-auto-rows:40px!important;gap:4px}#pad .it .k{height:40px}#pad .it .k{width:84px!important;font-size:13px!important}
+.stage{position:relative}#pad{position:absolute;left:6px;right:6px;bottom:6px;pointer-events:none;align-items:flex-end}#pad .dp,#pad .it{pointer-events:auto}#pad .dp{grid-template-columns:repeat(3,48px);grid-template-rows:repeat(3,48px);gap:4px}#pad .k{background:#fff9e6dd;border-color:#e8c98a;backdrop-filter:blur(2px)}#pad .k:active{background:#f5deaacc}#pad .it{grid-template-columns:repeat(2,84px)!important;grid-auto-rows:40px!important;gap:4px}#pad .it .k{height:40px}#pad .it .k{width:84px!important;font-size:13px!important}
 </style>
 <div id="app">
 <div id="hud"><span id="h1"></span><span id="h2"></span></div>
@@ -63,7 +63,7 @@ const OFFERS=[
 {id:'iron',n:'铁壁',d:'受到的伤害减 1，每 5 步敌人多动一次',f:R=>{R.armor++;R.slow=true}},
 {id:'wind',n:'疾风',d:'每 3 步有一步敌人不动，受到的伤害加 1',f:R=>{R.fast=true;R.extra++}},
 {id:'pact',n:'牺牲',d:'血回满，最大血减 2',f:R=>{R.max=Math.max(4,R.max-2);R.hp=R.max}},
-{id:'greed',n:'贪心',d:'本局得魂加五成，之后敌人多 1 点血',f:R=>{R.soulMul+=.5;R.ehp++}},
+{id:'greed',n:'贪心',d:'本局得糖加五成，之后敌人多 1 点血',f:R=>{R.soulMul+=.5;R.ehp++}},
 {id:'vital',n:'肉盾',d:'最大血加 3，攻击减 1，最低 1',f:R=>{R.max+=3;R.hp+=3;R.atk=Math.max(1,R.atk-1)}}];
 const DSC={barrel:'把桶推到怪身上，炸了',chain:'一个桶把旁边的桶也引爆了',oilfire:'油烧起来了，一大片',burnkill:'怪自己走进火里烧死了',shatter:'打碎冻住的怪，伤害翻倍',thaw:'火把冻住的怪化开了'};
 if(!META.disc)META.disc={};
@@ -149,20 +149,20 @@ function altar(){state='altar';const c=OFFERS.slice().sort(()=>Math.random()-.5)
 $('cd').innerHTML='<h2>祭坛</h2><p>三选一，有得有失，选了不能退。</p>'+c.map((o,i)=>'<button class="opt" data-i="'+i+'"><span><b>'+o.n+'</b><small>'+o.d+'</small></span></button>').join('')+'<button class="btn" id="skip">不拿</button>';$('ov').classList.add('on');
 $('cd')._c=c;document.querySelectorAll('#cd .opt').forEach(b=>b.onclick=()=>altarPick(+b.dataset.i));$('skip').onclick=()=>altarPick(-1)}
 function altarPick(i){const c=$('cd')._c;if(i>=0&&c&&c[i]){c[i].f(G.R);log('得到：'+c[i].n+'。')}$('ov').classList.remove('on');state='play';ui();draw()}
-function endRun(win){state='over';const gain=Math.floor((G.floor*4+G.kills+(win?30:0))*G.R.soulMul);META.souls+=gain;META.runs++;if(G.floor>META.best)META.best=G.floor;saveMeta();menu(win?'你打倒了石头人':'你死了','到第 '+G.floor+' 层，打倒 '+G.kills+' 个，得魂 '+gain+'。')}
+function endRun(win){state='over';const gain=Math.floor((G.floor*4+G.kills+(win?30:0))*G.R.soulMul);META.souls+=gain;META.runs++;if(G.floor>META.best)META.best=G.floor;saveMeta();menu(win?'你打倒了石头人':'你死了','到第 '+G.floor+' 层，打倒 '+G.kills+' 个，得糖 '+gain+'。')}
 const UPG=[{k:'hp',n:'加血',d:'开局最大血加 2',m:5,c:l=>10+l*10},{k:'atk',n:'利刃',d:'开局攻击加 1',m:2,c:l=>30+l*40},{k:'pot',n:'药囊',d:'开局多一瓶药',m:3,c:l=>12+l*14},{k:'bomb',n:'炸弹袋',d:'开局带一颗炸弹',m:1,c:l=>25},{k:'map',n:'识路',d:'开局就知道每层楼梯在哪，只对第一层',m:1,c:l=>40}];
-function menu(title,sub){state='menu';let h='<h1>'+(title||'猫猫地牢')+'</h1><p>'+(sub||'回合制，你走一步敌人走一步。往下打 8 层，最底层有石头人。死了就重来，魂能换永久强化。')+'</p>';
-h+='<canvas id="ban" width="400" height="110" style="width:100%;aspect-ratio:400/110;border-radius:10px;margin:6px 0;display:block"></canvas><button class="btn" id="go">下去</button>';h+='<div class="sec">魂 <b style="color:var(--gold)">'+META.souls+'</b>　最深 '+META.best+' 层　已玩 '+META.runs+' 局</div>';
-h+='<div class="ug">';UPG.forEach(u=>{const l=META[u.k]||0;const full=l>=u.m;const c=u.c(l);h+='<button class="opt" data-u="'+u.k+'"'+(full||META.souls<c?' disabled':'')+'><span><b>'+u.n+' '+l+'/'+u.m+'</b><small>'+u.d+'</small></span><span>'+(full?'满':c+' 魂')+'</span></button>'});
+function menu(title,sub){state='menu';let h='<h1>'+(title||'猫猫探洞')+'</h1><p>'+(sub||'回合制，你走一步敌人走一步。往下打 8 层，最底层有石头人。倒下了就重来，糖能换永久强化。')+'</p>';
+h+='<canvas id="ban" width="400" height="110" style="width:100%;aspect-ratio:400/110;border-radius:10px;margin:6px 0;display:block"></canvas><button class="btn" id="go">下去</button>';h+='<div class="sec">糖 <b style="color:var(--gold)">'+META.souls+'</b>　最深 '+META.best+' 层　已玩 '+META.runs+' 局</div>';
+h+='<div class="ug">';UPG.forEach(u=>{const l=META[u.k]||0;const full=l>=u.m;const c=u.c(l);h+='<button class="opt" data-u="'+u.k+'"'+(full||META.souls<c?' disabled':'')+'><span><b>'+u.n+' '+l+'/'+u.m+'</b><small>'+u.d+'</small></span><span>'+(full?'满':c+' 糖')+'</span></button>'});
 h+='</div><div class="sec">见过的敌人</div>';Object.keys(ET).forEach(k=>{h+='<div class="bs">'+(META.seen[k]?'<b>'+ET[k].n+'</b> 血'+ET[k].hp+' 伤'+ET[k].dmg+'，'+ET[k].rule:'<b>？？？</b> 遇到才知道')+'</div>'});
-h+='<div class="sec">地牢里的花样 '+Object.keys(DSC).filter(k=>META.disc[k]).length+' / '+Object.keys(DSC).length+'</div><div class="bs">油会烧，桶能推，推到怪身上会炸。冰瓶冻住的怪，打一下伤害翻倍。</div>';Object.keys(DSC).forEach(k=>{if(META.disc[k])h+='<div class="bs"><b>'+DSC[k]+'</b></div>'});$('cd').innerHTML=h;banner();$('ov').classList.add('on');
+h+='<div class="sec">洞里的花样 '+Object.keys(DSC).filter(k=>META.disc[k]).length+' / '+Object.keys(DSC).length+'</div><div class="bs">油会烧，桶能推，推到怪身上会炸。冰瓶冻住的怪，打一下伤害翻倍。</div>';Object.keys(DSC).forEach(k=>{if(META.disc[k])h+='<div class="bs"><b>'+DSC[k]+'</b></div>'});$('cd').innerHTML=h;banner();$('ov').classList.add('on');
 document.querySelectorAll('#cd [data-u]').forEach(b=>b.onclick=()=>{const u=UPG.find(x=>x.k===b.dataset.u),l=META[u.k]||0,c=u.c(l);if(l<u.m&&META.souls>=c){META.souls-=c;META[u.k]=l+1;saveMeta();menu(title,sub)}});$('go').onclick=newRun;$('go').focus()}
 function ui(){const R=G.R;$('h1').innerHTML='第 <b>'+G.floor+'</b> 层　血 <b>'+R.hp+'/'+R.max+'</b>';$('h2').innerHTML='攻 <b>'+R.atk+'</b>　甲 <b>'+R.armor+'</b>';$('bh').textContent='喝药 '+G.pot;$('bb').textContent='炸弹 '+G.bomb;$('bs').textContent='卷轴 '+G.scr;$('bf').textContent='火瓶 '+G.fireb;$('bi').textContent='冰瓶 '+G.iceb;$('log').innerHTML=G.log.map(s=>'<div>'+s+'</div>').join('')}
-function draw(){const x=ctx;x.setTransform(1,0,0,1,0,0);x.fillStyle='#0b0a08';x.fillRect(0,0,N*TS,N*TS);
+function draw(){const x=ctx;x.setTransform(1,0,0,1,0,0);x.fillStyle='#fff1cf';x.fillRect(0,0,N*TS,N*TS);
 // 手机竖屏：按键盖在地图下半部分，猫在下半就把地图往上提，猫始终站在按键上面
 const cy=innerWidth<560&&G&&G.p?Math.min(0,250-(G.p.y*TS+TS/2)):0;x.save();x.translate(0,cy);drawMap();x.restore()}
-function drawMap(){const x=ctx;x.fillStyle='#0b0a08';x.fillRect(0,-N*TS,N*TS,3*N*TS);
-for(let j=0;j<N;j++)for(let i=0;i<N;i++){if(!G.seen[j][i])continue;const v=vis(i,j);if(G.map[j][i]===1){x.fillStyle=v?'#3b3429':'#26221b';x.fillRect(i*TS,j*TS,TS-1,TS-1)}else{const nb=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]].some(([a,b])=>T(i+a,j+b)===1);if(nb){x.fillStyle=v?'#1a1713':'#13110e';x.fillRect(i*TS,j*TS,TS,TS)}}}
+function drawMap(){const x=ctx;x.fillStyle='#fff1cf';x.fillRect(0,-N*TS,N*TS,3*N*TS);
+for(let j=0;j<N;j++)for(let i=0;i<N;i++){if(!G.seen[j][i])continue;const v=vis(i,j);if(G.map[j][i]===1){x.fillStyle=v?'#e8b86a':'#f0cf94';x.fillRect(i*TS,j*TS,TS-1,TS-1)}else{const nb=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]].some(([a,b])=>T(i+a,j+b)===1);if(nb){x.fillStyle=v?'#fff9e6':'#f6ecd0';x.fillRect(i*TS,j*TS,TS,TS)}}}
 for(const k of G.oil){const[i,j]=k.split(',').map(Number);if(!G.seen[j][i])continue;x.fillStyle=vis(i,j)?'#1e1a12':'#17140f';x.fillRect(i*TS+2,j*TS+2,TS-5,TS-5);x.fillStyle='#ffffff14';x.fillRect(i*TS+6,j*TS+6,10,3)}
 for(const[k,t]of G.fire){const[i,j]=k.split(',').map(Number);if(!G.seen[j][i])continue;x.fillStyle='rgba(255,'+(110+Math.floor(Math.random()*60))+',40,'+(.35+.15*t)+')';x.fillRect(i*TS,j*TS,TS-1,TS-1);x.fillStyle='#ffd27a';x.beginPath();x.moveTo(i*TS+TS/2,j*TS+5);x.lineTo(i*TS+TS-8,j*TS+TS-6);x.lineTo(i*TS+8,j*TS+TS-6);x.fill()}
 for(const b of G.barrels){if(!vis(b.x,b.y))continue;x.fillStyle='#8a5a2b';x.beginPath();x.arc(b.x*TS+TS/2,b.y*TS+TS/2,TS/2-4,0,6.283);x.fill();x.strokeStyle='#5a3a1a';x.lineWidth=2;x.stroke();x.fillStyle='#ffd27a';x.font='700 13px system-ui';x.textAlign='center';x.fillText('桶',b.x*TS+TS/2,b.y*TS+TS/2+5)}
@@ -171,8 +171,8 @@ if(G.altar&&G.seen[G.altar.y][G.altar.x]){x.fillStyle='#8f7bd8';x.fillRect(G.alt
 for(const it of G.items){if(!vis(it.x,it.y))continue;x.fillStyle=it.k==='pot'?'#e0604f':it.k==='bomb'?'#555':it.k==='fire'?'#ff8a3d':it.k==='ice'?'#8fd6ff':'#6aa5e0';x.beginPath();x.arc(it.x*TS+TS/2,it.y*TS+TS/2,7,0,6.283);x.fill();x.fillStyle='#fff';x.font='700 11px system-ui';x.textAlign='center';x.fillText(it.k==='pot'?'药':it.k==='bomb'?'炸':it.k==='fire'?'火':it.k==='ice'?'冰':'卷',it.x*TS+TS/2,it.y*TS+TS/2+4)}
 for(const e of G.ens){if(!vis(e.x,e.y))continue;const T0=ET[e.t];x.fillStyle=T0.c;const px=e.x*TS,py=e.y*TS;x.fillRect(px+3,py+3,TS-6,TS-6);x.fillStyle='#111';x.font='700 17px system-ui';x.textAlign='center';x.fillText(T0.g,px+TS/2,py+TS/2+6);
  if(e.fz>0){x.fillStyle='rgba(150,220,255,.55)';x.fillRect(px+2,py+2,TS-4,TS-4);x.strokeStyle='#dff4ff';x.lineWidth=2;x.strokeRect(px+2,py+2,TS-4,TS-4)}
- if((e.t==='knight'&&e.r===0)||e.ch){x.strokeStyle=e.ch?'#ff3b30':'#fff';x.lineWidth=3;x.strokeRect(px+1.5,py+1.5,TS-3,TS-3)}
- x.fillStyle='#000a';x.fillRect(px+3,py-1,TS-6,3);x.fillStyle='#e0604f';x.fillRect(px+3,py-1,(TS-6)*Math.max(0,e.hp/(T0.hp+(e.t==='boss'?0:G.R.ehp+Math.floor(G.floor/4)))),3);
+ if((e.t==='knight'&&e.r===0)||e.ch){x.strokeStyle=e.ch?'#ff8a3d':'#fff';x.lineWidth=3;x.strokeRect(px+1.5,py+1.5,TS-3,TS-3)}
+ x.fillStyle='#0004';x.fillRect(px+3,py-1,TS-6,3);x.fillStyle='#e0604f';x.fillRect(px+3,py-1,(TS-6)*Math.max(0,e.hp/(T0.hp+(e.t==='boss'?0:G.R.ehp+Math.floor(G.floor/4)))),3);
  if(e.t==='archer'&&e.ch){x.strokeStyle='rgba(255,59,48,.55)';x.lineWidth=2;x.beginPath();x.moveTo(px+TS/2,py+TS/2);x.lineTo(G.p.x*TS+TS/2,G.p.y*TS+TS/2);x.stroke()}
  if(e.t==='boss'&&e.ch){x.fillStyle='rgba(255,59,48,.25)';x.fillRect(px-TS,py-TS,TS*3,TS*3)}}
 x.fillStyle='#7fc97a';x.beginPath();x.arc(G.p.x*TS+TS/2,G.p.y*TS+TS/2,TS/2-4,0,6.283);x.fill();x.fillStyle='#0a1a08';x.font='700 16px system-ui';x.textAlign='center';x.fillText('我',G.p.x*TS+TS/2,G.p.y*TS+TS/2+6)}
@@ -194,18 +194,18 @@ function catSprite(x,px,py,ph){x.save();x.translate(px+TS/2,py+TS/2);const b=Mat
 const _draw=draw;
 draw=function(){_draw();if(!G||!G.seen)return;const x=ctx,ph=performance.now()/1000;
  x.fillStyle='rgba(255,255,255,.05)';for(let j=0;j<N;j++)for(let i=0;i<N;i++)if(G.seen[j][i]&&G.map[j][i]===1&&(i*7+j*3)%5===0)x.fillRect(i*TS+5,j*TS+5,3,3);
- if(G.seen[G.stairs.y][G.stairs.x]){const sx=G.stairs.x*TS,sy=G.stairs.y*TS;x.fillStyle='#1a1713';x.fillRect(sx,sy,TS,TS);for(let k=0;k<4;k++){x.fillStyle='hsl(40,'+(40-k*8)+'%,'+(50-k*9)+'%)';x.fillRect(sx+3+k*2,sy+4+k*6,TS-6-k*4,5)}}
- for(const e of G.ens){if(!vis(e.x,e.y))continue;const px=e.x*TS,py=e.y*TS;x.fillStyle=e.fz>0?'#24323a':'#1a1713';x.fillRect(px+2,py+2,TS-4,TS-4);monSprite(x,e.t,px,py,ph);
+ if(G.seen[G.stairs.y][G.stairs.x]){const sx=G.stairs.x*TS,sy=G.stairs.y*TS;x.fillStyle='#fff9e6';x.fillRect(sx,sy,TS,TS);for(let k=0;k<4;k++){x.fillStyle='hsl(40,'+(40-k*8)+'%,'+(50-k*9)+'%)';x.fillRect(sx+3+k*2,sy+4+k*6,TS-6-k*4,5)}}
+ for(const e of G.ens){if(!vis(e.x,e.y))continue;const px=e.x*TS,py=e.y*TS;x.fillStyle=e.fz>0?'#cfe9f5':'#fff9e6';x.fillRect(px+2,py+2,TS-4,TS-4);monSprite(x,e.t,px,py,ph);
   if(e.fz>0){x.fillStyle='rgba(150,220,255,.55)';x.fillRect(px+2,py+2,TS-4,TS-4);x.strokeStyle='#dff4ff';x.lineWidth=2;x.strokeRect(px+2,py+2,TS-4,TS-4)}
-  if((e.t==='knight'&&e.r===0)||e.ch){x.strokeStyle=e.ch?'#ff3b30':'#fff';x.lineWidth=3;x.strokeRect(px+1.5,py+1.5,TS-3,TS-3)}
-  x.fillStyle='#000a';x.fillRect(px+3,py-1,TS-6,3);x.fillStyle='#e0604f';x.fillRect(px+3,py-1,(TS-6)*Math.max(0,e.hp/(ET[e.t].hp+(e.t==='boss'?0:G.R.ehp+Math.floor(G.floor/4)))),3)}
- const ppx=G.p.x*TS,ppy=G.p.y*TS;x.fillStyle='#1a1713';x.fillRect(ppx+2,ppy+2,TS-4,TS-4);catSprite(x,ppx,ppy,ph)};
+  if((e.t==='knight'&&e.r===0)||e.ch){x.strokeStyle=e.ch?'#ff8a3d':'#fff';x.lineWidth=3;x.strokeRect(px+1.5,py+1.5,TS-3,TS-3)}
+  x.fillStyle='#0004';x.fillRect(px+3,py-1,TS-6,3);x.fillStyle='#e0604f';x.fillRect(px+3,py-1,(TS-6)*Math.max(0,e.hp/(ET[e.t].hp+(e.t==='boss'?0:G.R.ehp+Math.floor(G.floor/4)))),3)}
+ const ppx=G.p.x*TS,ppy=G.p.y*TS;x.fillStyle='#fff9e6';x.fillRect(ppx+2,ppy+2,TS-4,TS-4);catSprite(x,ppx,ppy,ph)};
 if(!window.__dgLoop){window.__dgLoop=1;(function lp(){requestAnimationFrame(lp);if(G&&G.seen&&state==='play'&&!document.hidden)draw()})()}
 function banner(){const c=$('ban');if(!c)return;const x=c.getContext('2d');
  (function f(){if(!document.body.contains(c))return;requestAnimationFrame(f);const t=performance.now()/1000;
-  const g=x.createLinearGradient(0,0,0,110);g.addColorStop(0,'#1c1812');g.addColorStop(1,'#2a2318');x.fillStyle=g;x.fillRect(0,0,400,110);
-  x.fillStyle='#3b3429';for(let i=0;i<8;i++)for(let j=0;j<3;j++)x.fillRect(i*52+(j%2)*26-10,j*38+4,48,34);
-  x.fillStyle='#0b0a08';x.beginPath();x.moveTo(250,110);x.lineTo(250,40);x.quadraticCurveTo(300,0,350,40);x.lineTo(350,110);x.fill();
+  const g=x.createLinearGradient(0,0,0,110);g.addColorStop(0,'#ffe8b0');g.addColorStop(1,'#ffd98a');x.fillStyle=g;x.fillRect(0,0,400,110);
+  x.fillStyle='#e8b86a';for(let i=0;i<8;i++)for(let j=0;j<3;j++)x.fillRect(i*52+(j%2)*26-10,j*38+4,48,34);
+  x.fillStyle='#9fd8ff';x.beginPath();x.moveTo(250,110);x.lineTo(250,40);x.quadraticCurveTo(300,0,350,40);x.lineTo(350,110);x.fill();
   const fl=.7+.3*Math.sin(t*9);for(const tx of[230,370]){x.fillStyle='rgba(255,170,60,'+(.25*fl)+')';x.beginPath();x.arc(tx,40,26,0,7);x.fill();x.fillStyle='#ffb347';x.beginPath();x.ellipse(tx,38,5,9*fl,0,0,7);x.fill();x.fillStyle='#6b4a2a';x.fillRect(tx-2,46,4,16)}
   x.save();x.translate(110,66);Maodun.draw(x,0,34,2.6,{tt:t,mood:'happy'});
   x.fillStyle='#ccc';x.fillRect(24,-4,4,34);x.fillStyle='#e0b25a';x.fillRect(18,-6,16,4);x.restore()})()}

@@ -75,7 +75,7 @@ MG.reg({id:'n_button',name:'猫说',cat:'挑战',desc:'猫在台上下命令，�
 MG.reg({id:'n_suspect',name:'谁偷了鱼',cat:'挑战',desc:'看线索，找出偷鱼的猫。',how:'点线索，选嫌疑猫。',ctl:'',btns:['',''],frame:'games/n_suspect.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
 MG.reg({id:'n_chain',name:'连锁反应',cat:'动作',desc:'点一下炸开，看能连上多少。',how:'点一次，等它连锁。',ctl:'',btns:['',''],frame:'games/n_chain.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
 MG.reg({id:'o_mow',name:'猫盾割草',cat:'动作',desc:'割草式生存，武器练满能进化。',how:'摇杆走，自动攻击，升级时选强化。',ctl:'',btns:['',''],frame:'games/o_mow.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
-MG.reg({id:'o_space',name:'猫打外星人',cat:'动作',desc:'太空射击，十种武器，捡到就换。',how:'拖动战机，自动开火。',ctl:'',btns:['',''],frame:'games/o_space.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
+MG.reg({id:'o_space',name:'猫打软糖怪',cat:'动作',desc:'糖果星球上的射击，十种武器，捡到就换。',how:'拖动战机，自动开火。',ctl:'',btns:['',''],frame:'games/o_space.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
 MG.reg({id:'o_brick',name:'猫爪打砖块',cat:'动作',desc:'打砖块，连击、选强化、打猫头老大。',how:'拖动挡板接球打砖块。',ctl:'',btns:['',''],frame:'games/o_brick.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
 MG.reg({id:'o_dash',name:'冲刺猫闯关',cat:'动作',desc:'跑酷闯关，每日一关，还能跟自己的影子比。',how:'左右走，跳，冲刺。',ctl:'',btns:['',''],frame:'games/o_dash.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
 MG.reg({id:'n_fold',name:'对折一张纸',cat:'放置',desc:'给你一个高度，先折再量，看纸叠起来有没有它高。',how:'点纸折一下，折够了点量一量。',ctl:'',btns:['',''],frame:'games/n_fold.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
@@ -85,7 +85,7 @@ MG.reg({id:'n_settle',name:'来评评理',cat:'选择',desc:'两句话只有一�
 MG.reg({id:'n_review',name:'给地球打分',cat:'选择',desc:'读猫的评价，猜它给了几颗星。',how:'读完点星数。',ctl:'',btns:['',''],frame:'games/n_review.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
 MG.reg({id:'n_checklist',name:'人生清单',cat:'选择',desc:'过十个岁月，每次选一个做法，别让数值掉到零。',how:'点你选的做法。',ctl:'',btns:['',''],frame:'games/n_checklist.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
 MG.reg({id:'n_space',name:'从原子到宇宙',cat:'探索',desc:'从原子到整个宇宙，五样东西按从小到大点一遍。',how:'点最小的，再往大的点。点错三次这轮就算输。',ctl:'',btns:['',''],frame:'games/n_space.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
-MG.reg({id:'n_deep',name:'往深海里滑',cat:'探索',desc:'开着潜水艇往下沉，给深海里的动物拍照。',how:'拖着左右走，点鱼拍照。电池用完就上浮。',ctl:'',btns:['',''],frame:'games/n_deep.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
+MG.reg({id:'n_deep',name:'往珊瑚礁里滑',cat:'探索',desc:'开着潜水艇往下沉，给珊瑚礁里的动物拍照。',how:'拖着左右走，点鱼拍照。电池用完就上浮。',ctl:'',btns:['',''],frame:'games/n_deep.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
 MG.reg({id:'n_elevator',name:'太空电梯',cat:'探索',desc:'猫顺着缆绳往月亮爬，躲开一路上的东西，吃星星。',how:'点屏幕换到另一根绳。爬得越高越快。',ctl:'',btns:['',''],frame:'games/n_elevator.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
 MG.reg({id:'n_future',name:'宇宙的未来',cat:'探索',desc:'五件很久以后的事被打乱了，你把它们按先后顺序拖好。',how:'拖卡片换位置，最先发生的放最上面，点排好了看对错。',ctl:'',btns:['',''],frame:'games/n_future.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
 MG.reg({id:'n_alive',name:'谁同时活着',cat:'探索',desc:'请一个历史人物吃饭，把和他同时活过的人拖上圆桌，开饭后看生卒年条。',how:'拖名字上桌或拖下来，点开饭。坐错要扣分。',ctl:'',btns:['',''],frame:'games/n_alive.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
@@ -97,7 +97,7 @@ MG.reg({id:'n_army',name:'点兵布阵',cat:'策略',desc:'在格子里摆猫兵
 MG.reg({id:'n_stock',name:'猫股市',cat:'策略',desc:'三十天买卖股票，和两只猫比。',how:'点买卖，点下一天。',ctl:'',btns:['',''],frame:'games/n_stock.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
 MG.reg({id:'o_td',name:'猫守家塔防',cat:'策略',desc:'炮台挨着放有组合技，守住二十波。',how:'点空地放炮台，守住家。',ctl:'',btns:['',''],frame:'games/o_td.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
 MG.reg({id:'o_cards',name:'猫猫卡牌',cat:'策略',desc:'回合制卡牌，体力能存，捡宝贝一路打到石头人。',how:'点牌打出去，点结束回合。',ctl:'',btns:['',''],frame:'games/o_cards.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
-MG.reg({id:'o_dungeon',name:'猫猫地牢',cat:'策略',desc:'回合制地牢，油桶能点着，火会烧开。',how:'点方向走，碰到怪就打。',ctl:'',btns:['',''],frame:'games/o_dungeon.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
+MG.reg({id:'o_dungeon',name:'猫猫探洞',cat:'策略',desc:'回合制探洞，油桶能点着，火会烧开。',how:'点方向走，碰到怪就打。',ctl:'',btns:['',''],frame:'games/o_dungeon.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
 MG.reg({id:'n_stars',name:'记星座',cat:'安静',desc:'星座亮三秒就消失，凭记忆把星连回去。',how:'先看三秒，再点两颗星连一条线。',ctl:'',btns:['',''],frame:'games/n_stars.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
 MG.reg({id:'n_ambient',name:'听声辨景',cat:'安静',desc:'听一段混在一起的声音，猜这是哪儿。',how:'先点开始，听完选一个地方。',ctl:'',btns:['',''],frame:'games/n_ambient.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
 MG.reg({id:'o_calm',name:'夜塘',cat:'安静',desc:'点池塘长花，等客人来。',how:'点水面，等一等。',ctl:'',btns:['',''],frame:'games/o_calm.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
