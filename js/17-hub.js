@@ -313,6 +313,7 @@
             a.p.x = nx2; a.p.z = nz2;
             a.faceDir = { x: dx / n, z: dz / n };
         }
+        const HUB_PLAT_PAD = 2.6, HUB_PLAT_LEDGE = 1.6;   // 台子侧墙宽度（盖住猫盾半个身子）和托上台面的高度
         function hubGroundYAt(x, z, curY) {
             // curY 是这一帧之前的高度：平台只有在「玩家已经在它表面高度附近或更高」时才
             // 算脚下的地——不然贴着台阶下方走过去，x/z 一进台阶范围就会被直接吸到台阶顶上，
@@ -368,17 +369,22 @@
             // 之前只查"这一帧的目的地"这一个点，横着快速斜穿台子边角的时候，起点和终点
             // 可能都不在台子的判定框里，但中间那段路其实是穿过去的——沿着这段位移多采
             // 几个点一起查，不会再从边角"抄近道"穿过去。
-            let blockedBySide = false;
-            outer:
-            for (let s = 1; s <= 4; s++) {
-                let t = s / 4;
-                let sx = hub.p.x + (newX - hub.p.x) * t, sz = hub.p.z + (newZ - hub.p.z) * t;
+            // 台子侧面：一圈 HUB_PLAT_PAD 宽的墙，只挡比台面矮的人。贴着边斜着走能顺着滑（只动 x 或只动 z）；
+            // 脚离台面不到 HUB_PLAT_LEDGE 的（跳起来蹭到边）直接托上台面，不会卡在半空动不了
+            let blockedBySide = false, platHit = function (sx, sz) {
                 for (let i = 0; i < hub.platforms.length; i++) {
-                    let p = hub.platforms[i], pad = 3.5;
+                    let p = hub.platforms[i];
                     if (p.solid === false) continue;   // 塌掉的销毁平台没有实体，不挡人
-                    if (Math.abs(sx - p.x) < p.half + pad && Math.abs(sz - p.z) < p.half + pad &&
-                        prevY < p.y - 0.2 && prevY > p.y - 7) { blockedBySide = true; break outer; }
+                    if (Math.abs(sx - p.x) < p.half + HUB_PLAT_PAD && Math.abs(sz - p.z) < p.half + HUB_PLAT_PAD && prevY < p.y - 0.2 && prevY > p.y - 7) return p;
                 }
+                return null;
+            };
+            for (let s = 1; s <= 4 && !blockedBySide; s++) {
+                let t = s / 4, hp = platHit(hub.p.x + (newX - hub.p.x) * t, hub.p.z + (newZ - hub.p.z) * t);
+                if (!hp) continue;
+                if (prevY > hp.y - HUB_PLAT_LEDGE) { hub.p.y = prevY = hp.y; hub.vy = Math.max(0, hub.vy || 0) * 0.3; break; }   // 托上去
+                if (!platHit(newX, hub.p.z)) newZ = hub.p.z; else if (!platHit(hub.p.x, newZ)) newX = hub.p.x; else blockedBySide = true;
+                break;
             }
             // 山当墙：走进山里的那一步不走；贴着山边能顺着滑（只动 x 或只动 z）
             if (!blockedBySide && hubInHill(newX, prevY, newZ)) {
@@ -719,7 +725,7 @@
             if (typeof eggsHouseBlocks === 'function' && eggsHouseBlocks(x, z)) return false;
             if (!noPlat && typeof bugNookPart === 'function' && bugNookPart(x, z) === 'ring') return false;
             if (!noPlat) for (let i = 0; i < hub.platforms.length; i++) {
-                let p = hub.platforms[i], pad = 3.5;
+                let p = hub.platforms[i], pad = HUB_PLAT_PAD;
                 if (p.solid === false) continue;
                 if (Math.abs(x - p.x) < p.half + pad && Math.abs(z - p.z) < p.half + pad && hub.p.y < p.y - 0.2 && hub.p.y > p.y - 7) return false;
             }

@@ -16,7 +16,7 @@ name: Smoke test and deploy
 on:
   push:
     branches: [main]
-    paths-ignore: ['docs/**', 'proto/**']   # 只改文档的提交不跑冒烟也不部署，免得排队占着 CI（改了别的文件照跑）；只改 proto/ 的走 proto-deploy.yml
+    paths-ignore: ['docs/**', 'proto/**']   # 只改文档的提交不跑冒烟也不部署，免得排队占着 CI（改了别的文件照跑）；只改 proto/ 的只发测试页（proto-deploy.yml 每次推送都发）
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -76,8 +76,13 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - name: 生成测试页 proto/index.html
-        run: node tools/make-proto.js
+        with:
+          fetch-depth: 0
+      - name: 生成测试页 proto/（用 main 上最新的代码，不是这次推送的；/proto/ 永远是最新）
+        run: |
+          git fetch -q origin main
+          cp tools/build-proto-site.sh /tmp/build-proto-site.sh
+          /tmp/build-proto-site.sh origin/main
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
