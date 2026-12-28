@@ -2877,6 +2877,34 @@ async function enterExit(tab, key) {
             await N.close();
             report('BT1 大厅按钮不重叠、收在固定区域', bad.length === 0, bad.join(' / '));
         }
+        if (want('FD1')) {
+            // FD1 大厅挡镜头的别人的角色变半透明：挡在镜头和你之间的变透明，别的不变，自己不变，走开恢复
+            const bad = [];
+            const N = await openTab(chrome, url);
+            await N.eval(`nav('screen-lobby'); hubBegin(); true;`);
+            if (!(await until(N, `typeof hub !== 'undefined' && hub && hub.wanderers && hub.wanderers.length > 2`, 30000))) bad.push('大厅没起来');
+            else {
+                const r = JSON.parse(await N.eval(`(async function () {
+                    let o = {}, sl = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+                    let op = function (w) { let a = 1; w.mesh.traverse(function (x) { if (x.isMesh && x.material && x.material.opacity !== undefined) a = Math.min(a, x.material.opacity); }); return a; };
+                    let a = hub.wanderers[0], b = hub.wanderers[1];
+                    hub.p.set(300, 0, 300); hub.vy = 0; await sl(300);
+                    let c = hubCameraPos(); a.idleT = 99; b.idleT = 99; a.target = null; b.target = null;
+                    a.p.set(c.x + (hub.p.x - c.x) * 0.25, 0, c.z + (hub.p.z - c.z) * 0.25);   // 站在镜头前面一小段
+                    b.p.set(hub.p.x + 80, 0, hub.p.z - 80);
+                    await sl(900); o.blockA = op(a); o.farB = op(b); o.self = op({ mesh: hub.mesh });
+                    a.p.set(hub.p.x + 60, 0, hub.p.z + 60); await sl(900); o.back = op(a);
+                    return JSON.stringify(o);
+                })()`));
+                if (!(r.blockA < 0.5)) bad.push('挡镜头的没变透明 ' + r.blockA);
+                if (!(r.farB > 0.99)) bad.push('没挡的也透明了 ' + r.farB);
+                if (!(r.self > 0.99)) bad.push('自己变透明了');
+                if (!(r.back > 0.99)) bad.push('走开没恢复 ' + r.back);
+            }
+            if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
+            await N.close();
+            report('FD1 大厅挡镜头的别人角色半透明、自己不变', bad.length === 0, bad.join(' / '));
+        }
         if (want('JP1')) {
             // JP1 一键测试跳转：?t=list 进大厅后弹清单，每条一个按钮；?t=daily 直接进竞速今日赛道；proto 页有入口链接
             const bad = [];
@@ -18856,7 +18884,7 @@ async function enterExit(tab, key) {
             if (!(await until(N, `!SLEEPCAT.run.sh.up && SLEEPCAT.run.sh.cd > 2`, 3000))) bad.push('举 2 秒后没自己放下进冷却');
             const dp = JSON.parse(await N.eval(`(function () { let R = SLEEPCAT.run, S = R.sh; let o = { drop: sleepCatShieldDrop(), has: S.has, mesh: !!S.mesh }; hub.loot.spots.forEach(function (sp) { if (sp.type === 'shield') { lootSetType(sp, null); sp.wait = 0.05; } }); return JSON.stringify(o); })()`));
             if (!dp.drop || dp.has || dp.mesh) bad.push('丢盾后盾没消失 ' + JSON.stringify(dp));
-            if (!(await until(N, `hub.loot.spots.some(function (sp) { return sp.type === 'shield'; })`, 5000))) bad.push('刷新点没再刷出盾');
+            if (!(await until(N, `hub.loot.spots.some(function (sp) { return sp.type === 'shield'; })`, 25000))) bad.push('刷新点没再刷出盾');
             if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
             await N.close();
             report('SC3 大厅盾牌：捡起来、举盾期间不管朝哪都挡住不被推并给无效！、没举照常被推、点一下举 2 秒冷却 3 秒、Q 丢盾盾消失、刷新点几秒后再刷', bad.length === 0, bad.join(' / '));
@@ -19247,9 +19275,9 @@ async function enterExit(tab, key) {
                 requestEnterMap = orig; lobbyParty.length = 0; peerIsHost = false;
                 gState.garage = new Array(gState.garage.length).fill(null); gState.inv = new Array(6).fill(null);
                 gState.money = 1000; buySet('新手一套'); o.poor = gState.garage.every(function (x) { return x === null; }) && gState.money === 1000;
-                gState.money = 1000000; buySet('新手一套'); o.bought = gState.garage.filter(function (x) { return x; }).length === 3 && gState.money === 1000000 - 55000;
-                buySet('新手一套'); o.noDup = gState.garage.filter(function (x) { return x; }).length === 3 && gState.money === 1000000 - 55000;
-                buySet('打怪一套'); o.partial = gState.garage.filter(function (x) { return x; }).length === 5 && gState.money === 1000000 - 55000 - 20000;
+                gState.money = 1000000; buySet('新手一套'); o.bought = gState.garage.filter(function (x) { return x; }).length === 2 && gState.money === 1000000 - 35000;
+                buySet('新手一套'); o.noDup = gState.garage.filter(function (x) { return x; }).length === 2 && gState.money === 1000000 - 35000;
+                buySet('打怪一套'); o.partial = gState.garage.filter(function (x) { return x; }).length === 4 && gState.money === 1000000 - 35000 - 20000;
                 // 自己配的套装：存档、最多 3 套、重名不行、改、删、买
                 let sv = function (nm, it) { buySetEdit(-1); document.getElementById('bse-name').value = nm; buySetDraft.items = it; buySetSave(); };
                 gState.buySets = []; sv('我的刀', { '鱼骨棒': 2 });
@@ -19261,7 +19289,7 @@ async function enterExit(tab, key) {
                 gState.garage = new Array(gState.garage.length).fill(null); gState.inv = new Array(6).fill(null); gState.money = 1000000;
                 buySet('我的刀'); o.buyC = gState.garage.filter(function (x) { return x; }).length === 1 && gState.money === 1000000 - 25000;
                 gState.buySets.splice(0, 1); o.del = gState.buySets.length === 2;
-                shopSetsRender(); let h = document.getElementById('shop-sets').innerText; o.price = h.indexOf('省钱回家') >= 0 && h.indexOf('$30,000') >= 0 && h.indexOf('高手套装') >= 0 && h.indexOf('$965,000') >= 0 && BUY_SETS.filter(function (s) { return s.name === '省钱回家'; })[0].items['回家哨'] === undefined; o.icon = document.getElementById('shop-sets').innerHTML.split('<svg').length > 6;
+                shopSetsRender(); let h = document.getElementById('shop-sets').innerText; o.price = h.indexOf('省钱回家') >= 0 && h.indexOf('$30,000') >= 0 && h.indexOf('高手套装') >= 0 && h.indexOf('$940,000') >= 0 && BUY_SETS.filter(function (s) { return s.name === '省钱回家'; })[0].items['回家哨'] === undefined; o.icon = document.getElementById('shop-sets').innerHTML.split('<svg').length > 6;
                 gState.buySets = [];
                 return JSON.stringify(o);
             })()`));

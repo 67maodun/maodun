@@ -864,11 +864,15 @@
                 };
                 let un = achDotOn() ? achUnseen() : [], unG = {};
                 un.forEach(function (k) { unG[achKeyGroup(k)] = 1; });
-                let dot = function (gn) { return unG[gn] ? '<span style="display:inline-block; width:8px; height:8px; margin-left:6px; border-radius:50%; background:#ff5252; vertical-align:middle;"></span>' : ''; };
+                let dot = function (gn) { return unG[gn] || (gn === '已解锁' && Object.keys(unG).length) ? '<span style="display:inline-block; width:8px; height:8px; margin-left:6px; border-radius:50%; background:#ff5252; vertical-align:middle;"></span>' : ''; };
                 let doneOf = function (a) { return A.done[a.id] || Math.min(a.goal, achStat(a.stat)) >= a.goal; };
                 let sorted = function (l) { return achSortGot(l, doneOf).map(achRow).join(''); };
-                html += '<div style="max-height:52vh; overflow-y:auto; text-align:left;">' + sorted(ACH_LIST.filter(function (a) { return !a.egg && !a.g; })) +
-                    ACH_GROUPS.map(function (gn) { let l = ACH_LIST.filter(function (a) { return !a.egg && a.g === gn; }); return l.length ? '<div style="margin-top:10px; padding:4px; font-size:13px; font-weight:bold; color:#2c5d8f;">' + gn + dot(gn) + '</div>' + sorted(l) : ''; }).join('') +
+                // 已解锁的放整页最前面（新的在前），下面的分类里只剩没解锁的
+                let unl = ACH_LIST.filter(function (a) { return !a.egg && doneOf(a); }), anyDot = Object.keys(unG).length > 0;
+                html += '<div style="max-height:52vh; overflow-y:auto; text-align:left;">' +
+                    (unl.length ? '<div style="margin-top:2px; padding:4px; font-size:13px; font-weight:bold; color:#2e7d32;">已解锁 ' + unl.length + (anyDot ? dot('已解锁') : '') + '</div>' + sorted(unl) : '') +
+                    sorted(ACH_LIST.filter(function (a) { return !a.egg && !a.g && !doneOf(a); })) +
+                    ACH_GROUPS.map(function (gn) { let l = ACH_LIST.filter(function (a) { return !a.egg && a.g === gn && !doneOf(a); }); return l.length ? '<div style="margin-top:10px; padding:4px; font-size:13px; font-weight:bold; color:#2c5d8f;">' + gn + dot(gn) + '</div>' + sorted(l) : ''; }).join('') +
                     '<div style="margin-top:10px; padding:4px; font-size:13px; font-weight:bold; color:#6a1b9a;">彩蛋' + dot('彩蛋') + '</div>' + achEggHtml(A, achRow) + '</div>';
                 achEarned().forEach(function (k) { A.seen[k] = 1; }); saveProgress(); achBadgeSync();
             } else {

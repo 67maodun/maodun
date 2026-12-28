@@ -366,6 +366,7 @@ function gfxSample(n) {
         let e = ensure(); if (!e) return;
         let on = settingsGet('show_fps') !== false, n = gfxFps();
         if (gfxWarnOn) { wn.style.display = 'block'; } else wn.style.display = 'none';
+        document.body.classList.toggle('fps-on', !!(on && n !== 0) || gfxWarnOn);
         if (!on || n === 0) { e.style.display = 'none'; return; }
         e.style.display = 'block'; e.innerText = 'FPS ' + n; e.style.left = gfxWarnOn ? '36px' : '6px';
     };

@@ -502,7 +502,12 @@
             // 没点过设备按钮（默认就是电脑）也要走一遍——不然摇杆/十字准星那些
             // 跟设备挂钩的 UI 状态就没套上过，直接照默认值补一次。
             selectControl(gState.control);
-            let raw = sanitizeId(document.getElementById('player-id').value.trim());
+            let box = document.getElementById('player-id');
+            if (box.value.length > 0 && !box.value.trim()) {   // 只打了空格：不偷偷用默认名，提示一下，光标留在输入框
+                showSysModal('起名字', '请输入名字', [{ label: '好', onClick: function () { box.value = ''; box.focus(); } }]);
+                box.focus(); return;
+            }
+            let raw = sanitizeId(box.value.trim());
             if (!raw) raw = '67猫盾';   // 没填名字就用默认名
             let pid = resolvePlayerId(raw);
             pendingIdCheck = pid; bc.postMessage({ type: 'CHECK_ID', target: '*', id: pid });
@@ -1946,10 +1951,10 @@
         // 一键买一套：背包和仓库里已经有的不重复买，缺的一起买；钱不够或者仓库放不下就一个都不买。
         // 固定几套 + 玩家自己配的（最多 3 套，存档 gState.buySets）
         const BUY_SETS = [
-            { name: '新手一套', items: { '鱼骨棒': 1, '猫罐头': 1, '能量糖': 1 }, col: '#e3f2fd' },
+            { name: '新手一套', items: { '鱼骨棒': 1, '猫罐头': 1 }, col: '#e3f2fd' },
             { name: '打怪一套', items: { '鱼骨棒': 1, '猫罐头': 2, '猫薄荷': 1 }, col: '#fce4ec' },
             { name: '跑得快一套', items: { '能量糖': 2, '猫罐头': 1, '挎包': 1 }, col: '#e8f5e9' },
-            { name: '省钱打怪', items: { '鱼骨棒': 1, '猫罐头': 1 }, col: '#fff3e0' },
+            { name: '省钱打怪', items: { '鱼骨棒': 1, '猫薄荷': 1 }, col: '#fff3e0' },
             { name: '省钱回家', items: { '能量糖': 1, '猫罐头': 1 }, col: '#f3e5f5' },
             { name: '高手套装', items: { '回家哨': 1, '鱼骨棒': 1, '猫罐头': 2, '能量糖': 1 }, col: '#fff8e1' }
         ];
@@ -1964,6 +1969,18 @@
             }).filter(Boolean);
         }
         function buySetPrice(items) { let c = 0; Object.keys(items).forEach(function (n) { c += (shopItems[n].price || shopItems[n].v) * items[n]; }); return c; }
+        // 还差多少钱：背包和仓库里已经有的不算（买的时候就是这么扣的）
+        function buySetRemain(items) {
+            let have = {}, c = 0;
+            (gState.garage || []).concat(gState.inv || []).forEach(function (it) { if (it) have[it.n] = (have[it.n] || 0) + 1; });
+            Object.keys(items).forEach(function (n) { let k = items[n] - (have[n] || 0); if (k > 0) c += (shopItems[n].price || shopItems[n].v) * k; });
+            return c;
+        }
+        function buySetPriceTag(items) {
+            let r = buySetRemain(items), full = buySetPrice(items);
+            if (r === 0) return '　已经都有了';
+            return '　还要 $' + r.toLocaleString() + (r < full ? '　已有的不算' : '') + (!HUNT_TEST_MONEY && gState.money < r ? '　钱不够' : '');
+        }
         function buySetText(items) { return Object.keys(items).map(function (n) { return n + (items[n] > 1 ? ' ' + items[n] : ''); }).join('、'); }
         // 套装按钮上的道具小图：六样东西各画一个小 SVG（24 像素）
         const BUY_SVG = {
@@ -1999,10 +2016,10 @@
         function shopSetsRender() {
             let box = document.getElementById('shop-sets'); if (!box) return;
             let h = BUY_SETS.map(function (s) {
-                return '<div class="shop-item" onclick="buySet(\'' + s.name + '\')" style="text-align:center; background:' + s.col + '; margin-bottom:4px;"><b>' + s.name + '</b>　' + buySetIcons(s.items) + buySetText(s.items) + '　$' + buySetPrice(s.items).toLocaleString() + '</div>';
+                return '<div class="shop-item" onclick="buySet(\'' + s.name + '\')" style="text-align:center; background:' + s.col + '; margin-bottom:4px;"><b>' + s.name + '</b>　' + buySetIcons(s.items) + buySetText(s.items) + buySetPriceTag(s.items) + '</div>';
             }).join('');
             (gState.buySets || []).forEach(function (s, i) {
-                h += '<div class="shop-item" style="display:flex; gap:6px; align-items:center; background:#fffde7; margin-bottom:4px;"><span onclick="buySet(\'' + s.name + '\')" style="flex:1; text-align:center;"><b>' + s.name + '</b>　' + buySetIcons(s.items) + buySetText(s.items) + '　$' + buySetPrice(s.items).toLocaleString() + '</span>' +
+                h += '<div class="shop-item" style="display:flex; gap:6px; align-items:center; background:#fffde7; margin-bottom:4px;"><span onclick="buySet(\'' + s.name + '\')" style="flex:1; text-align:center;"><b>' + s.name + '</b>　' + buySetIcons(s.items) + buySetText(s.items) + buySetPriceTag(s.items) + '</span>' +
                     '<button onclick="buySetEdit(' + i + ')" style="margin:0; padding:2px 8px; font-size:12px;">改</button><button onclick="buySetDel(' + i + ')" style="margin:0; padding:2px 8px; font-size:12px; background:#c62828; color:#fff; border:none;">删</button></div>';
             });
             if ((gState.buySets || []).length < BUY_SET_MAX) h += '<div class="shop-item" onclick="buySetEdit(-1)" style="text-align:center; background:#eee; margin-bottom:4px;">自己配一套 ' + (gState.buySets || []).length + '/' + BUY_SET_MAX + '</div>';
@@ -2401,3 +2418,39 @@
             return chaseCamLastDir;
         }
 
+
+        // ── 选模式面板：按合作、竞争、沙盒分组，选中的模式下面写一句目标（作者 12-28，试玩报告 #31）──
+        const MODE_GROUPS = [
+            { name: '一起玩，打怪过关', ids: ['hunt', 'escape', 'tower', 'lab', 'industry'] },
+            { name: '分队分高低', ids: ['night', 'blaze', 'race', 'jail', 'dodge', 'sumo', 'cake', 'brawl'] },
+            { name: '随便玩，自己做', ids: ['park', 'minigames', 'auction', 'crazy'] }
+        ];
+        const MODE_GOAL = {
+            hunt: '进迷宫开箱子搬宝，活着撤出去。', escape: '四个人一起开机关，全员走到出口。', tower: '跳台往上爬，躲开涨上来的岩浆。',
+            lab: '在实验室里做实验。', industry: '造机器、搬材料、扩工厂。',
+            night: '逃生者修矿机跑出门，追捕者把人挂上椅子。', blaze: '2v2 打到对面全灭，或者 16 人乱斗。', race: '16 人跑障碍赛，一轮轮淘汰。',
+            jail: '5v5 抓人、救人、抢东西。', dodge: '两队隔着中线扔球，被砸中就出局。', sumo: '8 个人站圆台上互相撞，掉下去就输。', cake: '不分队，谁都能抓人，最后剩一个赢。',
+            brawl: '近身对打，打赢拿分。', park: '玩别人用积木做的小游戏，也能自己做。', minigames: '一堆小游戏，进去再选。', auction: '和三只 AI 猫一起拍黑箱子。', crazy: '一堆更疯的玩法。'
+        };
+        function modeGroupsBuild() {
+            let grid = document.getElementById('game-mode-select'); if (!grid || grid.dataset.grouped) return;
+            grid.dataset.grouped = '1';
+            let used = {};
+            let add = function (name, ids) {
+                let btns = ids.map(function (k) { return document.getElementById('btn-mode-' + k); }).filter(Boolean);
+                if (!btns.length) return;
+                let h = document.createElement('div'); h.textContent = name; h.style.cssText = 'grid-column:1 / -1; font-size:11px; color:#6a7b76; margin:3px 0 0; text-align:left;';
+                grid.appendChild(h); btns.forEach(function (b) { grid.appendChild(b); used[b.id] = 1; });
+            };
+            MODE_GROUPS.forEach(function (g) { add(g.name, g.ids); });
+            let rest = Array.from(grid.querySelectorAll('button')).filter(function (b) { return !used[b.id] && /^btn-mode-/.test(b.id); });
+            if (rest.length) { let h = document.createElement('div'); h.textContent = '其他'; h.style.cssText = 'grid-column:1 / -1; font-size:11px; color:#6a7b76; margin:3px 0 0; text-align:left;'; grid.appendChild(h); rest.forEach(function (b) { grid.appendChild(b); }); }
+            let g = document.createElement('div'); g.id = 'mode-goal-line'; g.style.cssText = 'grid-column:1 / -1; font-size:12px; color:#33564a; background:rgba(36,116,78,.1); border-radius:6px; padding:4px 8px; min-height:16px; text-align:left;';
+            grid.insertBefore(g, grid.firstChild);
+        }
+        function modeGoalShow(k) { let g = document.getElementById('mode-goal-line'); if (g) g.textContent = MODE_GOAL[k] ? '目标：' + MODE_GOAL[k] : ''; }
+        (function () {
+            let orig = selectGameMode;
+            selectGameMode = function (m) { let r = orig.apply(this, arguments); try { modeGroupsBuild(); modeGoalShow(m); } catch (e) { } return r; };
+            try { modeGroupsBuild(); modeGoalShow(gState.gameMode || 'hunt'); } catch (e) { }
+        })();

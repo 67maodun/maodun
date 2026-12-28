@@ -213,7 +213,7 @@
         let netShownCount = 0;   // 状态栏现在显示的"在线 N 人"（0 = 没在显示人数）
         function netRefreshCount() {
             netShownCount = roomOnlineCount();
-            netSetStatus((peerIsHost ? '房主' : '已加入') + '　房间 ' + peerRoom + '　在线 ' + netShownCount + ' 人', '#5cb85c');
+            netSetStatus((peerIsHost ? '房主' : '已加入') + '　房间 ' + peerRoom + (netShownCount <= 1 ? '　等朋友加入' : '　在线 ' + netShownCount + ' 人'), '#5cb85c');
         }
         // C2：原来只在房主 open、连接 open/close 时刷新，那时 roomList 还是空的，一直显示 1。
         // 现在 roomList 每次变（roomSync）都看一下：在房间里、人数变了（或者状态栏被别的提示盖掉了）就刷新。
@@ -643,7 +643,7 @@
             let el = document.getElementById('room-list');
             if (el) {
                 if (roomList.length === 0) {
-                    el.innerHTML = '<li style="color:#999;">单机，没进房间</li>';
+                    el.innerHTML = '<li style="color:#999;">' + (typeof peerRoom !== 'undefined' && peerRoom ? '没有别的房间，在等朋友加入' : '单机，没进房间') + '</li>';
                 } else {
                     let now = performance.now();
                     el.innerHTML = roomList.map(function (r) {

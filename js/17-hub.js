@@ -463,6 +463,27 @@
             for (let i = 0; i < 12 && back > 2 && hubInHill(ax - dir.x * back, Math.max(0, ay - dir.y * back), az - dir.z * back); i++) back *= 0.8;
             return { x: ax - dir.x * back, y: ay - dir.y * back, z: az - dir.z * back };
         }
+        // 挡在镜头和你之间的别人的角色变半透明，留着轮廓和名字（作者 12-28）。自己的角色不变透明。
+        function hubFadeBlockers(cam, dt) {
+            let ax = cam.x, ay = cam.y, az = cam.z, bx = hub.p.x, by = hub.p.y + 5, bz = hub.p.z;
+            let vx = bx - ax, vy = by - ay, vz = bz - az, vl = vx * vx + vy * vy + vz * vz || 1;
+            let list = hub.wanderers.concat(Object.keys(hub.realPlayers).map(function (id) { return hub.realPlayers[id]; }));
+            list.forEach(function (w) {
+                let m = w.mesh || w.body; if (!m || (!m.visible && (w.fadeA === undefined || w.fadeA === 1))) return;
+                let px = w.p.x, py = (w.p.y || 0) + 5, pz = w.p.z, t = ((px - ax) * vx + (py - ay) * vy + (pz - az) * vz) / vl;
+                let want = 1;
+                if (t > 0.02 && t < 0.98) {
+                    let cx = ax + vx * t - px, cy = ay + vy * t - py, cz = az + vz * t - pz;
+                    if (Math.sqrt(cx * cx + cy * cy + cz * cz) < 5.5) want = 0.3;
+                }
+                let cur = w.fadeA === undefined ? 1 : w.fadeA;
+                if (cur === 1 && want === 1) return;
+                cur += (want - cur) * Math.min(1, (dt || 0.016) * 10); if (Math.abs(cur - want) < 0.02) cur = want;
+                w.fadeA = cur;
+                if (!w.fadeMats) { w.fadeMats = []; m.traverse(function (o) { if (o.isMesh && o.material && !o.isSprite) { (Array.isArray(o.material) ? o.material : [o.material]).forEach(function (mt) { if (w.fadeMats.indexOf(mt) < 0 && !(mt.userData && mt.userData.noFade)) w.fadeMats.push(mt); }); } }); w.fadeBase = w.fadeMats.map(function (mt) { return [mt.transparent, mt.opacity]; }); }
+                w.fadeMats.forEach(function (mt, i) { let b = w.fadeBase[i]; if (cur >= 1) { mt.transparent = b[0]; mt.opacity = b[1]; } else { mt.transparent = true; mt.opacity = b[1] * cur; } mt.needsUpdate = false; });
+            });
+        }
         function hubProximityTick() {
             let nearest = null, bestD = HUB.proximityRange;
             hub.wanderers.concat(Object.keys(hub.realPlayers).map(function (id) { return hub.realPlayers[id]; })).forEach(function (w) {
@@ -851,6 +872,7 @@
             hubProximityTick();
             let camPos = hubCameraPos();
             camera.position.set(camPos.x, camPos.y, camPos.z);
+            hubFadeBlockers(camPos, dt);
             hubHud();
             hubLodTick();
             if (!hubPanelCovers()) renderer.render(scene, camera);
