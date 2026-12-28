@@ -2785,6 +2785,41 @@ async function enterExit(tab, key) {
             report('RD1 竞速今日赛道', bad.length === 0, bad.join(' / '));
             await T.close();
         }
+        if (want('PK1')) {
+            // PK1 跑酷台子：画的网格顶面跟碰撞一致、台子两两不相交、站上去脚在顶面；跳起来蹭到台子边不会卡在半空，会被托上台面
+            const bad = [];
+            const N = await openTab(chrome, url);
+            await N.eval(`nav('screen-lobby'); hubBegin(); true;`);
+            if (!(await until(N, `typeof hub !== 'undefined' && hub && hub.platforms && hub.platforms.length >= 9`, 30000))) bad.push('大厅没起来');
+            else {
+                const r = JSON.parse(await N.eval(`(function () {
+                    let P = hub.platforms, o = { top: true, apart: true }, b;
+                    P.forEach(function (p) { b = new THREE.Box3().setFromObject(p.mesh); if (Math.abs(b.max.y - p.y) > 0.05 || Math.abs((b.max.x - b.min.x) / 2 - p.half) > 0.05 || Math.abs((b.max.z - b.min.z) / 2 - p.half) > 0.05) o.top = false; });
+                    for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
+                        let a = P[i], c = P[j];
+                        if (Math.abs(a.x - c.x) < a.half + c.half && Math.abs(a.z - c.z) < a.half + c.half && Math.abs(a.y - c.y) < 2.5) o.apart = false;   // 同高度的不能叠在一起
+                        if (Math.abs(a.x - c.x) < a.half + c.half && Math.abs(a.z - c.z) < a.half + c.half) o.apart = false;   // 俯视也不重叠
+                    }
+                    return JSON.stringify(o);
+                })()`));
+                if (!r.top) bad.push('台子画的顶面和碰撞对不上');
+                if (!r.apart) bad.push('台子互相穿插');
+                // 每个台子：从四边的侧面外 1.5 处、脚在顶面下 1 的高度往台子里走，要上得去
+                const n = await N.eval(`hub.platforms.length`);
+                for (let i = 0; i < n; i++) for (const side of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+                    await N.eval(`(function () { let p = hub.platforms[${i}]; hub.knock = null; hub.bounce = null; hub.tele = null; hub.vy = 0;
+                        hub.p.set(p.x + ${side[0]} * (p.half + 1.5), p.y - 1, p.z + ${side[1]} * (p.half + 1.5));
+                        window.__pkTarget = p; window.__pkDir = [${-side[0]}, ${-side[1]}];
+                        window.__pkIv = setInterval(function () { camera.rotation.set(0, Math.atan2(window.__pkDir[0] * -1, window.__pkDir[1] * -1), 0); keys['w'] = true; }, 10); return true; })()`);
+                    const ok = await until(N, `(function () { let p = __pkTarget; return Math.abs(hub.p.x - p.x) < p.half && Math.abs(hub.p.z - p.z) < p.half && Math.abs(hub.p.y - p.y) < 0.3; })()`, 8000);
+                    await N.eval(`clearInterval(window.__pkIv); keys['w'] = false; true;`);
+                    if (!ok) { bad.push('台子 ' + i + ' 方向 ' + side + ' 卡在边上上不去 ' + await N.eval(`JSON.stringify([hub.p.x, hub.p.y, hub.p.z])`)); break; }
+                }
+            }
+            if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
+            await N.close();
+            report('PK1 跑酷台子：顶面和碰撞一致、不穿插、蹭到边会托上去不卡脚', bad.length === 0, bad.join(' / '));
+        }
         if (want('JP1')) {
             // JP1 一键测试跳转：?t=list 进大厅后弹清单，每条一个按钮；?t=daily 直接进竞速今日赛道；proto 页有入口链接
             const bad = [];
