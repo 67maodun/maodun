@@ -18731,18 +18731,21 @@ async function enterExit(tab, key) {
             else {
                 const r = JSON.parse(await N.eval(`(async function () {
                     let o = {}, sl = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); }, R = SLEEPCAT.run, P = hub.props, c = R.cats.filter(function (x) { return x.wallCat; })[0], n = c.wallCat;
-                    let tryHit = async function (eq, peak, rr) {
-                        hub.knock = null; hub.bounce = null; propUnequip(true); if (eq) { P.eq = null; propEquip(eq); }
-                        c.swatCd = 0; c.swatPend = 0; c.swatT = 0; hub.p.set(n.x + rr, 16, n.z); hub.vy = -30; P.peak = peak;
-                        let w = 0; while (!(c.swatT > 0) && w++ < 60) { P.peak = peak; await sl(30); }
+                    let tryHit = async function (eq, peak, rr, base) {
+                        hub.knock = null; hub.bounce = null; if (eq !== 'keep') { propUnequip(true); if (eq) { P.eq = null; propEquip(eq); } }
+                        c.swatCd = 0; c.swatPend = 0; c.swatT = 0; hub.p.set(n.x + rr, 16, n.z); hub.vy = -30; P.peak = peak; P.base = base;
+                        let w = 0; while (!(c.swatT > 0) && w++ < 60) { P.peak = peak; P.base = base; await sl(30); }
                         let w2 = 0; while ((c.swatPend > 0 || hub.knock) && w2++ < 100) await sl(50);
                         await sl(600); return Math.hypot(hub.p.x - n.x, hub.p.z - n.z);
                     };
-                    let d1 = await tryHit('shoes', 63.5, 6); o.out = d1 > YARD_OUT + 3 && d1 < YARD_OUT + 9 && !bugNookPart(hub.p.x, hub.p.z) && hub.p.y < 1; o.egg = !!achState().eggs['飞檐走壁'];
-                    let d2 = await tryHit(false, 53.2, 6); o.noShoes = d2 < YARD_OUT;
-                    let d3 = await tryHit('shoes', 58.5, 6); o.lower = d3 < YARD_OUT;
-                    let d5 = await tryHit('stone', 53.2, 6); o.stoneTop = d5 > YARD_OUT + 3; let d6 = await tryHit('stone', 48.2, 6); o.stoneLow = d6 < YARD_OUT;
-                    let d4 = await tryHit('shoes', 18.5, 3); o.mid = d4 < YARD_OUT && bugKnockDist(18.5, 1, 9) >= 16 && bugKnockDist(18.5, 1, 9) <= 45;
+                    let d1 = await tryHit('shoes', 63.5, 6, 45); o.out = d1 > YARD_OUT + 3 && d1 < YARD_OUT + 9 && !bugNookPart(hub.p.x, hub.p.z) && hub.p.y < 1; o.egg = !!achState().eggs['飞檐走壁'];
+                    let d2 = await tryHit(false, 53.2, 6, 45); o.noShoes = d2 < YARD_OUT;
+                    let d3 = await tryHit('shoes', 58.5, 6, 40); o.lower = d3 < YARD_OUT;
+                    let d5 = await tryHit('stone', 53.2, 6, 45); o.stoneTop = d5 > YARD_OUT + 3; let d6 = await tryHit('stone', 48.2, 6, 40); o.stoneLow = d6 < YARD_OUT;
+                    let d4 = await tryHit('shoes', 18.5, 3, 0); o.mid = d4 < YARD_OUT && bugKnockDist(18.5, 1, 9) >= 16 && bugKnockDist(18.5, 1, 9) <= 45;
+                    P.eq = null; propEquip('shoes'); propEquip('shoes'); propEquip('shoes'); o.stack3 = P.n === 3 && Math.abs(propJumpMul() - 1.7) < 0.01;
+                    let d7 = await tryHit('keep', 66.6, 6, 40); o.stackLow = d7 < YARD_OUT;   // 叠 3 个鞋从下一台起跳，力度够也不行，要从顶台起跳
+                    o.cats4 = R.cats.filter(function (x) { return x.wallCat; }).length >= 4;
                     o.cap = bugKnockDist(9999, 1, 9) <= 45 && bugKnockDist(0, 1, 9) === 9;
                     let t = hub.platforms[hub.platforms.length - 1]; hub.p.set(t.x, t.y, t.z); hub.vy = 0; await sl(500);
                     o.stay = Math.abs(hub.p.x - t.x) < 4 && hub.p.y > 40;
