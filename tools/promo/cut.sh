@@ -25,7 +25,7 @@ while IFS='|' read -r k c st n; do
   echo "file 'seg$i.mp4'" >> list.txt; i=$((i+1))
 done < parts.txt
 ffmpeg -loglevel error -y -f lavfi -i color=c=0x7ec8e3:s=${W}x${H}:d=3:r=30 -f lavfi -t 3 -i anullsrc=r=44100:cl=stereo \
-  -vf "drawtext=fontfile=$FONT:text='nickyu28.github.io/maodun':fontcolor=white:fontsize=$(( FS * 7 / 5 )):x=(w-text_w)/2:y=h/2-$(( FS * 2 )),drawtext=fontfile=$FONT:text='不用下载 · 能跟朋友联机':fontcolor=white:fontsize=$FS:x=(w-text_w)/2:y=h/2+$(( FS / 2 ))" \
+  -vf "drawtext=fontfile=$FONT:text='67maodun.github.io/maodun':fontcolor=white:fontsize=$(( FS * 7 / 5 )):x=(w-text_w)/2:y=h/2-$(( FS * 2 )),drawtext=fontfile=$FONT:text='不用下载 · 能跟朋友联机':fontcolor=white:fontsize=$FS:x=(w-text_w)/2:y=h/2+$(( FS / 2 ))" \
   -c:v libx264 -preset slow -crf 18 -pix_fmt yuv420p -c:a aac -shortest seg$i.mp4
 echo "file 'seg$i.mp4'" >> list.txt
 ffmpeg -loglevel error -y -f concat -safe 0 -i list.txt -c copy out.mp4
