@@ -18974,9 +18974,9 @@ async function enterExit(tab, key) {
             if (!tm.raise || !tm.up || tm.upT !== 2 || tm.again) bad.push('点一下举 2 秒不对 ' + JSON.stringify(tm));
             await N.eval(`SLEEPCAT.run.sh.upT = 0.05; true;`);
             if (!(await until(N, `!SLEEPCAT.run.sh.up && SLEEPCAT.run.sh.cd > 2`, 3000))) bad.push('举 2 秒后没自己放下进冷却');
-            const dp = JSON.parse(await N.eval(`(function () { let R = SLEEPCAT.run, S = R.sh; let o = { drop: sleepCatShieldDrop(), has: S.has, mesh: !!S.mesh }; hub.loot.spots.forEach(function (sp) { if (sp.type === 'shield') { lootSetType(sp, null); sp.wait = 0.05; } }); return JSON.stringify(o); })()`));
+            const dp = JSON.parse(await N.eval(`(function () { let R = SLEEPCAT.run, S = R.sh; let o = { drop: sleepCatShieldDrop(), has: S.has, mesh: !!S.mesh }; hub.loot.spots.forEach(function (sp) { if (sp.type === 'shield') lootSetType(sp, null); if (!sp.type) sp.wait = 0.05; }); return JSON.stringify(o); })()`));
             if (!dp.drop || dp.has || dp.mesh) bad.push('丢盾后盾没消失 ' + JSON.stringify(dp));
-            if (!(await until(N, `hub.loot.spots.some(function (sp) { return sp.type === 'shield'; })`, 25000))) bad.push('刷新点没再刷出盾');
+            if (!(await until(N, `hub.loot.spots.some(function (sp) { return sp.type === 'shield'; })`, 20000))) bad.push('刷新点没再刷出盾');
             if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
             await N.close();
             report('SC3 大厅盾牌：捡起来、举盾期间不管朝哪都挡住不被推并给无效！、没举照常被推、点一下举 2 秒冷却 3 秒、Q 丢盾盾消失、刷新点几秒后再刷', bad.length === 0, bad.join(' / '));
