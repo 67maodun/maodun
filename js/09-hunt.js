@@ -1987,6 +1987,7 @@
             try { let m = /[?&]bossdebug=([01])(&|$)/.exec(location.search); if (m) q = m[1]; } catch (e) { }
             if (q === '1') { try { localStorage.setItem(BOSS_DBG_KEY, '1'); } catch (e) { } return true; }
             if (q === '0') { try { localStorage.removeItem(BOSS_DBG_KEY); } catch (e) { } return false; }
+            if (DEV_MODE) return true;   // ?dev=1 和 ?proto=1 也开 Boss 测试版（?bossdebug=0 照样能关）
             try { return localStorage.getItem(BOSS_DBG_KEY) === '1'; } catch (e) { return false; }
         }
         let BOSS_DBG_CACHE = null;

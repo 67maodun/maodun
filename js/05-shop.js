@@ -215,7 +215,7 @@
         }
         // A5：测试面板只有网址带 ?dev=1 才有。P5 以后按反引号键打开（原来是 T，跟猫盾工业的元素表快捷键冲突）；
         // 键是登记出来的，所以 ?dev=1 时在设置页的按键表里能看到、能改；不带 ?dev=1 时什么都不登记，玩家看不到
-        const DEV_MODE = (function () { try { let q = new URLSearchParams(location.search); return q.get('dev') === '1' || q.get('proto') === '1'; } catch (e) { return false; } })();   // ?dev=1 和 ?proto=1 是一回事：开发者面板加大厅里的一键测试
+        const DEV_MODE = (function () { try { let q = new URLSearchParams(location.search); return q.get('dev') === '1' || q.get('proto') === '1' || q.get('bossdebug') === '1'; } catch (e) { return false; } })();   // ?dev=1、?proto=1、?bossdebug=1 是一回事：开发者面板加大厅里的一键测试
         if (DEV_MODE) keyRegister('dev', 'panel', '`', '开发者面板', function () { testPanelShow(); });
 
         // ══════════════ 猫盾币 / 角色解锁 ══════════════
