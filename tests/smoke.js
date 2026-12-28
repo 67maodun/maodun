@@ -18422,6 +18422,15 @@ async function enterExit(tab, key) {
                 if (!w.found) bad.push('找不到房子的墙');
                 if (!w.outside) bad.push('被推进了墙里');
                 if (!w.unstuck) bad.push('卡在墙里没挪出来');
+                // 1b 路人卡在房子里自动脱困、猫不摆在房子边上
+                const w2 = JSON.parse(await N.eval(`(async function () {
+                    let B = null, W = EGGX.win && EGGX.win.g.parent ? EGGX.win : { x: 42, z: 54 };
+                    for (let x = W.x - 30; x < W.x + 30 && !B; x += 1) for (let z = W.z - 30; z < W.z + 30 && !B; z += 1) if (eggsHouseBlocks(x, z, true)) B = [x, z];
+                    let a = hub.wanderers[0]; a.p.x = B[0]; a.p.z = B[1]; a.idleT = 0;
+                    for (let i = 0; i < 20; i++) await new Promise(function (r) { setTimeout(r, 30); });
+                    return JSON.stringify({ out: !eggsHouseBlocks(a.p.x, a.p.z, true), catsOk: SLEEPCAT.run.cats.every(function (c) { return !eggsHouseBlocks(c.g.position.x, c.g.position.z, true); }) });
+                })()`));
+                if (!w2.out) bad.push('路人卡在房子里没脱困');
                 // 2 踩猫
                 const c = JSON.parse(await N.eval(`(async function () {
                     let o = {}, R = SLEEPCAT.run, cat = R.cats[0], g = cat.g.position, n = { meow: 0, hit: 0 };

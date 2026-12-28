@@ -295,6 +295,12 @@
             }
         }
         function hubWandererTick(a, dt) {
+            if (typeof eggsHouseBlocks === 'function' && eggsHouseBlocks(a.p.x, a.p.z, true)) {   // 卡在房子墙里或门框：往外一圈圈找能站的地方脱困
+                for (let r = 2; r <= 40; r += 2) for (let k = 0; k < 16; k++) {
+                    let an = k / 16 * 6.283, x = a.p.x + Math.cos(an) * r, z = a.p.z + Math.sin(an) * r;
+                    if (!eggsHouseBlocks(x, z, true) && !hubInHill(x, 0, z)) { a.p.x = x; a.p.z = z; a.target = null; a.idleT = 0.2; return; }
+                }
+            }
             if (a.idleT > 0) { a.idleT -= dt; return; }
             if (!a.target || Math.hypot(a.target.x - a.p.x, a.target.z - a.p.z) < 2) {
                 for (let k = 0; k < 6; k++) { a.target = { x: (Math.random() - 0.5) * HUB.plazaHalf, z: (Math.random() - 0.5) * HUB.plazaHalf }; if (!(typeof eggsHouseBlocks === 'function' && eggsHouseBlocks(a.target.x, a.target.z, true))) break; }
@@ -870,7 +876,7 @@
             // 睡觉的猫（摆设，js/28-sleepcat.js）：每次进来随机摆几处，第一只是馋猫。走近停下来出摸摸按钮，跳上去会被挠一下
             (function () {
                 let h0 = hub, cand = [[-46, 34], [58, 62], [-80, -20], [20, 90], [-100, 70], [90, 20], [-60, -60], [100, -20], [-30, 100], [70, 110]];
-                cand = cand.filter(function (q) { return !hubInHill(q[0], 0, q[1]) && Math.hypot(q[0], q[1] - 30) > 75; });   // 出生点附近不放，免得一进大厅就挤一堆
+                cand = cand.filter(function (q) { return !hubInHill(q[0], 0, q[1]) && Math.hypot(q[0], q[1] - 30) > 75 && !(typeof eggsHouseBlocks === 'function' && [[0,0],[6,0],[-6,0],[0,6],[0,-6],[6,6],[-6,-6],[6,-6],[-6,6]].some(function (o) { return eggsHouseBlocks(q[0] + o[0], q[1] + o[1], true); })); });   // 出生点附近不放，免得一进大厅就挤一堆
                 for (let k = cand.length - 1; k > 0; k--) { let m = Math.floor(Math.random() * (k + 1)), t = cand[k]; cand[k] = cand[m]; cand[m] = t; }
                 let spots = cand.slice(0, 5).map(function (q) { return { x: q[0], z: q[1], rot: Math.random() * 6.28, sc: 4 }; });
                 sleepCatStart({
