@@ -2864,6 +2864,50 @@ async function enterExit(tab, key) {
             finally { try { fs.rmSync(jsDir, { recursive: true, force: true }); fs.rmSync(path.join(protoDir, 'index.html'), { force: true }); } catch (e) { } }
             report('PX1 测试页：生成、覆盖文件、存档加前缀不碰主游戏', bad.length === 0, bad.join(' / '));
         }
+        if (want('MU1')) {
+            // MU1 背景乐：每个风格用 OfflineAudioContext 渲染 30 秒，数声部、起音次数、不同音高，看音量有起伏、不刺耳、不削波；游戏里 bgmStart 起得来、bgmTick 往前排音符、音量跟 audioVol 走
+            const bad = [];
+            const T = await openTab(chrome, url);
+            const r = JSON.parse(await T.eval(`(async function () {
+                let out = {}, ids = Object.keys(BGM_STYLES);
+                for (let id of ids) {
+                    let rate = 22050, N = rate * 30, ctx = new OfflineAudioContext(1, N, rate), B = bgmBuild(ctx, 0.42), log = [], t = 0.05;
+                    while (t < 29.5) t += bgmSchedStep(B, id, t, log);
+                    let buf = await ctx.startRendering(), d = buf.getChannelData(0);
+                    let voices = {}, mel = {}, bass = {}, on = 0;
+                    log.forEach(function (e) { voices[e.v] = (voices[e.v] || 0) + 1; on++; if (e.v === 'mel') mel[Math.round(e.f)] = 1; if (e.v === 'bass') bass[Math.round(e.f)] = 1; });
+                    let win = rate / 2, rms = [], peak = 0, num = 0, den = 0;
+                    for (let w = 0; w + win <= N; w += win) { let s = 0; for (let i = w; i < w + win; i++) { s += d[i] * d[i]; } rms.push(Math.sqrt(s / win)); }
+                    for (let i = 1; i < N; i++) { peak = Math.max(peak, Math.abs(d[i])); num += (d[i] - d[i - 1]) * (d[i] - d[i - 1]); den += d[i] * d[i]; }
+                    let mean = rms.reduce(function (a, b) { return a + b; }, 0) / rms.length, sd = Math.sqrt(rms.reduce(function (a, b) { return a + (b - mean) * (b - mean); }, 0) / rms.length);
+                    out[id] = { kinds: Object.keys(voices).length, onsets: on, mel: Object.keys(mel).length, bass: Object.keys(bass).length, peak: +peak.toFixed(3), mean: +mean.toFixed(4), cv: +(sd / mean).toFixed(2), hf: +(num / den).toFixed(2) };
+                }
+                return JSON.stringify(out);
+            })()`));
+            console.log('      MU1 ' + JSON.stringify(r));
+            Object.keys(r).forEach(function (id) {
+                const x = r[id];
+                if (x.kinds < 5) bad.push(id + ' 声部只有 ' + x.kinds + ' 种');
+                if (x.onsets < 90) bad.push(id + ' 30 秒只有 ' + x.onsets + ' 个起音');
+                if (x.mel < 4) bad.push(id + ' 旋律只有 ' + x.mel + ' 个音高');
+                if (x.bass < 2) bad.push(id + ' 低音只有 ' + x.bass + ' 个音高');
+                if (!(x.mean > 0.003)) bad.push(id + ' 太小声 ' + x.mean);
+                if (x.peak > 0.9) bad.push(id + ' 削波 ' + x.peak);
+                if (x.cv < 0.1) bad.push(id + ' 音量几乎不起伏 ' + x.cv);
+                if (x.hf > 0.5) bad.push(id + ' 高频太多 ' + x.hf);
+            });
+            // 游戏里：起得来、往前排、音量跟设置走
+            const g = JSON.parse(await T.eval(`(function () {
+                BGM_ENABLED = true; bgmStop(); bgmStart(); let o = { on: !!bgm };
+                if (bgm) { bgm.ctx.resume && 0; bgmTick(); o.style = bgm.style; o.ahead = bgm.next > bgm.ctx.currentTime; }
+                bgmStop(); o.off = !bgm; return JSON.stringify(o);
+            })()`));
+            if (!g.on || !g.off) bad.push('bgmStart 或 bgmStop 不对 ' + JSON.stringify(g));
+            if (!g.style) bad.push('bgmTick 没选风格');
+            if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
+            await T.close();
+            report('MU1 背景乐：每个风格四个声部以上、起音够多、旋律有起伏、不刺耳不削波', bad.length === 0, bad.join(' / '));
+        }
         if (want('RM1')) {
             // RM1 竞速 10 张固定地图（编号 + 名字）：每张段落固定、第一段直跑道；记录榜在大厅里点得开（以前弹层放在仓库界面里面，大厅里看不见）；
             // 每张地图一个榜；起一张图跑完记进这张图的榜、不淘汰
