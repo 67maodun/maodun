@@ -68,6 +68,11 @@
             g.scale.setScalar(sc || 1);
             return { g: g, sh: sh, body: body, head: head, tail: tail, eyes: eyes, zs: zs, hs: hs, bub: bub, hand: hand, ph: Math.random() * 6, petT: 0, petK: 0, flip: 0, hi: 0, scale: sc || 1, col: col };
         }
+        // 开始以后再加一只猫（大厅的 bug 角落用）
+        function sleepCatAddCat(R, sp) {
+            let c = sleepCatMake(sp.sc || 1); c.g.position.set(sp.x, sp.y || 0, sp.z); c.g.rotation.y = sp.rot || 0; c.sc = sp.sc || 1;
+            R.o.scene.add(c.g); R.cats.push(c); return c;
+        }
         function sleepCatStart(o) {
             sleepCatStop();
             let R = { o: o, cats: [], hint: null, last: performance.now(), still: 0, px: null, py: null, pz: null, shown: null, raf: null };
@@ -352,6 +357,7 @@
                 let dx = p.x - c.g.position.x, dz = p.z - c.g.position.z, d = Math.hypot(dx, dz);
                 let k = d < 0.1 ? 0 : 1, nx = k ? dx / d : 1, nz = k ? dz / d : 0, f = c.knock || 1;
                 if (sleepCatShieldBlock(R, nx, nz)) { c.dazeT = 1.2; try { sfxPlay([1500, 2100], 0.25, 0.05, 'triangle'); } catch (e) { } return; }
+                if (c.bugTo && typeof bugNookPush === 'function' && bugNookPush(c)) { sleepCatHitSfx(1); return; }
                 if (R.o.push) R.o.push(nx, nz, 9 * f);
                 sleepCatHitSfx(1);
             });

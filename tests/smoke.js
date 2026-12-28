@@ -18477,6 +18477,43 @@ async function enterExit(tab, key) {
             await N.close();
             report('RS1 大厅复位按钮', bad.length === 0, bad.join(' / '));
         }
+        if (want('BG1')) {
+            // BG1 好玩的 bug 角落：走路进不去、猫把人打进去拿彩蛋、里面能走能出来、软垫弹回来；有提示、一键测试
+            const bad = [];
+            const N = await openTab(chrome, url);
+            await N.eval(`nav('screen-lobby'); hubBegin(); true;`);
+            if (!(await until(N, `typeof hub !== 'undefined' && hub && SLEEPCAT.run && SLEEPCAT.run.cats.filter(function (c) { return c.bugTo; }).length === 3`, 30000))) bad.push('bug 角落的猫没出来');
+            else {
+                const r = JSON.parse(await N.eval(`(async function () {
+                    let o = {}, sl = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+                    // 走路进不去
+                    let n0 = BUGNOOKS[0]; hub.p.set(n0.x - 14, 0, n0.z);
+                    o.walkBlocked = bugNookWalkBlocks(n0.x - 8, n0.z, n0.x - 14, n0.z) === true && bugNookWalkBlocks(n0.x - 2, n0.z, n0.x, n0.z) === false;
+                    for (let i = 0; i < 3; i++) {
+                        let n = BUGNOOKS[i], c = SLEEPCAT.run.cats.filter(function (x) { return x.bugTo === n; })[0];
+                        hub.p.set(c.g.position.x, 14, c.g.position.z + 1); hub.vy = -30; hub.knock = null;
+                        let w = 0; while (!achState().eggs[n.egg] && w++ < 120) await sl(50);
+                        o['egg' + i] = !!achState().eggs[n.egg];
+                        if (n.kind === 'room') {
+                            o['in' + i] = Math.abs(hub.p.x - n.x) < 5 && Math.abs(hub.p.z - n.z) < 5;
+                            // 里面往外走：墙拦不住
+                            o['out' + i] = !bugNookWalkBlocks(n.x + 8, n.z, n.x + 2, n.z);
+                        } else {
+                            let w2 = 0; while (hub.bounce && w2++ < 100) await sl(50);
+                            o['bounce' + i] = !hub.bounce && Math.abs(hub.p.y) < 0.5 && !bugNookPart(hub.p.x, hub.p.z);
+                        }
+                        hub.p.set(0, 0, 20); hub.knock = null; hub.vy = 0; c.swatCd = 0; await sl(100);
+                    }
+                    o.hint = !!achEggHint('穿墙了') && !!achEggHint('住进展品') && !!achEggHint('掉出地图');
+                    o.jump = JUMP_LIST.filter(function (j) { return /^bug/.test(j.id); }).length === 3;
+                    return JSON.stringify(o);
+                })()`));
+                Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('BG1 ' + k + ' 不对'); });
+            }
+            if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
+            await N.close();
+            report('BG1 好玩的 bug 角落', bad.length === 0, bad.join(' / '));
+        }
         if (want('SC3')) {
             // SC3 大厅盾牌：地上有盾，走过去捡起；正对着猫举盾挡住那一爪不被推并给成就无效！；背对或没举照常被推
             const bad = [];

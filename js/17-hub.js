@@ -309,6 +309,7 @@
             let dx = a.target.x - a.p.x, dz = a.target.z - a.p.z, n = Math.hypot(dx, dz) || 1;
             let hb = typeof eggsHouseBlocks === 'function' ? eggsHouseBlocks : null, nx2 = a.p.x + dx / n * HUB.moveSpeed * 0.5 * dt, nz2 = a.p.z + dz / n * HUB.moveSpeed * 0.5 * dt;
             if (hb && hb(nx2, nz2, true)) { a.target = null; a.idleT = 0.3; return; }
+            if (typeof bugNookPart === 'function' && bugNookPart(nx2, nz2)) { a.target = null; a.idleT = 0.3; return; }
             a.p.x = nx2; a.p.z = nz2;
             a.faceDir = { x: dx / n, z: dz / n };
         }
@@ -386,6 +387,7 @@
             if (!blockedBySide && typeof eggsHouseBlocks === 'function' && eggsHouseBlocks(newX, newZ)) {
                 if (!eggsHouseBlocks(newX, hub.p.z)) newZ = hub.p.z; else if (!eggsHouseBlocks(hub.p.x, newZ)) newX = hub.p.x; else { newX = hub.p.x; newZ = hub.p.z; }
             }
+            if (!blockedBySide && typeof bugNookWalkBlocks === 'function' && bugNookWalkBlocks(newX, newZ, hub.p.x, hub.p.z)) { newX = hub.p.x; newZ = hub.p.z; }
             if (!blockedBySide) { hub.p.x = newX; hub.p.z = newZ; }
             let half = HUB.plazaHalf - 2;
             hub.p.x = Math.max(-half, Math.min(half, hub.p.x));
@@ -756,17 +758,19 @@
         function hubTick(dt) {
             let prevPx = hub.p.x, prevPz = hub.p.z;
             hubPlatformsTick(dt);
-            hubPlayerMove(dt);
+            if (!hub.bounce) hubPlayerMove(dt);
             if (hub.knock) {
                 let kn = hub.knock, step = Math.min(dt, kn.t), nx = hub.p.x + kn.x * step, nz = hub.p.z + kn.z * step;
+                if (kn.bug) { hub.p.x = nx; hub.p.z = nz; kn.t -= dt; if (kn.t <= 0) hub.knock = null; } else {
                 // 被推的这一步也要过墙、山、平台边：走不过去就顺着墙滑，滑不了就不推了
                 if (hubKnockOk(nx, nz)) { hub.p.x = nx; hub.p.z = nz; }
                 else if (hubKnockOk(nx, hub.p.z)) hub.p.x = nx;
                 else if (hubKnockOk(hub.p.x, nz)) hub.p.z = nz;
                 else hub.knock = null;
-                kn.t -= dt; if (hub.knock && kn.t <= 0) hub.knock = null;
+                kn.t -= dt; if (hub.knock && kn.t <= 0) hub.knock = null; }
             }
             hubUnstick();
+            bugNooksTick(dt);
             if (hub.resetAnim > 0) { hub.resetAnim = Math.max(0, hub.resetAnim - dt); let u = 1 - hub.resetAnim / 0.7, k = u < 0.5 ? 1 - 0.0 : 1; hub.mesh.scale.setScalar(Math.min(1, u * 2.2) * (1 + 0.25 * Math.sin(Math.min(1, u) * Math.PI))); if (hub.resetAnim <= 0) hub.mesh.scale.setScalar(1); }
             hubBackdropTick(dt);
             hub.spd = Math.hypot(hub.p.x - prevPx, hub.p.z - prevPz) / dt;
@@ -923,6 +927,10 @@
                     alive: function () { return hub === h0; }
                 });
             })();
+            if (typeof BUGNOOKS !== 'undefined' && SLEEPCAT.run) BUGNOOKS.forEach(function (n) {
+                let q = SLEEPCAT.run.o.spots; q.push({ x: n.cat[0], z: n.cat[1], rot: Math.atan2(n.x - n.cat[0], n.z - n.cat[1]), sc: 4 });
+                let c = sleepCatAddCat(SLEEPCAT.run, q[q.length - 1]); if (c) c.bugTo = n;
+            });
             hubSpawnWanderers();
             hubLodSetup();
             hubResetBtnMake();

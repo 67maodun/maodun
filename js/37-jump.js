@@ -8,6 +8,9 @@
             { id: 'sumo', name: '推推乐：AI 性格', tip: '看 AI 有的冲、有的躲边上、有的捡道具', go: function () { selectGameMode('sumo'); nmBegin('sumo', [{ id: gState.id }], gState.id, 5, {}); } },
             { id: 'feed', name: '大厅：喂馋猫', tip: '捡小鱼干，拿去喂头上有小鱼干气泡的猫', go: function () { nav('screen-lobby'); } },
             { id: 'rubber', name: '大厅：摸猫往后走', tip: '按 V 摸猫，摸的时候往后走开', go: function () { nav('screen-lobby'); let R = SLEEPCAT.run; if (R && R.cats && R.cats[0] && typeof hub !== 'undefined' && hub) { let g = R.cats[0].g.position; hub.p.set(g.x + 8, g.y || 0, g.z + 8); } } },
+            { id: 'bug0', name: '大厅西边：怪墙', tip: '跳到猫身上，猫会把你打进去', go: function () { nav('screen-lobby'); bugJump(0); } },
+            { id: 'bug1', name: '大厅西边：金色大展品', tip: '跳到猫身上，猫会把你打进去', go: function () { nav('screen-lobby'); bugJump(1); } },
+            { id: 'bug2', name: '大厅西边：圆软垫', tip: '跳到猫身上，猫会把你打进去', go: function () { nav('screen-lobby'); bugJump(2); } },
             { id: 'proto', name: '打开测试页 proto/', tip: '还没做完的试玩放那里', go: function () { location.href = 'proto/'; } },
             { id: 'egg', name: '大厅：成就页彩蛋提示', tip: '没拿到的彩蛋有一句提示', go: function () { openAchievements('ach'); } }
         ];
@@ -31,3 +34,5 @@
                 setTimeout(function () { if (t === 'list') jumpShowList(); else jumpGo(t); }, 1200);
             };
         })();
+
+        function bugJump(i) { setTimeout(function () { if (!hub || !SLEEPCAT.run) return; let n = BUGNOOKS[i], c = SLEEPCAT.run.cats.filter(function (x) { return x.bugTo === n; })[0]; if (!c) return; hub.p.set(c.g.position.x, 14, c.g.position.z); hub.vy = -30; }, 1500); }
