@@ -189,7 +189,7 @@
         // 复位：猫留在原地，慢慢走过来，隔得太远（超过 90）就直接蹦到你旁边。进房子：猫进不去，在门外等。离开大厅（进模式）：猫都睡回原位，回来重新摸。
         const SLEEPCAT_FOLLOW_V = 14;
         function sleepCatFollowSet(R, c) {
-            if (c.bugTo || c.following || c.heaven) return;
+            if (c.bugTo || c.wallCat || c.following || c.heaven) return;
             if (typeof eggsHouseBlocks === 'function' && eggsHouseBlocks(c.g.position.x, c.g.position.z, true)) return;   // 屋里的猫不跟
             R.cats.forEach(function (x) { if (x.following) { x.following = false; x.goHome = true; } });
             if (!c.home) c.home = { x: c.g.position.x, z: c.g.position.z, rot: c.g.rotation.y };
@@ -402,6 +402,7 @@
         }
         function sleepCatSwatStart(R, c, who) {
             c.swatCd = 2.2; c.swatT = 1.1; c.bangT = 3; c.dazeT = 6.7;
+            if (who === 'me' && typeof hub !== 'undefined' && hub && hub.props) { c.swatPeak = hub.props.peak || 0; c.swatShoes = hub.props.eq === 'shoes'; }
             if (who === 'me') { R.ghostT = 2.2; SLEEPCAT.pets = { cat: null, n: 0, t: 0 }; }
             if (R.o.swat === false) { c.flip = 0.7; return; }
             c.swatPend = 0.9; c.swatWho = who;
@@ -437,9 +438,11 @@
                 c.swatPend -= dt; if (c.swatPend > 0) return;
                 if (c.swatWho === 'other') { sleepCatHitSfx(0.5); return; }
                 let dx = p.x - c.g.position.x, dz = p.z - c.g.position.z, d = Math.hypot(dx, dz);
-                let k = d < 0.1 ? 0 : 1, nx = k ? dx / d : 1, nz = k ? dz / d : 0, f = (c.knock || 1) * (typeof propKnockMul === 'function' ? propKnockMul() : 1);
+                let k = d < 0.1 ? 0 : 1, nx = k ? dx / d : 1, nz = k ? dz / d : 0, f = (c.knock || 1) * (typeof propKnockMul === 'function' ? propKnockMul() : 1);   // 穿弹弹鞋时下面再按峰值高度重算
                 if (sleepCatShieldBlock(R, nx, nz)) { c.dazeT = 1.2; try { sfxPlay([1500, 2100], 0.25, 0.05, 'triangle'); } catch (e) { } return; }
                 if (c.bugTo && typeof bugNookPush === 'function' && bugNookPush(c)) { sleepCatHitSfx(1); return; }
+                if (c.wallCat && typeof bugWallPush === 'function' && bugWallPush(c, nx, nz)) { sleepCatHitSfx(1); return; }
+                if (c.swatShoes && typeof bugShoeDist === 'function') { f = bugShoeDist(c.swatPeak || 0, 1.8 * (c.knock || 1), 9 * f) / 9; }
                 if (R.o.push) R.o.push(nx, nz, 9 * f);
                 sleepCatHitSfx(1);
             });

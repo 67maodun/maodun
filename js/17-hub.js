@@ -415,9 +415,7 @@
                     coinsAdd('hub', 5);
                     blazeFlash('跑酷通关！+5 猫盾币');
                 }
-                // 到顶直接瞬移回起点，不用自己找路走下去——省事，也顺便清出金色台子
-                // 让别人接着挑战（人不用非得留在台顶上）。
-                hub.p.set(0, 0, 20); hub.vy = 0;
+                // 不再瞬移回起点：留在顶上，能从最高处往下跳（彩蛋飞檐走壁），下不来按复位键
             }
         }
         function hubCameraPos() {
@@ -719,6 +717,7 @@
             if (Math.abs(x) >= HUB.plazaHalf - 4 || Math.abs(z) >= HUB.plazaHalf - 4) return false;
             if (hubInHill(x, hub.p.y, z)) return false;
             if (typeof eggsHouseBlocks === 'function' && eggsHouseBlocks(x, z)) return false;
+            if (!noPlat && typeof bugNookPart === 'function' && bugNookPart(x, z) === 'ring') return false;
             if (!noPlat) for (let i = 0; i < hub.platforms.length; i++) {
                 let p = hub.platforms[i], pad = 3.5;
                 if (p.solid === false) continue;
@@ -930,7 +929,7 @@
             if (typeof BUGNOOKS !== 'undefined' && SLEEPCAT.run) BUGNOOKS.forEach(function (n) {
                 if (!n.cat) return;
                 let q = SLEEPCAT.run.o.spots; q.push({ x: n.cat[0], z: n.cat[1], rot: Math.atan2(n.x - n.cat[0], n.z - n.cat[1]), sc: 4 });
-                let c = sleepCatAddCat(SLEEPCAT.run, q[q.length - 1]); if (c) c.bugTo = n;
+                let c = sleepCatAddCat(SLEEPCAT.run, q[q.length - 1]); if (c) { if (n.kind === 'yard') c.wallCat = n; else c.bugTo = n; }
             });
             hubSpawnWanderers();
             hubLodSetup();

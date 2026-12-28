@@ -18656,6 +18656,39 @@ async function enterExit(tab, key) {
             await N.close();
             report('PR1 大厅道具：弹弹鞋、猫薄荷球、小风车帽', bad.length === 0, bad.join(' / '));
         }
+        if (want('WF1')) {
+            // WF1 飞檐走壁：穿鞋从最高处跳下踩圈里的猫才穿出墙圈、落在圈外空地；不穿鞋、低一点的台、普通击退都出不去；顶台不再瞬移；有提示和一键测试
+            const bad = [];
+            const N = await openTab(chrome, url);
+            await N.eval(`nav('screen-lobby'); if (typeof hub === 'undefined' || !hub) hubBegin(); true;`);
+            if (!(await until(N, `typeof hub !== 'undefined' && hub && SLEEPCAT.run && !!hub.props && SLEEPCAT.run.cats.some(function (c) { return c.wallCat; })`, 30000))) bad.push('墙圈的猫没出来');
+            else {
+                const r = JSON.parse(await N.eval(`(async function () {
+                    let o = {}, sl = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); }, R = SLEEPCAT.run, P = hub.props, c = R.cats.filter(function (x) { return x.wallCat; })[0], n = c.wallCat;
+                    let tryHit = async function (eq, peak, rr) {
+                        hub.knock = null; hub.bounce = null; propUnequip(true); if (eq) { P.eq = null; propEquip('shoes'); }
+                        c.swatCd = 0; c.swatPend = 0; c.swatT = 0; hub.p.set(n.x + rr, 16, n.z); hub.vy = -30; P.peak = peak;
+                        let w = 0; while (!(c.swatT > 0) && w++ < 60) { P.peak = peak; await sl(30); }
+                        let w2 = 0; while ((c.swatPend > 0 || hub.knock) && w2++ < 100) await sl(50);
+                        await sl(600); return Math.hypot(hub.p.x - n.x, hub.p.z - n.z);
+                    };
+                    let d1 = await tryHit(true, 63.5, 6); o.out = d1 > YARD_OUT + 3 && d1 < YARD_OUT + 9 && !bugNookPart(hub.p.x, hub.p.z) && hub.p.y < 1; o.egg = !!achState().eggs['飞檐走壁'];
+                    let d2 = await tryHit(false, 53.2, 6); o.noShoes = d2 < YARD_OUT;
+                    let d3 = await tryHit(true, 58.5, 6); o.lower = d3 < YARD_OUT;
+                    let d4 = await tryHit(true, 18.5, 3); o.mid = d4 < YARD_OUT && bugShoeDist(18.5, 1.8, 9) >= 16 && bugShoeDist(18.5, 1.8, 9) <= 45;
+                    o.cap = bugShoeDist(9999, 1.8, 9) <= 45 && bugShoeDist(0, 1, 9) === 9;
+                    let t = hub.platforms[hub.platforms.length - 1]; hub.p.set(t.x, t.y, t.z); hub.vy = 0; await sl(500);
+                    o.stay = Math.abs(hub.p.x - t.x) < 4 && hub.p.y > 40;
+                    o.top = Math.abs(t.y - 45) < 0.01;
+                    o.hint = !!achEggHint('飞檐走壁') && JUMP_LIST.some(function (j) { return j.id === 'wallfly'; });
+                    return JSON.stringify(o);
+                })()`));
+                Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('WF1 ' + k + ' 不对'); });
+            }
+            if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
+            await N.close();
+            report('WF1 飞檐走壁', bad.length === 0, bad.join(' / '));
+        }
         if (want('SC3')) {
             // SC3 大厅盾牌：地上有盾，走过去捡起；正对着猫举盾挡住那一爪不被推并给成就无效！；背对或没举照常被推
             const bad = [];
