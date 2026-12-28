@@ -2800,7 +2800,17 @@ async function enterExit(tab, key) {
                 if (X.errors && X.errors.length) bad.push('t=' + id + ' ' + X.errors.slice(0, 1).join());
                 await X.close();
             }
-            if (!/t=list/.test(fs.readFileSync(path.join(ROOT, 'proto/index.html'), 'utf8'))) bad.push('proto 页没有入口');
+            const P = await openTab(chrome, url, { query: 'proto=1' });
+            if (!(await P.eval(`!document.getElementById('lobby-jump-btn').classList.contains('hidden')`))) bad.push('?proto=1 大厅没有一键测试按钮');
+            await P.eval(`document.getElementById('lobby-jump-btn').click(); true;`);
+            if (!(await until(P, `document.querySelectorAll('#sys-modal-btns button').length >= JUMP_LIST.length`, 8000))) bad.push('点按钮没弹清单');
+            await P.close();
+            const Dv = await openTab(chrome, url, { query: 'dev=1' });
+            if (!(await Dv.eval(`!document.getElementById('lobby-jump-btn').classList.contains('hidden')`))) bad.push('?dev=1 大厅没有一键测试按钮');
+            await Dv.close();
+            const Nn = await openTab(chrome, url);
+            if (!(await Nn.eval(`document.getElementById('lobby-jump-btn').classList.contains('hidden')`))) bad.push('平常大厅不该有一键测试按钮');
+            await Nn.close();
             report('JP1 一键测试跳转', bad.length === 0, bad.join(' / '));
         }
         if (want('RM1')) {
@@ -18113,7 +18123,7 @@ async function enterExit(tab, key) {
             await N.close();
             // ?proto=1 跳转：index.html 最前面的脚本在，proto/index.html 在（真跳转的页面没有游戏，openTab 的起名步骤走不了，这里只查文件）
             const ih = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-            if (!/<head>\s*<script>if \(\/\[\?&\]proto=1/.test(ih)) bad.push('index.html 最前面没有 ?proto=1 跳转');
+            if (/location\.replace\('proto\//.test(ih)) bad.push('index.html 里还有 ?proto=1 跳走的脚本');
             if (!fs.existsSync(path.join(__dirname, '..', 'proto', 'index.html'))) bad.push('没有 proto/index.html');
             report('LIC1 设置里能看第三方许可证、?proto=1 进测试页', bad.length === 0, bad.join(' / '));
         }
