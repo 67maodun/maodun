@@ -1,7 +1,7 @@
-<!doctype html><html lang="zh"><head><title>往深海里滑</title>
+<!doctype html><html lang="zh"><head><title>往珊瑚礁里滑</title>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
-:root{--bg:#11152b;--p:#1c2347;--p2:#262f5c;--l:#34407a;--f:#eef1fb;--d:#9aa6cf;--g:#ffc857;--r:#ff7a6b;--ok:#6fe0a0;--b:#6fb6ff}
+:root{--bg:#2a7ea0;--p:#2f89ad;--p2:#3a96bb;--l:#6cc3d8;--f:#ffffff;--d:#d6f3ff;--g:#ffc857;--r:#ff7a6b;--ok:#6fe0a0;--b:#6fb6ff}
 *{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--f);font:15px/1.5 system-ui,-apple-system,"PingFang SC","Noto Sans SC",sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;border:1px solid var(--l);background:var(--p);border-radius:10px;padding:7px 13px}
@@ -9,12 +9,12 @@ button:active{transform:scale(.97)}button:disabled{opacity:.45;cursor:default}
 button.y{background:var(--g);color:#2a1d00;border-color:var(--g);font-weight:600}
 input[type=text],input[type=number]{background:#0b0f22;border:1px solid var(--l);border-radius:10px;padding:8px 10px;outline:none}
 input[type=text]:focus{border-color:var(--g)}
-.snd{position:fixed;right:8px;top:8px;z-index:90;font-size:12px;padding:3px 10px;border-radius:14px;background:rgba(10,14,30,.6)}
+.snd{position:fixed;right:8px;top:8px;z-index:90;font-size:12px;padding:3px 10px;border-radius:14px;background:rgba(20,90,120,.6)}
 .toast{position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:95;background:var(--g);color:#2a1d00;padding:8px 16px;border-radius:12px;font-weight:600;pointer-events:none;opacity:0;transition:opacity .25s;max-width:88vw;text-align:center}
 .toast.on{opacity:1}
 .mut{color:var(--d)}
 #top b{white-space:nowrap}
-.pnl{position:fixed;inset:0;z-index:92;background:rgba(6,8,20,.72);display:flex;align-items:center;justify-content:center;padding:16px}
+.pnl{position:fixed;inset:0;z-index:92;background:rgba(20,70,100,.55);display:flex;align-items:center;justify-content:center;padding:16px}
 .pnl>div{background:var(--p);border:1px solid var(--l);border-radius:14px;padding:14px 18px;max-width:420px;width:100%;max-height:86vh;overflow:auto;font-size:14px}
 .pnl p{margin:6px 0}.pnl h3{margin:0 0 8px;color:var(--g);font-size:17px}
 </style>
@@ -36,18 +36,18 @@ addEventListener('keydown',function(e){if(e.key==='Escape'&&parent!==window){try
 <style>
 body{display:flex;flex-direction:column;height:100%;overflow:hidden;user-select:none;-webkit-user-select:none}
 #top{display:flex;gap:10px;align-items:baseline;padding:8px 12px;padding-right:80px;position:relative;z-index:2}#top b{color:var(--g);font-size:17px}
-#hud{position:absolute;left:10px;top:44px;font-size:16px;font-weight:600;background:rgba(0,10,30,.35);padding:4px 10px;border-radius:10px;z-index:2;line-height:1.7;text-shadow:0 1px 3px #000}
+#hud{position:absolute;left:10px;top:44px;font-size:16px;font-weight:600;background:rgba(255,255,255,.25);padding:4px 10px;border-radius:10px;z-index:2;line-height:1.7;text-shadow:0 1px 3px #1a5f80}
 #wrap{flex:1;position:relative;min-height:0}canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
-#msg{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-size:15px;font-weight:600;text-shadow:0 1px 3px #000;pointer-events:none;padding:0 14px}
+#msg{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-size:15px;font-weight:600;text-shadow:0 1px 3px #1a5f80;pointer-events:none;padding:0 14px}
 </style></head><body>
-<div id="top"><b>往深海里滑</b><span id="al" class="mut" style="font-size:13px"></span></div>
+<div id="top"><b>往珊瑚礁里滑</b><span id="al" class="mut" style="font-size:13px"></span></div>
 <div id="wrap"><canvas id="c"></canvas><div id="hud"></div><div id="msg">拖着潜水艇左右走，点鱼拍照。电池用完就得上浮。</div></div>
 <script>
-var SP=[['水母',30,'#f6a6c1','透明的伞，一伸一缩往前飘。'],['海龟',80,'#5d8b6a','在礁石边吃海草。'],['鲨鱼',200,'#8a9aaa','在水里转圈圈，什么都想闻一闻。'],['发光水母',650,'#7fe8ff','身上一闪一闪，在黑暗里像一盏灯。'],['大王乌贼',900,'#d9675a','眼睛有足球那么大。'],['抹香鲸',1200,'#5a7fae','一口气憋一个钟头，来抓乌贼。'],['灯笼鱼',1700,'#ffd24d','头上挂着灯，骗小鱼过来。'],['透明的虾',2800,'#ffb3a0','整个身子几乎看不见。'],['幽灵章鱼',3500,'#e8d8f0','没有墨汁，也没有颜色。'],['海参',5200,'#c2a27a','海底的牧场里，它们慢慢爬。'],['半透明的鱼',7600,'#e8d8e0','没有鳞片，皮薄得像纸。'],['沉船',3800,'#777','很多年前沉下来的，长满锈。']];
+var SP=[['水母',30,'#f6a6c1','透明的伞，一伸一缩往前飘。'],['海龟',80,'#5d8b6a','在礁石边吃海草。'],['鲨鱼',200,'#8a9aaa','在水里转圈圈，什么都想闻一闻。'],['小丑鱼',650,'#ff8a3d','橙白条纹，躲在海葵里。'],['河豚',900,'#ffd24d','一吓就鼓成圆球。'],['座头鲸',1200,'#6aa0d6','会唱歌，一唱就是半小时。'],['海马',1700,'#ffb347','尾巴卷着海草，不爱游。'],['小虾',2800,'#ffb3a0','在珊瑚缝里钻来钻去。'],['章鱼',3500,'#ff9fd1','会变颜色，躲猫猫第一名。'],['海参',5200,'#c2a27a','海底的牧场里，它们慢慢爬。'],['蝴蝶鱼',7600,'#ffe27a','黄黄的，像片小叶子。'],['小宝箱',3800,'#c98b4a','藏在珊瑚后面，里面是贝壳。']];
 var cv=document.getElementById('c'),cx=cv.getContext('2d'),W,H,dep=0,px=.5,tx=.5,bat=100,fish=[],got=LS.get('deep2',{}),phase='down',flash=0,t0=0,vy=0;
 function $(i){return document.getElementById(i)}
 function size(){var r=cv.getBoundingClientRect();W=r.width;H=r.height;cv.width=W*devicePixelRatio;cv.height=H*devicePixelRatio;cx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)}
-function col(d){var t=cl(d/6000,0,1);return'rgb('+Math.round(70-t*70)+','+Math.round(150-t*148)+','+Math.round(215-t*205)+')'}
+function col(d){var t=cl(d/6000,0,1);return'rgb('+Math.round(120-t*70)+','+Math.round(225-t*60)+','+Math.round(240-t*30)+')'}
 function spawn(){var cand=SP.filter(function(s){return Math.abs(s[1]-dep)<650});if(!cand.length)cand=SP;var s=cand[ri(cand.length)];var from=Math.random()<.5;fish.push({s:s,x:from?-.1:1.1,y:H*rnd(.45,.95)+0,vx:(from?1:-1)*rnd(.05,.12),r:rnd(14,26),dep:dep+rnd(30,200)})}
 function shot(x,y){if(phase!=='down'||bat<=0)return;bat=Math.max(0,bat-6);flash=1;S.noise(.1,.1);var ok=false;fish.forEach(function(f){var fx=f.x*W,d=Math.hypot(fx-x,f.y-y);if(d<f.r*2.2&&Math.abs(f.dep-dep)<400&&!f.done){f.done=1;ok=true;var n=f.s[0];if(!got[n]){got[n]=f.s[3];LS.set('deep2',got);toast('拍到了新的：'+n,1800);[660,880].forEach(function(fr,i){S.tone(fr,.15,'triangle',.08,i*.1)})}else toast('拍过了：'+n,900)}});if(!ok)toast('没拍到',500);hud()}
 cv.onpointerdown=function(e){var r=cv.getBoundingClientRect();var x=e.clientX-r.left,y=e.clientY-r.top;tx=cl(x/W,.08,.92);shot(x,y)};

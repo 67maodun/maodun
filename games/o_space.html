@@ -1,13 +1,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>猫打外星人</title>
+<title>猫打软糖怪</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* 竖屏弹幕射击：深紫夜空，敌弹红粉，我方弹蓝白，道具各一色。 */
-:root{--bg:#0b0a1c;--panel:#1a1736;--line:#33306a;--fg:#ecebff;--dim:#9a98cf;--acc:#ffb347}
+:root{--bg:#ffc9e6;--panel:#fff3fa;--line:#eaa5cf;--fg:#4a2250;--dim:#8d5a8f;--acc:#e8590c}
 html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,"Noto Sans SC",sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
-#ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#070614cc;padding:16px;box-sizing:border-box}
+#ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(255,205,232,.88);padding:16px;box-sizing:border-box}
 #ov.on{display:flex}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;max-width:440px;width:100%;box-sizing:border-box;max-height:100%;overflow-y:auto}
 h1{margin:0 0 6px;font-size:28px}h2{margin:0 0 12px;font-size:20px}
@@ -141,7 +141,7 @@ cd.innerHTML='<h2>第 '+G.stage+' 关通过，选一个强化</h2><div class="op
 function pickUp(i){const o=cd._c&&cd._c[i];if(!o)return;if(o.id==='bomb')G.bombs=Math.min(8,G.bombs+2);else if(o.id==='life')G.lives=Math.min(8,G.lives+1);else G.up[o.id]++;G.stage++;G.st=0;G.sp=1;G.capS=false;G.pw=Math.max(G.pw,Math.min(3,1+G.stage-1));cd._c=null;ov.classList.remove('on');state='play';say('第 '+G.stage+' 关');last=performance.now()}
 function over(win){state='over';try{if(G.score>best){best=G.score;localStorage.setItem('spaceBest',String(best))}}catch(e){}ov.classList.add('on');cd.innerHTML='<h1>'+(win?'五关通关':'战机坠毁')+'</h1><p>得分 '+G.score+'，击落 '+G.kills+'，到第 '+G.stage+' 关，最高 '+best+'。</p><p>武器图鉴 '+nW()+' / 10</p><button class="btn" id="go">再来一局</button><button class="btn2" id="ds">看图鉴</button>';$('go').onclick=start;$('ds').onclick=()=>codex(()=>over(win));$('go').focus()}
 function codex(back){cd.innerHTML='<h1>武器图鉴 '+nW()+' / 10</h1><p>四种武器，两两合体还有六种。</p>'+Object.keys(WEAP).map(k=>'<div class="dl">'+(wfound[k]?'<b>'+WEAP[k].n+'</b>：'+WEAP[k].d:'还没拿到')+'</div>').join('')+'<button class="btn" id="bk">好</button>';$('bk').onclick=back;$('bk').focus()}
-function menu(){state='menu';ov.classList.add('on');cd.innerHTML='<h1>猫打外星人</h1><p>拖屏幕移动，自动开火。每关 40 秒小怪加一个 Boss，共 5 关。红色小点是你的受击点，只有它碰到子弹才算中弹。</p>'+Object.keys(IT).map(k=>'<div class="tip"><i style="background:'+IT[k].c+'">'+k+'</i>'+IT[k].n+'</div>').join('')+'<div class="tip"><i style="background:#fff">散</i>武器胶囊，两种不同的会合体，一共十种</div><p>右下角按钮或空格放炸弹，清子弹还能伤敌。键盘用方向键或 WASD。</p><button class="btn" id="go">开始</button><button class="btn2" id="ds">武器图鉴 '+nW()+' / 10</button>';$('go').onclick=start;$('ds').onclick=()=>codex(menu);$('go').focus()}
+function menu(){state='menu';ov.classList.add('on');cd.innerHTML='<h1>猫打软糖怪</h1><p>拖屏幕移动，自动开火。每关 40 秒小怪加一个 Boss，共 5 关。红色小点是你的受击点，只有它碰到子弹才算中弹。</p>'+Object.keys(IT).map(k=>'<div class="tip"><i style="background:'+IT[k].c+'">'+k+'</i>'+IT[k].n+'</div>').join('')+'<div class="tip"><i style="background:#fff">散</i>武器胶囊，两种不同的会合体，一共十种</div><p>右下角按钮或空格放炸弹，清子弹还能伤敌。键盘用方向键或 WASD。</p><button class="btn" id="go">开始</button><button class="btn2" id="ds">武器图鉴 '+nW()+' / 10</button>';$('go').onclick=start;$('ds').onclick=()=>codex(menu);$('go').focus()}
 function start(){newGame();state='play';ov.classList.remove('on');last=performance.now()}
 const BB={x:GW-86,y:GH-92,w:70,h:70};
 let drag=null;
@@ -153,10 +153,10 @@ const km={a:'l',arrowleft:'l',d:'r',arrowright:'r',w:'u',arrowup:'u',s:'d',arrow
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(km[k]&&G){G.keys[km[k]]=true;e.preventDefault()}if(k===' '||k==='b'){e.preventDefault();bomb()}if(state==='pick'&&'123'.includes(k))pickUp(+k-1)});
 addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(km[k]&&G)G.keys[km[k]]=false});
 addEventListener('blur',()=>{if(G)G.keys={}});
-function draw(){ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#0b0a1c';ctx.fillRect(0,0,W,H);ctx.save();ctx.translate(ox,oy);ctx.scale(sc,sc);ctx.beginPath();ctx.rect(0,0,GW,GH);ctx.clip();
-const g=ctx.createLinearGradient(0,0,0,GH);g.addColorStop(0,'#15123a');g.addColorStop(1,'#0a0918');ctx.fillStyle=g;ctx.fillRect(0,0,GW,GH);
-{const tt=G.t||0;const nb=[[.2,.25,150,'#5a2a8a'],[.8,.45,170,'#1f4a8a'],[.45,.8,140,'#7a2a5a']];for(const n of nb){const gg=ctx.createRadialGradient(GW*n[0],GH*n[1]+((tt*6)%40),10,GW*n[0],GH*n[1]+((tt*6)%40),n[2]);gg.addColorStop(0,n[3]+'66');gg.addColorStop(1,n[3]+'00');ctx.fillStyle=gg;ctx.fillRect(0,0,GW,GH)}
-const py=((tt*8)%(GH+200))-100;const pg=ctx.createRadialGradient(GW*.85-12,py-12,6,GW*.85,py,46);pg.addColorStop(0,'#ffcf8a');pg.addColorStop(1,'#a8442a');ctx.fillStyle=pg;ctx.beginPath();ctx.arc(GW*.85,py,46,0,6.283);ctx.fill();ctx.strokeStyle='#ffe2b055';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(GW*.85,py,70,14,-.3,0,6.283);ctx.stroke()}
+function draw(){ctx.setTransform(dpr,0,0,dpr,0,0);{const bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#ffd6ee');bg.addColorStop(1,'#d9c8ff');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H)}ctx.save();ctx.translate(ox,oy);ctx.scale(sc,sc);ctx.beginPath();ctx.rect(0,0,GW,GH);ctx.clip();
+const g=ctx.createLinearGradient(0,0,0,GH);g.addColorStop(0,'#ffd6ee');g.addColorStop(1,'#cfe8ff');ctx.fillStyle=g;ctx.fillRect(0,0,GW,GH);
+{const tt=G.t||0;const nb=[[.2,.25,150,'#ffb0e0'],[.8,.45,170,'#a8d8ff'],[.45,.8,140,'#ffe0a0']];for(const n of nb){const gg=ctx.createRadialGradient(GW*n[0],GH*n[1]+((tt*6)%40),10,GW*n[0],GH*n[1]+((tt*6)%40),n[2]);gg.addColorStop(0,n[3]+'66');gg.addColorStop(1,n[3]+'00');ctx.fillStyle=gg;ctx.fillRect(0,0,GW,GH)}
+const py=((tt*8)%(GH+200))-100;const pg=ctx.createRadialGradient(GW*.85-12,py-12,6,GW*.85,py,46);pg.addColorStop(0,'#ffcf8a');pg.addColorStop(1,'#ff8fc0');ctx.fillStyle=pg;ctx.beginPath();ctx.arc(GW*.85,py,46,0,6.283);ctx.fill();ctx.strokeStyle='#ffe2b055';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(GW*.85,py,70,14,-.3,0,6.283);ctx.stroke()}
 ctx.fillStyle='#ffffff';for(const s of G.stars){ctx.globalAlpha=.25+s.s*.2;ctx.fillRect(s.x,s.y,s.s,s.s*2)}ctx.globalAlpha=1;
 for(const i of G.it){if(i.k==='W'){const c=WCOL[i.w],pu=1+Math.sin(G.t*6)*.08;ctx.save();ctx.translate(i.x,i.y);ctx.scale(pu,pu);ctx.fillStyle=c+'44';ctx.beginPath();ctx.arc(0,0,20,0,6.283);ctx.fill();ctx.fillStyle=c;ctx.beginPath();ctx.roundRect?ctx.roundRect(-14,-11,28,22,11):ctx.rect(-14,-11,28,22);ctx.fill();ctx.fillStyle='#10182c';ctx.font='700 14px system-ui';ctx.textAlign='center';ctx.fillText(WCH[i.w],0,5);ctx.restore();continue}ctx.fillStyle=i.k==='$'?'#ffd23f':IT[i.k].c;ctx.beginPath();ctx.arc(i.x,i.y,i.k==='$'?5:11,0,6.283);ctx.fill();if(i.k!=='$'){ctx.fillStyle='#10182c';ctx.font='700 12px system-ui';ctx.textAlign='center';ctx.fillText(i.k,i.x,i.y+4)}}
 for(const e of G.en){const col=e.fl>0?'#fff':e.c;ctx.save();ctx.translate(e.x,e.y);const r=e.r,bob=Math.sin(G.t*5+e.x)*1.5;
@@ -173,17 +173,17 @@ ctx.lineCap='round';for(const m of G.beams){ctx.globalAlpha=.35;ctx.strokeStyle=
 for(const b of G.pb){if(b.kind==='m'){const a=Math.atan2(b.vy,b.vx);ctx.save();ctx.translate(b.x,b.y);ctx.rotate(a);ctx.fillStyle='#7bd66a';ctx.fillRect(-b.w*2,-b.w/2,b.w*3,b.w);ctx.fillStyle='#ffd23f';ctx.fillRect(-b.w*2-4,-1.5,4,3);ctx.restore();continue}
  if(b.kind==='y'||b.kind==='ym'){ctx.fillStyle=b.kind==='ym'?'#ff7ab8':'#ff9fd1';ctx.beginPath();ctx.arc(b.x,b.y,b.w,0,6.283);ctx.fill();ctx.strokeStyle='#ffffffaa';ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(b.x,b.y,b.w*.6,G.t*8,G.t*8+2.5);ctx.stroke();ctx.beginPath();ctx.moveTo(b.x-b.w*.8,b.y);ctx.quadraticCurveTo(b.x,b.y-b.w*.6,b.x+b.w*.8,b.y);ctx.stroke();continue}
  ctx.fillStyle=b.home?'#ffd23f':'#bfe6ff';ctx.fillRect(b.x-b.w/2,b.y-9,b.w,18);ctx.fillStyle='#ffffff';ctx.fillRect(b.x-1,b.y-9,2,18)}
-for(const b of G.eb){ctx.fillStyle='#ff4a7a';ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,6.283);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(b.x,b.y,b.r*.4,0,6.283);ctx.fill()}
+for(const b of G.eb){ctx.fillStyle='#7a4dff';ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,6.283);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(b.x,b.y,b.r*.4,0,6.283);ctx.fill()}
 for(const f of G.fx){if(f.k==='r'){ctx.globalAlpha=Math.min(1,f.t*2);ctx.strokeStyle=f.c;ctx.lineWidth=4;ctx.beginPath();ctx.arc(f.x,f.y,f.R*(1.2-f.t),0,6.283);ctx.stroke();ctx.globalAlpha=1}else if(f.k==='d'){ctx.globalAlpha=Math.min(1,Math.max(0,f.t*3));ctx.strokeStyle=f.c;ctx.lineWidth=3;ctx.beginPath();ctx.arc(f.x,f.y,Math.max(0,f.r+(.3-Math.min(.3,f.t))*60),0,6.283);ctx.stroke();ctx.globalAlpha=1}}
 if(!G.dead){ctx.save();ctx.translate(G.x,G.y);if(G.inv>0&&Math.floor(G.t*16)%2)ctx.globalAlpha=.4;
 if(G.shield>0){ctx.strokeStyle='#59d98e';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,26,0,6.283);ctx.stroke()}
 ctx.fillStyle='#ffb347';ctx.beginPath();ctx.moveTo(0,-20);ctx.lineTo(16,14);ctx.lineTo(0,8);ctx.lineTo(-16,14);ctx.fill();ctx.fillStyle='#ffd9a6';ctx.fillRect(-7,-4,14,10);ctx.fillStyle='#ffb347';ctx.beginPath();ctx.moveTo(-7,-4);ctx.lineTo(-5,-12);ctx.lineTo(-1,-4);ctx.moveTo(7,-4);ctx.lineTo(5,-12);ctx.lineTo(1,-4);ctx.fill();
 ctx.fillStyle='#ffd9a6';ctx.beginPath();ctx.arc(0,-2,7,0,6.283);ctx.fill();ctx.fillStyle='#10182c';ctx.fillRect(-4,-3,2,2);ctx.fillRect(2,-3,2,2);ctx.fillStyle='#ff9a3c';ctx.beginPath();ctx.ellipse(0,18,5,8+Math.sin(G.t*40)*3,0,0,6.283);ctx.fill();ctx.fillStyle='#fff3b0';ctx.beginPath();ctx.ellipse(0,16,2.5,5,0,0,6.283);ctx.fill();ctx.fillStyle='#ff6b2c';ctx.fillRect(-3,10,6,5+Math.sin(G.t*40)*3);ctx.globalAlpha=1;ctx.fillStyle='#ff2d55';ctx.beginPath();ctx.arc(0,2,3,0,6.283);ctx.fill();ctx.restore()}
 if(G.bflash>0){ctx.fillStyle='rgba(255,240,180,'+Math.min(.5,G.bflash)+')';ctx.fillRect(0,0,GW,GH)}
-ctx.fillStyle='rgba(8,6,24,.72)';ctx.fillRect(0,0,GW,56);ctx.fillStyle='#ffffff18';ctx.fillRect(0,56,GW,1);ctx.fillStyle='#ecebff';ctx.font='600 15px system-ui';ctx.textAlign='left';ctx.fillText('得分 '+G.score,14,26);ctx.textAlign='center';ctx.fillText('第 '+G.stage+' 关',GW/2,26);ctx.textAlign='left';const wk2=wkey();ctx.font='600 13px system-ui';ctx.fillStyle='#ecebff';ctx.fillText('命 '+G.lives,14,46);ctx.fillStyle=wk2.includes('+')?'#ffd23f':'#9a98cf';ctx.fillText(WEAP[wk2].n+' '+G.pw+' 级',56,46);
+ctx.fillStyle='rgba(255,255,255,.6)';ctx.fillRect(0,0,GW,56);ctx.fillStyle='#e59cc718';ctx.fillRect(0,56,GW,1);ctx.fillStyle='#4a2250';ctx.font='600 15px system-ui';ctx.textAlign='left';ctx.fillText('得分 '+G.score,14,26);ctx.textAlign='center';ctx.fillText('第 '+G.stage+' 关',GW/2,26);ctx.textAlign='left';const wk2=wkey();ctx.font='600 13px system-ui';ctx.fillStyle='#4a2250';ctx.fillText('命 '+G.lives,14,46);ctx.fillStyle=wk2.includes('+')?'#d9480f':'#8d5a8f';ctx.fillText(WEAP[wk2].n+' '+G.pw+' 级',56,46);
 ctx.textAlign='left';ctx.fillStyle='#9a98cf';ctx.font='13px system-ui';ctx.fillText('炸弹 '+G.bombs+(G.shield?'  护盾 '+G.shield:''),14,GH-14);
 ctx.fillStyle=G.bombs>0?'#ff8a65':'#4a3a40';ctx.beginPath();ctx.arc(BB.x+35,BB.y+35,32,0,6.283);ctx.fill();ctx.fillStyle='#2a1a00';ctx.font='700 15px system-ui';ctx.textAlign='center';ctx.fillText('炸弹',BB.x+35,BB.y+40);
-if(G.note){ctx.globalAlpha=Math.min(1,G.note.t*2);ctx.fillStyle='#1a1736ee';ctx.fillRect(GW/2-150,GH/2-20,300,30);ctx.fillStyle='#ffd23f';ctx.font='600 15px system-ui';ctx.textAlign='center';ctx.fillText(G.note.s,GW/2,GH/2);ctx.globalAlpha=1}
+if(G.note){ctx.globalAlpha=Math.min(1,G.note.t*2);ctx.fillStyle='#fff3faee';ctx.fillRect(GW/2-150,GH/2-20,300,30);ctx.fillStyle='#ffd23f';ctx.font='600 15px system-ui';ctx.textAlign='center';ctx.fillText(G.note.s,GW/2,GH/2);ctx.globalAlpha=1}
 if(G.msgT>0){ctx.globalAlpha=Math.min(1,G.msgT);ctx.fillStyle=G.msg==='警告'?'#ff4a7a':'#ffb347';ctx.font='700 26px system-ui';ctx.textAlign='center';ctx.fillText(G.msg,GW/2,GH/2-60);ctx.globalAlpha=1}
 ctx.restore()}
 let last=performance.now();
