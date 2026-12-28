@@ -18483,7 +18483,7 @@ async function enterExit(tab, key) {
             const bad = [];
             const N = await openTab(chrome, url);
             await N.eval(`nav('screen-lobby'); hubBegin(); true;`);
-            if (!(await until(N, `typeof hub !== 'undefined' && hub && SLEEPCAT.run && SLEEPCAT.run.cats.filter(function (c) { return c.bugTo; }).length === 3`, 30000))) bad.push('bug 角落的猫没出来');
+            if (!(await until(N, `typeof hub !== 'undefined' && hub && SLEEPCAT.run && SLEEPCAT.run.cats.filter(function (c) { return c.bugTo; }).length === 2`, 30000))) bad.push('bug 角落的猫没出来');
             else {
                 const r = JSON.parse(await N.eval(`(async function () {
                     let o = {}, sl = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
@@ -18491,6 +18491,7 @@ async function enterExit(tab, key) {
                     let n0 = BUGNOOKS[0]; hub.p.set(n0.x - 14, 0, n0.z);
                     o.walkBlocked = bugNookWalkBlocks(n0.x - 8, n0.z, n0.x - 14, n0.z) === true && bugNookWalkBlocks(n0.x - 2, n0.z, n0.x, n0.z) === false;
                     for (let i = 0; i < 3; i++) {
+                        if (i === 1) continue;
                         let n = BUGNOOKS[i], c = SLEEPCAT.run.cats.filter(function (x) { return x.bugTo === n; })[0];
                         hub.p.set(c.g.position.x, 14, c.g.position.z + 1); hub.vy = -30; hub.knock = null;
                         let w = 0; while (!achState().eggs[n.egg] && w++ < 120) await sl(50);
@@ -18505,11 +18506,22 @@ async function enterExit(tab, key) {
                         }
                         hub.p.set(0, 0, 20); hub.knock = null; hub.vy = 0; c.swatCd = 0; await sl(100);
                     }
-                    o.hint = !!achEggHint('穿墙了') && !!achEggHint('住进展品') && !!achEggHint('掉出地图');
+                    // 黑房子：门能走进去，墙不行；踩传送门到天堂拿彩蛋，天堂里猫多、能下鱼干雨、出口回得来
+                    let pn = BUGNOOKS[1];
+                    o.door = !bugNookWalkBlocks(pn.x, pn.z + 8, pn.x, pn.z + 14) && bugNookWalkBlocks(pn.x - 7, pn.z + 8, pn.x - 7, pn.z + 14);
+                    hub.p.set(pn.x, 0, pn.z); await sl(3000);
+                    window.__dbg = JSON.stringify([bugInHeaven(), hub.tele, hub.bounce, hub.heaven && hub.heaven.cats.length, !!achState().eggs['猫猫天堂'], hub.p.x, hub.p.z]); o.heaven = bugInHeaven() && !!achState().eggs['猫猫天堂'] && hub.heaven.cats.length === 14;
+                    o.rain = bugHeavenRain(); await sl(2500); o.fish = hub.heaven.fish.length > 0;
+                    let f0 = hub.heaven.fish[0]; if (f0) { let w5 = 0; while (!f0.land && w5++ < 100) await sl(50); hub.p.set(f0.m.position.x, 0, f0.m.position.z); await sl(300); }
+                    o.eat = hub.heaven.eaten >= 1;
+                    hub.p.set(HEAVEN.x, 0, HEAVEN.z + HEAVEN.r - 10); await sl(2500);
+                    o.back = !bugInHeaven() && Math.hypot(hub.p.x - pn.x, hub.p.z - pn.z) < 25;
+                    o.hint = !!achEggHint('穿墙了') && !!achEggHint('猫猫天堂') && !!achEggHint('掉出地图');
                     o.jump = JUMP_LIST.filter(function (j) { return /^bug/.test(j.id); }).length === 3;
                     return JSON.stringify(o);
                 })()`));
                 Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('BG1 ' + k + ' 不对'); });
+                if (bad.length) bad.push(await N.eval('window.__dbg'));
             }
             if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
             await N.close();
@@ -18529,7 +18541,7 @@ async function enterExit(tab, key) {
                 // 拆掉重建，在同一个同步段里看
                 const r = JSON.parse(await N.eval(`(function () { let endFn = hubExit; if (endFn) endFn(); hubBegin(); let R = SLEEPCAT.run; return JSON.stringify({ eggs: !!(R.eggs && R.eggs.win), cats: R.cats.length, notGhost: !/sleepCatGhost\\(R/.test(sleepCatLoop.toString()) }); })()`));
                 if (!r.eggs) bad.push('钟和小房子没在同一帧摆好');
-                if (r.cats < 11) bad.push('猫只有 ' + r.cats + ' 只，屋里的没摆出来');
+                if (r.cats < 10) bad.push('猫只有 ' + r.cats + ' 只，屋里的没摆出来');
                 if (!r.notGhost) bad.push('身体还在变透明');
             }
             if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
@@ -18541,7 +18553,7 @@ async function enterExit(tab, key) {
             const bad = [];
             const N = await openTab(chrome, url);
             await N.eval(`nav('screen-lobby'); if (typeof hub === 'undefined' || !hub) hubBegin(); true;`);
-            if (!(await until(N, `typeof hub !== 'undefined' && hub && SLEEPCAT.run && SLEEPCAT.run.cats.length >= 11`, 30000))) bad.push('大厅没起来');
+            if (!(await until(N, `typeof hub !== 'undefined' && hub && SLEEPCAT.run && SLEEPCAT.run.cats.length >= 10`, 30000))) bad.push('大厅没起来');
             else {
                 const r = JSON.parse(await N.eval(`(async function () {
                     let o = {}, sl = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); }, R = SLEEPCAT.run;

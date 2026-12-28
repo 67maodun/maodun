@@ -927,6 +927,7 @@
                 });
             })();
             if (typeof BUGNOOKS !== 'undefined' && SLEEPCAT.run) BUGNOOKS.forEach(function (n) {
+                if (!n.cat) return;
                 let q = SLEEPCAT.run.o.spots; q.push({ x: n.cat[0], z: n.cat[1], rot: Math.atan2(n.x - n.cat[0], n.z - n.cat[1]), sc: 4 });
                 let c = sleepCatAddCat(SLEEPCAT.run, q[q.length - 1]); if (c) c.bugTo = n;
             });
@@ -954,6 +955,7 @@
             Object.keys(hub.realPlayers).forEach(function (id) { scene.remove(hub.realPlayers[id].mesh); });
             scene.remove(hub.mesh);
             if (hub.far) scene.remove(hub.far);
+            if (typeof bugHeavenCleanup === 'function') bugHeavenCleanup();
             hub = null;
             let rb = document.getElementById('hub-reset-btn'); if (rb) rb.remove();
             hubTouchUI(false);

@@ -189,7 +189,7 @@
         // 复位：猫留在原地，慢慢走过来，隔得太远（超过 90）就直接蹦到你旁边。进房子：猫进不去，在门外等。离开大厅（进模式）：猫都睡回原位，回来重新摸。
         const SLEEPCAT_FOLLOW_V = 14;
         function sleepCatFollowSet(R, c) {
-            if (c.bugTo || c.following) return;
+            if (c.bugTo || c.following || c.heaven) return;
             if (typeof eggsHouseBlocks === 'function' && eggsHouseBlocks(c.g.position.x, c.g.position.z, true)) return;   // 屋里的猫不跟
             R.cats.forEach(function (x) { if (x.following) { x.following = false; x.goHome = true; } });
             if (!c.home) c.home = { x: c.g.position.x, z: c.g.position.z, rot: c.g.rotation.y };
@@ -243,7 +243,7 @@
         }
         // 醒着走路的样子：身子一颠一颠，睁眼，尾巴摆，不冒 zzz
         function sleepCatWalkAnim(c, dt, t) {
-            let awake = c.following || c.goHome;
+            let awake = c.following || c.goHome || c.awake;
             if (!awake) return false;
             let w = c.walkT > 0 ? 1 : 0;
             c.body.scale.y = 1; c.body.position.y = 0.3 + Math.abs(Math.sin(t * 9)) * 0.07 * w;
@@ -291,7 +291,7 @@
             if (c.flip > 0) { c.flip = Math.max(0, c.flip - dt); c.g.rotation.z = Math.sin((1 - c.flip / 0.7) * Math.PI) * 0.5; } else c.g.rotation.z *= 0.8;
             c.zs.forEach(function (s, i) {
                 let k = ((t * 0.35 + i / 3 + c.ph) % 1);
-                s.visible = !c.farz; s.position.set(0.15 + k * 0.7 + (i - 1) * 0.15, 0.9 + k * 1.7, 0.7); s.material.opacity = Math.min(1, Math.sin(k * Math.PI) * 1.4); s.scale.set(0.65 + k * 0.7, 0.65 + k * 0.7, 1);
+                s.visible = !c.farz && !c.awake && !c.following && !c.goHome; s.position.set(0.15 + k * 0.7 + (i - 1) * 0.15, 0.9 + k * 1.7, 0.7); s.material.opacity = Math.min(1, Math.sin(k * Math.PI) * 1.4); s.scale.set(0.65 + k * 0.7, 0.65 + k * 0.7, 1);
             });
             if (c.bangT > 0) { c.bangT -= dt; c.bub.visible = true; c.bub.material.depthTest = false; c.bub.scale.setScalar((1.1 + Math.sin(t * 16) * 0.12) * 1.9); } else c.bub.visible = false;
             c.hs.forEach(function (h) {
@@ -416,6 +416,7 @@
                 let air = (R.o.air ? R.o.air() : null) || { up: p.y - (c.g.position.y || 0), vy: 0 };
                 let hit = d < rad && air.up > 0.8 && air.up < top + 3 && air.vy <= 0;
                 if (!hit || c.swatCd > 0) return;
+                if (c.bugTo && hub && (hub.bounce || hub.tele)) return;
                 sleepCatSwatStart(R, c, 'me');
             });
             // 别人（大厅路人 AI、联机来的真人）踩猫：猫一样喵、炸毛、伸爪；位置往下掉才算踩
