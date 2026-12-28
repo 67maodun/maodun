@@ -18579,6 +18579,35 @@ async function enterExit(tab, key) {
             await N.close();
             report('FL1 猫跟随：摸完一直跟、慢、一次一只、让猫睡觉走回去', bad.length === 0, bad.join(' / '));
         }
+        if (want('FR1')) {
+            // FR1 加好友要对方同意：发申请不直接成；对方同意才成；没发过申请的同意不算；互相申请直接成；拒绝；重复申请不刷屏；输入 id 能直接看主页展示架
+            const bad = [];
+            const N = await openTab(chrome, url);
+            const r = JSON.parse(await N.eval(`(function () {
+                let o = {}, sent = [], pm = bc.postMessage; bc.postMessage = function (m) { sent.push(m); };
+                friends = []; friendOut = []; friendIn = [];
+                friendAdd('bob1');
+                o.pendingNotFriend = friendOut.length === 1 && friends.length === 0;
+                friendOnMsg({ type: 'FR_OK', sender: 'zed1' }); o.unsolicited = friends.length === 0;
+                friendOnMsg({ type: 'FR_OK', sender: 'bob1' }); o.okMakes = friends.length === 1 && friendOut.length === 0;
+                friendOnMsg({ type: 'FR_REQ', sender: 'carl1' }); friendOnMsg({ type: 'FR_REQ', sender: 'carl1' }); o.inOnce = friendIn.length === 1;
+                friendAccept('carl1'); o.accept = friends.length === 2 && friendIn.length === 0 && sent.some(function (m) { return m.type === 'FR_OK' && m.target === 'carl1'; });
+                friendAdd('dave1'); friendOnMsg({ type: 'FR_REQ', sender: 'dave1' }); o.mutual = friends.some(function (f) { return f.id === 'dave1'; });
+                friendOnMsg({ type: 'FR_REQ', sender: 'eve1' }); friendRefuse('eve1'); o.refuse = friendIn.length === 0 && sent.some(function (m) { return m.type === 'FR_NO'; });
+                friendAdd('fay1'); friendOnMsg({ type: 'FR_NO', sender: 'fay1' }); o.no = friendOut.length === 0 && friends.length === 3;
+                // 不刷屏：对方在房间里，60 秒内只发一次
+                roomPeers = { gus1: {} }; friendOut = [{ id: 'gus1', at: Date.now(), sent: 0 }]; sent.length = 0;
+                friendSendReq(friendOut[0]); friendSendReq(friendOut[0]); friendSendReq(friendOut[0]); o.once = sent.filter(function (m) { return m.type === 'FR_REQ'; }).length === 1;
+                roomPeers = {}; bc.postMessage = pm;
+                o.btns = !!document.querySelector('button[onclick="friendViewProf()"]') && !!document.querySelector('button[onclick="friendViewShelf()"]');
+                friends = []; friendOut = []; friendIn = []; friendSave(); friendReqSave();
+                return JSON.stringify(o);
+            })()`));
+            Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('FR1 ' + k + ' 不对'); });
+            if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
+            await N.close();
+            report('FR1 加好友要对方同意', bad.length === 0, bad.join(' / '));
+        }
         if (want('SC3')) {
             // SC3 大厅盾牌：地上有盾，走过去捡起；正对着猫举盾挡住那一爪不被推并给成就无效！；背对或没举照常被推
             const bad = [];

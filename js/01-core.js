@@ -864,21 +864,96 @@
         function friendLoad() {
             try { friends = JSON.parse(localStorage.getItem('TH_friends') || '[]') || []; }
             catch (e) { friends = []; }
+            friendReqLoad();
             friendRender();
         }
         function friendSave() {
             try { localStorage.setItem('TH_friends', JSON.stringify(friends)); } catch (e) { }
         }
+        // 加好友要对方同意（作者 12-28）：发申请（FR_REQ）→ 对方点同意（FR_OK）才算好友，拒绝发 FR_NO。
+        // 没有服务器，所以对方在房间里在线才送得到；对方不在，申请留在本机，等对方进了同一个房间自动补发，隔 60 秒才再发一次，不刷屏。
+        // friends 只放已经同意的，别的代码照旧；发出去还没回的在 friendOut，收到还没处理的在 friendIn（都存本机）。
+        let friendOut = [], friendIn = [];
+        function friendReqLoad() {
+            try { friendOut = JSON.parse(localStorage.getItem('TH_friendout') || '[]') || []; friendIn = JSON.parse(localStorage.getItem('TH_friendin') || '[]') || []; } catch (e) { friendOut = []; friendIn = []; }
+            let now = Date.now();
+            friendOut = friendOut.filter(function (x) { return x && x.id && now - (x.at || 0) < 7 * 86400000; }).slice(0, 30);
+            friendIn = friendIn.filter(function (x) { return x && x.id && now - (x.at || 0) < 7 * 86400000; }).slice(0, 30);
+        }
+        function friendReqSave() { try { localStorage.setItem('TH_friendout', JSON.stringify(friendOut)); localStorage.setItem('TH_friendin', JSON.stringify(friendIn)); } catch (e) { } }
+        // 输入的名字对应房间里哪个真人（名字后面有设备小尾巴，输入时不用写）
+        function friendResolve(name) {
+            if (typeof roomPeers === 'object' && roomPeers) {
+                if (roomPeers[name]) return name;
+                let k = Object.keys(roomPeers).filter(function (id) { return dispNameBase(id) === name; });
+                if (k.length) return k[0];
+            }
+            return name;
+        }
+        function friendSendReq(o) {
+            if (!o || !(typeof roomPeers === 'object' && roomPeers && roomPeers[o.id])) return false;
+            if (Date.now() - (o.sent || 0) < 60000) return false;
+            o.sent = Date.now(); friendReqSave();
+            bc.postMessage({ type: 'FR_REQ', target: o.id, sender: gState.id });
+            return true;
+        }
         function friendAdd(id) {
             let el = document.getElementById('friend-name');
             let name = sanitizeId((id || (el ? el.value : '')).trim());
             if (!name) { showSysModal('提示', '先填对方的 ID', [{ label: '确定' }]); return; }
-            if (name === gState.id) { showSysModal('提示', '不用加自己', [{ label: '确定' }]); return; }
-            let f = friends.find(function (x) { return x.id === name; });
-            if (!f) { friends.push({ id: name, room: '', at: Date.now() }); }
+            name = friendResolve(name);
+            if (name === gState.id || dispNameBase(name) === dispNameBase(gState.id)) { showSysModal('提示', '不用加自己', [{ label: '确定' }]); return; }
+            if (friends.some(function (x) { return x.id === name; })) { blazeFlash('已经是好友了'); if (el && !id) el.value = ''; return; }
             if (el && !id) el.value = '';
-            friendSave(); friendRender();
+            let inq = friendIn.find(function (x) { return x.id === name; });
+            if (inq) { friendAccept(name); return; }   // 对方也申请过我：直接算
+            let o = friendOut.find(function (x) { return x.id === name; });
+            if (!o) { o = { id: name, at: Date.now(), sent: 0 }; friendOut.push(o); }
+            friendReqSave(); friendRender();
+            let sent = friendSendReq(o);
+            blazeFlash(sent ? '申请发出去了，等 ' + dispNameText(name) + ' 同意' : (o.sent ? '申请已经发过了，等对方同意' : '对方现在不在，进同一个房间时会自动再发'));
         }
+        function friendAccept(id) {
+            friendIn = friendIn.filter(function (x) { return x.id !== id; });
+            friendOut = friendOut.filter(function (x) { return x.id !== id; });
+            if (!friends.some(function (x) { return x.id === id; })) friends.push({ id: id, room: '', at: Date.now() });
+            friendSave(); friendReqSave(); friendRender();
+            bc.postMessage({ type: 'FR_OK', target: id, sender: gState.id });
+            blazeFlash('和 ' + dispNameText(id) + ' 成为好友了');
+        }
+        function friendRefuse(id) {
+            friendIn = friendIn.filter(function (x) { return x.id !== id; });
+            friendReqSave(); friendRender();
+            bc.postMessage({ type: 'FR_NO', target: id, sender: gState.id });
+        }
+        function friendCancelOut(id) { friendOut = friendOut.filter(function (x) { return x.id !== id; }); friendReqSave(); friendRender(); }
+        function friendOnMsg(m) {
+            let id = m.sender;
+            if (m.type === 'FR_REQ') {
+                if (friends.some(function (x) { return x.id === id; })) { bc.postMessage({ type: 'FR_OK', target: id, sender: gState.id }); return; }
+                if (friendOut.some(function (x) { return x.id === id; })) { friendAccept(id); return; }   // 互相申请，直接成
+                let q = friendIn.find(function (x) { return x.id === id; });
+                if (q) { q.at = Date.now(); friendReqSave(); return; }   // 已经有了，不再弹
+                if (friendIn.length >= 20) return;
+                friendIn.push({ id: id, at: Date.now() }); friendReqSave(); friendRender();
+                blazeFlash(dispNameText(id) + ' 想加你好友，在好友那里点同意');
+            } else if (m.type === 'FR_OK') {
+                if (!friendOut.some(function (x) { return x.id === id; })) return;   // 我没发过申请，不信
+                friendOut = friendOut.filter(function (x) { return x.id !== id; });
+                if (!friends.some(function (x) { return x.id === id; })) friends.push({ id: id, room: '', at: Date.now() });
+                friendSave(); friendReqSave(); friendRender();
+                blazeFlash(dispNameText(id) + ' 同意了，成为好友');
+            } else if (m.type === 'FR_NO') {
+                if (!friendOut.some(function (x) { return x.id === id; })) return;
+                friendOut = friendOut.filter(function (x) { return x.id !== id; }); friendReqSave(); friendRender();
+                blazeFlash(dispNameText(id) + ' 没同意');
+            }
+        }
+        // 输入框里的名字直接看主页、展示架，不用先加好友（对方得在线）
+        function friendViewProf() { let el = document.getElementById('friend-name'), n = sanitizeId((el ? el.value : '').trim()); if (!n) return showSysModal('提示', '先填对方的 ID', [{ label: '确定' }]); profVisit(friendResolve(n)); }
+        function friendViewShelf() { let el = document.getElementById('friend-name'), n = sanitizeId((el ? el.value : '').trim()); if (!n) return showSysModal('提示', '先填对方的 ID', [{ label: '确定' }]); shelfVisit(friendResolve(n)); }
+        // 对方进了房间就把没回的申请补发（60 秒内不重发）
+        setInterval(function () { try { friendOut.forEach(function (o) { friendSendReq(o); }); } catch (e) { } }, 8000);
         function friendRemove(id) {
             friends = friends.filter(function (x) { return x.id !== id; });
             friendSave(); friendRender();
@@ -924,8 +999,13 @@
         function friendRender() {
             let el = document.getElementById('friend-list');
             if (!el) return;
-            if (!friends.length) { el.innerHTML = '<li style="color:#999;">还没有好友</li>'; return; }
-            el.innerHTML = friends.map(function (f) {
+            let reqH = friendIn.map(function (q) {
+                return '<li style="list-style:none; margin-left:-16px;"><b>' + dispName(q.id) + '</b> 想加你好友 <a href="javascript:void(0)" onclick="friendAccept(\'' + q.id + '\')" style="color:#2e7d32;">同意</a>　<a href="javascript:void(0)" onclick="friendRefuse(\'' + q.id + '\')" style="color:#d9534f;">拒绝</a></li>';
+            }).join('') + friendOut.map(function (o) {
+                return '<li style="list-style:none; margin-left:-16px; color:#777;">已申请 ' + dispName(o.id) + '，等同意 <a href="javascript:void(0)" onclick="friendCancelOut(\'' + o.id + '\')" style="color:#d9534f;">撤回</a></li>';
+            }).join('');
+            if (!friends.length) { el.innerHTML = reqH + '<li style="color:#999;">还没有好友</li>'; return; }
+            el.innerHTML = reqH + friends.map(function (f) {
                 let here = roomPeers[f.id] ? '<span style="color:#5cb85c;">在这个房间</span>' : '';
                 let tier = bondTier(f.bondXp);
                 let bond = tier > 0 ? '<span style="color:' + BOND_TIER_COLOR[tier] + ';">［' + BOND_TIER_NAME[tier] + '］</span> ' : '';
@@ -1454,6 +1534,8 @@
                 }
             } else if (msg.type === 'PROF_REQ' || msg.type === 'PROF' || msg.type === 'PROF_LIKE' || msg.type === 'PROF_MSG') {
                 if (msg.sender !== gState.id && msg.target === gState.id) profOnMsg(msg);
+            } else if (msg.type === 'FR_REQ' || msg.type === 'FR_OK' || msg.type === 'FR_NO') {
+                if (msg.sender !== gState.id && msg.target === gState.id) friendOnMsg(msg);
             } else if (msg.type === 'SHELF_REQ' || msg.type === 'SHELF') {
                 if (msg.sender !== gState.id) shelfOnMsg(msg);
             } else if (msg.type === 'TEAM_INVITE') {

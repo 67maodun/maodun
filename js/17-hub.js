@@ -516,7 +516,6 @@
         function hubAddFriend() {
             if (!hub || !hub.nearby || hub.nearby.isAI) return;
             friendAdd(hub.nearby.name);
-            blazeFlash('已经加 ' + dispNameText(hub.nearby.name) + ' 为好友');
         }
         function hubHud() {
             // E4：在线人数只算真人（roomOnlineCount），跟状态栏同一个数；大厅路人是本地凑热闹的，不算（作者的决定）
