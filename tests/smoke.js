@@ -15053,6 +15053,7 @@ async function enterExit(tab, key) {
             await T.eval(`indEnter(); true;`);
             if (!(await until(T, `ind && !ind.loading`, 15000))) bad.push('玩家版进不去');
             else { try {
+                await T.eval(`indWeekReset(); true;`);   /* 每周换规则这周是炉子快一倍，量基础值要先清掉 */
                 let r = await T.eval(`JSON.stringify({ on: IND_PACE.on, el: IND_EL_TIME, mul: indHeatMul(1000, { minT: 1000 }) })`);
                 r = JSON.parse(r);
                 if (!(r.on && r.el === 10 && r.mul === 2)) bad.push('玩家版没缩短 ' + JSON.stringify(r));
