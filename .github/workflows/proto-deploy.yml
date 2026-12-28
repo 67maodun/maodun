@@ -1,15 +1,15 @@
-# 测试页部署（作者 12-27、12-28）：只改了 proto/ 的推送不跑冒烟，直接上线。/proto/ 是一整份游戏页，tools/make-proto.js 从 index.html 现生成，proto/js/ 里的同名文件换掉主游戏的，存档加前缀不碰主游戏的。网址带 ?proto=1 进正式游戏，大厅里有一键测试。
+# 测试页部署（作者 12-27、12-28）：每次推 main 都直接上线 /proto/，不等冒烟，里面永远是 main 最新的代码（可能有 bug，作者要的）。/proto/ 是一整份游戏页，tools/make-proto.js 从 index.html 现生成，proto/js/ 里的同名文件换掉主游戏的，存档加前缀不碰主游戏的。网址带 ?proto=1 进正式游戏，大厅里有一键测试。
 #
 # 部署的是整个仓库，所以这里不能直接发 main：main 上可能有还没测过的代码。
-# 做法：取「上一次冒烟加部署成功的提交」当底，再把现在的 proto/ 叠上去，发这一份。正式游戏的代码一行不变。
-# 推送里只要还有 proto/ 以外的文件，就交给 smoke-deploy.yml（它发 main 全部，proto/ 一起带上），这里跳过。
+# 做法：正式部分取「上一次冒烟加部署成功的提交」当底，一行不变；/proto/ 另用现在 main 的 index.html 和全部 js/ 生成，
+# js/ 全部当覆盖文件放进 proto/js/，所以测试页跑的是最新代码，正式游戏跑的还是测过的。
 
 name: Proto deploy
 
 on:
   push:
     branches: [main]
-    paths: ['proto/**']
+    paths-ignore: ['docs/**']
   workflow_dispatch:
 
 permissions:
@@ -33,20 +33,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: 看推送里有没有 proto/ 以外的文件
-        id: scope
-        env:
-          BEFORE: ${{ github.event.before }}
-        run: |
-          other=0
-          if [ "${{ github.event_name }}" = "push" ] && [ -n "$BEFORE" ] && ! echo "$BEFORE" | grep -qE '^0+$'; then
-            if git diff --name-only "$BEFORE" "$GITHUB_SHA" | grep -vq '^proto/'; then other=1; fi
-          fi
-          echo "other=$other" >> "$GITHUB_OUTPUT"
-          [ "$other" = 1 ] && echo "推送里有别的文件，交给 smoke-deploy.yml，这里跳过"
-          exit 0
       - name: 找上一次部署成功的提交
-        if: steps.scope.outputs.other == '0'
         id: base
         env:
           GH_TOKEN: ${{ github.token }}
@@ -55,23 +42,23 @@ jobs:
           [ -n "$sha" ] && [ "$sha" != "null" ] || { echo "找不到上一次成功的部署"; exit 1; }
           echo "底：$sha"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
-      - name: 底加上现在的 proto/
-        if: steps.scope.outputs.other == '0'
+      - name: 用现在的代码生成测试页，放到底上
         run: |
+          rm -rf /tmp/head && mkdir /tmp/head
+          git archive "$GITHUB_SHA" | tar -x -C /tmp/head
+          mkdir -p /tmp/head/proto/js
+          cp -n /tmp/head/js/*.js /tmp/head/proto/js/    # 全部当覆盖，测试页跑最新的 js；proto/js 里已有的同名文件优先
+          (cd /tmp/head && node tools/make-proto.js)
           git checkout -q "${{ steps.base.outputs.sha }}"
           rm -rf proto
-          git checkout "$GITHUB_SHA" -- proto tools/make-proto.js
-          node tools/make-proto.js   # 用底的 index.html 加现在的 proto/js 生成测试页
-          ls proto
+          cp -r /tmp/head/proto proto
+          ls proto proto/js | head -20
       - uses: actions/configure-pages@v5
-        if: steps.scope.outputs.other == '0'
       - uses: actions/upload-pages-artifact@v3
-        if: steps.scope.outputs.other == '0'
         with:
           path: .
           name: github-pages-proto-${{ github.run_attempt }}
       - id: deployment
-        if: steps.scope.outputs.other == '0'
         uses: actions/deploy-pages@v4
         with:
           artifact_name: github-pages-proto-${{ github.run_attempt }}
