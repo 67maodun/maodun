@@ -402,7 +402,7 @@
         }
         function sleepCatSwatStart(R, c, who) {
             c.swatCd = 2.2; c.swatT = 1.1; c.bangT = 3; c.dazeT = 6.7;
-            if (who === 'me' && typeof hub !== 'undefined' && hub && hub.props) { c.swatPeak = hub.props.peak || 0; c.swatW = typeof propWeight === 'function' ? propWeight() : 1; }
+            if (who === 'me' && typeof hub !== 'undefined' && hub && hub.props) { c.swatPeak = hub.props.peak || 0; c.swatBase = hub.props.base || 0; c.swatW = typeof propWeight === 'function' ? propWeight() : 1; }
             if (who === 'me') { R.ghostT = 2.2; SLEEPCAT.pets = { cat: null, n: 0, t: 0 }; }
             if (R.o.swat === false) { c.flip = 0.7; return; }
             c.swatPend = 0.9; c.swatWho = who;

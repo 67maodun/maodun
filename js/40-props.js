@@ -12,6 +12,7 @@
             { id: 'shield', name: '盾牌', tip: '举起来挡猫的一爪', col: 0xffd54f }
         ];
         const LOOT_SPOTS = [[-20, -30], [-45, -45], [-72, -18], [-98, 12], [-62, 42], [-32, 72], [2, 98], [34, 112], [72, 92], [98, 62], [102, 26], [86, -22], [62, -48], [-104, -48], [-124, 36], [-88, 84], [-12, -78], [12, 52], [-132, -12]];
+        const PROP_STACK_MAX = 3;   // 同种道具最多叠 3 个
         const PROP_FLY_MAX = 3, PROP_FLY_TOP = 45, PROP_BALL_LIFE = 18, PROP_BALL_CD = 25, PROP_W_STONE = 1.2;
         let LOOT_TEX = null;
         function lootGlowTex() {
@@ -103,7 +104,8 @@
         function lootBuild() {
             if (!hub || hub.loot) return;
             let L = hub.loot = { spots: [], pts: null, t: 0 };
-            LOOT_SPOTS.forEach(function (q) { L.spots.push({ x: q[0], z: q[1], type: null, g: null, a: 0, orb: 0, wait: 0 }); });
+            LOOT_SPOTS.forEach(function (q) { if (typeof bugNookPart === 'function' && (bugNookPart(q[0], q[1]) || bugNookPart(q[0] + 8, q[1]) || bugNookPart(q[0] - 8, q[1]) || bugNookPart(q[0], q[1] + 8) || bugNookPart(q[0], q[1] - 8))) return;   // 彩蛋圈里和圈边上不刷
+                L.spots.push({ x: q[0], z: q[1], type: null, g: null, a: 0, orb: 0, wait: 0 }); });
             let geo = new THREE.BufferGeometry(), pos = new Float32Array(L.spots.length * 3), col = new Float32Array(L.spots.length * 3);
             L.spots.forEach(function (sp, i) { pos[i * 3] = sp.x; pos[i * 3 + 1] = 5; pos[i * 3 + 2] = sp.z; });
             geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
@@ -153,7 +155,7 @@
                     lootSetAlpha(sp.g, sp.a); sp.g.position.y = 4 + Math.sin(t * 2 + i) * 0.5; sp.g.rotation.y = t * 1.1 + i;
                     if (sp.g.userData.bl) sp.g.userData.bl.rotation.y = t * 5;
                 }
-                if (d < 5 && hub.p.y < 8 && !hub.tele && !hub.bounce && lootTypeOk(sp.type) && !(sp.type !== 'fish' && sp.type !== 'shield' && P && P.eq === sp.type)) {
+                if (d < 5 && hub.p.y < 8 && !hub.tele && !hub.bounce && lootTypeOk(sp.type) && !(sp.type !== 'fish' && sp.type !== 'shield' && P && P.eq === sp.type && P.n >= PROP_STACK_MAX)) {
                     let id = sp.type;
                     if (lootGrab(id)) { lootSetType(sp, null); sp.wait = 22 + Math.random() * 20; pa[i * 3] = pa[i * 3 + 1] = pa[i * 3 + 2] = 0; }
                 }
@@ -163,7 +165,7 @@
         }
         function propsBuild() {
             if (!hub || hub.props) return;
-            hub.props = { eq: null, fuel: PROP_FLY_MAX, hop: 0, ball: null, ballCd: 0, held: false, vis: null, peak: 0, uses: 0, swingCd: 0 };
+            hub.props = { eq: null, n: 0, fuel: PROP_FLY_MAX, hop: 0, ball: null, ballCd: 0, held: false, vis: null, peak: 0, uses: 0, swingCd: 0 };
             if (!propsBuild.listen) {
                 propsBuild.listen = true;
                 window.addEventListener('keydown', function (e) { if (e.code === 'Space' && hub && hub.props) hub.props.held = true; });
@@ -179,13 +181,25 @@
             let bx = new THREE.Box3().setFromObject(hub.mesh), sy = hub.mesh.scale.y || 1;
             return (hub.props.top = Math.max(4, (bx.max.y - hub.p.y) / sy));
         }
-        function propWeight() { return hub && hub.props && hub.props.eq === 'stone' ? PROP_W_STONE : 1; }
-        function propSpeedMul() { return hub && hub.props && hub.props.eq === 'stone' ? 0.88 : 1; }
-        function propRecvMul() { return hub && hub.props && hub.props.eq === 'stone' ? 0.75 : 1; }
-        function propJumpMul() { return hub && hub.props && hub.props.eq === 'shoes' ? 1.5 : 1; }
+        // 叠加（作者 12-28）：同种道具捡一个加一个，最多 3 个。换另一种就把手上的放下。
+        //  弹弹鞋：跳高 1.5 倍，每多一个再加 0.1，最多 1.7。
+        //  大石头：重量 1.2，每多一个加 0.1，最多 1.4；自己走路慢 12%，每多一个再慢 4%；被打飞少 25%，每多一个再少 5%。
+        //  小风车帽：能飞 3 秒，每多一个加 1.5 秒，最多 6 秒。猫薄荷球：一个球用一次，球之间隔 6 秒；用完最后一个冷却 25 秒。鸡腿：一个三下，吃一个少三下。
+        function propN() { return hub && hub.props && hub.props.eq ? Math.max(1, hub.props.n || 1) : 0; }
+        function propWeight() { return hub && hub.props && hub.props.eq === 'stone' ? PROP_W_STONE + 0.1 * (propN() - 1) : 1; }
+        function propSpeedMul() { return hub && hub.props && hub.props.eq === 'stone' ? 0.88 - 0.04 * (propN() - 1) : 1; }
+        function propRecvMul() { return hub && hub.props && hub.props.eq === 'stone' ? 0.75 - 0.05 * (propN() - 1) : 1; }
+        function propJumpMul() { return hub && hub.props && hub.props.eq === 'shoes' ? 1.5 + 0.1 * (propN() - 1) : 1; }
+        function propFlyMax() { return PROP_FLY_MAX + (hub && hub.props && hub.props.eq === 'hat' ? 1.5 * (propN() - 1) : 0); }
         function propEquip(id) {
-            let P = hub.props; if (P.eq === id) return;
-            propUnequip(true); P.eq = id; P.fuel = PROP_FLY_MAX; P.hop = 0; P.uses = id === 'chicken' ? 3 : 0;
+            let P = hub.props, dn = PROPS.filter(function (x) { return x.id === id; })[0];
+            if (P.eq === id) {   // 同种：叠一个
+                if (P.n >= PROP_STACK_MAX) return;
+                P.n++; if (id === 'chicken') P.uses += 3; if (id === 'hat') P.fuel = propFlyMax();
+                try { blazeFlash('又拿了一个' + dn.name + '，现在 ' + P.n + ' 个'); sfxPlay([660, 880, 1100], 0.14, 0.07, 'sine'); } catch (e) { }
+                propHud(); return;
+            }
+            propUnequip(true); P.eq = id; P.n = 1; P.fuel = PROP_FLY_MAX; P.hop = 0; P.uses = id === 'chicken' ? 3 : 0;
             let g = null;
             if (id === 'shoes') { g = new THREE.Group(); let m = propModel('shoes'); m.scale.setScalar(0.25); g.add(m); g.position.y = 0.4; }
             else if (id === 'hat') { g = new THREE.Group(); let cap = propModel('hat'); cap.scale.setScalar(0.5); g.add(cap); let bl = propBlades(); bl.scale.setScalar(0.6); bl.position.y = 2.6; g.add(bl); g.userData.bl = bl; g.position.y = propBodyTop() - 0.4; }
@@ -198,7 +212,7 @@
         }
         function propUnequip(silent) {
             let P = hub && hub.props; if (!P || !P.eq) return;
-            if (P.vis && P.vis.parent) P.vis.parent.remove(P.vis); P.vis = null; P.eq = null; P.chick = null;
+            if (P.vis && P.vis.parent) P.vis.parent.remove(P.vis); P.vis = null; P.eq = null; P.n = 0; P.chick = null;
             if (!silent) { try { blazeFlash('放下了'); } catch (e) { } }
             propHud();
         }
@@ -207,16 +221,18 @@
             if (P.eq === 'chicken') return propSwing();
             if (P.eq !== 'catnip') { propUnequip(); return true; }
             if (P.ballCd > 0) { try { blazeFlash('猫薄荷球还要等 ' + Math.ceil(P.ballCd) + ' 秒'); } catch (e) { } return true; }
-            if (P.ball) return true;
+            if (P.ball) { try { blazeFlash('上一个球还在，等它没了再放'); } catch (e) { } return true; }
             let m = propModel('catnip'); m.scale.setScalar(0.8); m.position.set(hub.p.x, 0, hub.p.z); scene.add(m); (hub.bugMeshes = hub.bugMeshes || []).push(m);
-            P.ball = { m: m, x: hub.p.x, z: hub.p.z, t: PROP_BALL_LIFE }; P.ballCd = PROP_BALL_CD;
+            P.ball = { m: m, x: hub.p.x, z: hub.p.z, t: PROP_BALL_LIFE };
+            P.n--; P.ballCd = P.n > 0 ? 6 : PROP_BALL_CD;
+            if (P.n <= 0) setTimeout(function () { if (hub && hub.props && hub.props.eq === 'catnip' && hub.props.n <= 0) propUnequip(true); }, 50);
             try { sfxPlay([500, 700, 900], 0.12, 0.07, 'triangle'); blazeFlash('放下猫薄荷球，附近的猫要醒了'); } catch (e) { }
             return true;
         }
         // 鸡腿：挥一下，把身边的路人打开 16；三下以后只剩骨头
         function propSwing() {
             let P = hub.props; if (P.swingCd > 0) return true;
-            P.swingCd = 0.7; P.swingT = 0.35; P.uses--;
+            P.swingCd = 0.7; P.swingT = 0.35; P.uses--; P.n = Math.max(1, Math.ceil(P.uses / 3));
             let hit = 0;
             hub.wanderers.forEach(function (w) {
                 let dx = w.p.x - hub.p.x, dz = w.p.z - hub.p.z, d = Math.hypot(dx, dz);
@@ -231,7 +247,8 @@
             let P = hub && hub.props; if (!P || P.eq !== 'chicken') return false;
             let f = hub.faceDir || { x: 0, z: -1 };
             hub.knock = { x: -f.x * 5 / 0.25, z: -f.z * 5 / 0.25, t: 0.25 };
-            propUnequip(true);
+            P.uses = Math.max(0, (Math.ceil(P.uses / 3) - 1) * 3); P.n = Math.max(1, Math.ceil(P.uses / 3));
+            if (P.uses <= 0) propUnequip(true); else propHud();
             try { sfxPlay([300, 360, 300, 380], 0.1, 0.09, 'sine'); blazeFlash('好吃，吃得往后退了一步'); } catch (e) { }
             return true;
         }
@@ -247,13 +264,14 @@
             }
             let d = PROPS.filter(function (x) { return x.id === P.eq; })[0], k = String(keyOf('hub', 'propUse') || 'z').toUpperCase(), k2 = String(keyOf('hub', 'propEat') || 'c').toUpperCase();
             let a1 = P.eq === 'catnip' ? '放球 ' + k : P.eq === 'chicken' ? '挥 ' + k : '放下 ' + k;
-            e.innerHTML = d.name + '<div style="margin-top:3px;"><a href="javascript:void(0)" onclick="propUse()" style="color:#80deea; font-size:12px;">' + a1 + '</a>' + (P.eq === 'chicken' ? '　<a href="javascript:void(0)" onclick="propEat()" style="color:#ffcc80; font-size:12px;">吃 ' + k2 + '</a>' : '') + '</div>' + (P.eq === 'hat' ? '<div id="hub-prop-fuel" style="margin-top:4px; height:6px; background:#555; border-radius:3px;"><div style="height:6px; width:100%; background:#4fc3f7; border-radius:3px;"></div></div>' : '');
+            e.innerHTML = d.name + (P.n > 1 ? ' ×' + P.n : '') + '<div style="margin-top:3px;"><a href="javascript:void(0)" onclick="propUse()" style="color:#80deea; font-size:12px;">' + a1 + '</a>' + (P.eq === 'chicken' ? '　<a href="javascript:void(0)" onclick="propEat()" style="color:#ffcc80; font-size:12px;">吃 ' + k2 + '</a>' : '') + '</div>' + (P.eq === 'hat' ? '<div id="hub-prop-fuel" style="margin-top:4px; height:6px; background:#555; border-radius:3px;"><div style="height:6px; width:100%; background:#4fc3f7; border-radius:3px;"></div></div>' : '');
             e.style.display = 'block';
         }
         function propsTick(dt) {
             if (!hub) return; if (!hub.props) propsBuild(); let P = hub.props, t = performance.now() / 1000;
             lootTick(dt);
             let ground = hub.p.y <= hubGroundYAt(hub.p.x, hub.p.z, hub.p.y) + 0.5;
+            if (ground) P.base = hub.p.y;   // 起跳那块地的高度（顶台 45）
             P.peak = ground ? hub.p.y : Math.max(P.peak || 0, hub.p.y);   // 这一跳里到过的最高处
             if (P.swingCd > 0) P.swingCd -= dt;
             if (P.chick) { P.swingT = Math.max(0, (P.swingT || 0) - dt); P.chick.rotation.x = P.swingT > 0 ? -Math.sin(P.swingT / 0.35 * Math.PI) * 1.6 : 0; }
@@ -270,14 +288,14 @@
             }
             if (P.eq === 'hat') {
                 let flying = false;
-                if (ground) P.fuel = Math.min(PROP_FLY_MAX, P.fuel + dt * 0.5);
+                if (ground) P.fuel = Math.min(propFlyMax(), P.fuel + dt * 0.5);
                 else if (!hub.bounce && !hub.tele) {
                     if (P.held && P.fuel > 0 && hub.p.y < PROP_FLY_TOP) { hub.vy = Math.min(16, (hub.vy || 0) + 220 * dt); P.fuel -= dt; flying = true; }
                     else if ((hub.vy || 0) < -9) hub.vy = -9;   // 慢慢飘下来
                     if (hub.p.y > PROP_FLY_TOP && hub.vy > 0) hub.vy = 0;
                 }
                 if (P.vis && P.vis.userData.bl) P.vis.userData.bl.rotation.y += dt * (flying ? 30 : (ground ? 2 : 10));
-                let f = document.getElementById('hub-prop-fuel'); if (f && f.firstChild) f.firstChild.style.width = Math.max(0, P.fuel / PROP_FLY_MAX * 100) + '%';
+                let f = document.getElementById('hub-prop-fuel'); if (f && f.firstChild) f.firstChild.style.width = Math.max(0, P.fuel / propFlyMax() * 100) + '%';
             }
             if (P.ballCd > 0) P.ballCd -= dt;
             if (P.ball) {

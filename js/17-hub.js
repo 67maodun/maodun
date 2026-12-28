@@ -207,9 +207,11 @@
             // 跑酷：加过一版移动/销毁平台+更窄间隔，试了下太难了，退回原来的静态台阶——
             // 每一步都跳得到，不用死记机关规律。台阶数从 7 块加到 9 块，course 更长一点，
             // 但每一步的宽度/间隔还是原来那套好跳的参数，不是"更长更难"。
-            let widths = [12, 11, 10, 9, 8, 7, 7, 6, 6];
-            let xOffsets = [0, 13, -9, 15, -13, 11, -6, 10, -7];
-            let gapVoid = 7.5, stepRise = 5, baseX = 30, baseZ = -14;
+            // 作者 12-28：降难度，普通玩家十来次能通关。台子放大、间隔缩小、左右晃的幅度小一点；最高那块（宽 6、x=23、高 45）不变，
+            // 总长也不变（最高台的位置跟飞檐走壁的墙圈对着），所以间隔 5.6。
+            let widths = [14, 13, 12, 11, 10, 9, 9, 8, 6];
+            let xOffsets = [0, 8, -5, 9, -8, 7, -4, 6, -7];
+            let gapVoid = 5.6, stepRise = 5, baseX = 30, baseZ = -14;
             hub.platforms = [];
             let z = baseZ, prevHalf = 0;
             for (let i = 0; i < widths.length; i++) {
@@ -295,6 +297,12 @@
             }
         }
         function hubWandererTick(a, dt) {
+            if (typeof bugNookPart === 'function' && bugNookPart(a.p.x, a.p.z)) {   // 在彩蛋墙圈、小房子、软垫围栏里面：路人不进去，在里面的挪到最近的外面
+                for (let r = 2; r <= 60; r += 2) for (let k = 0; k < 16; k++) {
+                    let an = k / 16 * 6.283, x = a.p.x + Math.cos(an) * r, z = a.p.z + Math.sin(an) * r;
+                    if (!bugNookPart(x, z) && !eggsHouseBlocks(x, z, true) && !hubInHill(x, 0, z)) { a.p.x = x; a.p.z = z; a.target = null; a.idleT = 0.2; return; }
+                }
+            }
             if (typeof eggsHouseBlocks === 'function' && eggsHouseBlocks(a.p.x, a.p.z, true)) {   // 卡在房子墙里或门框：往外一圈圈找能站的地方脱困
                 for (let r = 2; r <= 40; r += 2) for (let k = 0; k < 16; k++) {
                     let an = k / 16 * 6.283, x = a.p.x + Math.cos(an) * r, z = a.p.z + Math.sin(an) * r;
@@ -936,6 +944,10 @@
                 if (!n.cat) return;
                 let q = SLEEPCAT.run.o.spots; q.push({ x: n.cat[0], z: n.cat[1], rot: Math.atan2(n.x - n.cat[0], n.z - n.cat[1]), sc: 4 });
                 let c = sleepCatAddCat(SLEEPCAT.run, q[q.length - 1]); if (c) { if (n.kind === 'yard') c.wallCat = n; else c.bugTo = n; }
+                if (n.kind === 'yard') for (let k = 0; k < 3; k++) {   // 墙圈里多放几只，踩哪只都算
+                    let an = k / 3 * 6.283 + 0.5, sp = { x: n.x + Math.cos(an) * 8, z: n.z + Math.sin(an) * 8, rot: an + Math.PI, sc: 3 };
+                    q.push(sp); let c2 = sleepCatAddCat(SLEEPCAT.run, sp); if (c2) c2.wallCat = n;
+                }
             });
             hubSpawnWanderers();
             hubLodSetup();

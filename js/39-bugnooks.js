@@ -255,7 +255,7 @@
             let n = c.wallCat, force = bugKnockForce(c.swatPeak || 0, c.swatW || 1);
             let rx = hub.p.x - n.x, rz = hub.p.z - n.z, r = Math.hypot(rx, rz);
             let dx = r > 0.1 ? rx / r : nx, dz = r > 0.1 ? rz / r : nz;
-            if (force >= WALLFLY_FORCE && r < YARD_IN) {
+            if (force >= WALLFLY_FORCE && (c.swatBase || 0) >= 44 && r < YARD_IN) {   // 力度够，而且是从顶台（高 45）起跳的
                 let rd = YARD_OUT + 6, D = rd - r;
                 hub.knock = { x: dx * D / 0.45, z: dz * D / 0.45, t: 0.45, bug: n, wallfly: true };
                 hub.bugKnocked = n; hub.bugKnockAt = performance.now();
