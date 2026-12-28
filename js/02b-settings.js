@@ -282,7 +282,7 @@ function setLicenseOpen() {
     }).catch(function () { let b = document.getElementById('set-license-box'); if (b) b.textContent = '读不出来，网不好的话再点一次'; });
 }
 function setTutRows() {
-    let list = MODE_NAME_LIST.slice(); [['industry', '猫盾工业'], ['lab', '实验室'], ['wild', '荒野'], ['minigames', '小游戏'], ['auction', '拍卖行'], ['brawl', '对战']].forEach(function (x) { if (TUT_PLAYERS[x[0]]) list.push(x); });
+    let list = MODE_NAME_LIST.slice(); [['industry', '猫盾工业'], ['lab', '实验室'], ['wild', '荒野 · 在猫盾工业里'], ['minigames', '小游戏'], ['auction', '拍卖行'], ['brawl', '对战']].forEach(function (x) { if (TUT_PLAYERS[x[0]] && (x[0] !== 'lab' || (typeof labVisible === 'function' && labVisible()))) list.push(x); });   /* #48 没开放的实验室不列，荒野写清在哪 */
     return '<div style="display:flex; flex-wrap:wrap; gap:6px; padding:4px 0 8px;">' + list.map(function (m) { return '<button id="set-tut-' + m[0] + '" onclick="tutReplay(\'' + m[0] + '\')" style="' + setBtnStyle(false) + '">' + m[1] + '</button>'; }).join('') + '</div>';
 }
 function setGroups() {

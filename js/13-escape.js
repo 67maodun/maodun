@@ -14,11 +14,37 @@
             gateGrace: 2.5, cell: 2, spawnZ: 15, zMin: -12, countdown: 3
         };
         const ESC_ROLES = [
-            { name: '红', hex: 0xef5350, css: '#ef5350' },
-            { name: '蓝', hex: 0x42a5f5, css: '#42a5f5' },
-            { name: '绿', hex: 0x66bb6a, css: '#66bb6a' },
-            { name: '黄', hex: 0xffca28, css: '#ffca28' }
+            { name: '红', sym: 'c', hex: 0xef5350, css: '#ef5350' },
+            { name: '蓝', sym: 't', hex: 0x42a5f5, css: '#42a5f5' },
+            { name: '绿', sym: 's', hex: 0x66bb6a, css: '#66bb6a' },
+            { name: '黄', sym: 'd', hex: 0xffca28, css: '#ffca28' }
         ];
+        // 每个颜色配一个形状：圆、三角、方、菱形。猫头顶、板上方、门上方、HUD 都画同一个，不只靠颜色分（#95 #96）
+        function escSymPath(g, sym, x, y, r) {
+            g.beginPath();
+            if (sym === 'c') g.arc(x, y, r, 0, 6.2832);
+            else if (sym === 't') { g.moveTo(x, y - r); g.lineTo(x + r * 0.95, y + r * 0.8); g.lineTo(x - r * 0.95, y + r * 0.8); g.closePath(); }
+            else if (sym === 's') g.rect(x - r * 0.8, y - r * 0.8, r * 1.6, r * 1.6);
+            else { g.moveTo(x, y - r * 1.1); g.lineTo(x + r * 0.9, y); g.lineTo(x, y + r * 1.1); g.lineTo(x - r * 0.9, y); g.closePath(); }
+        }
+        function escSymHtml(role) {
+            let r = ESC_ROLES[role], sh = { c: '<circle cx="8" cy="8" r="6"/>', t: '<path d="M8 1.5L14.5 14H1.5Z"/>', s: '<rect x="2" y="2" width="12" height="12"/>', d: '<path d="M8 0.5L14.5 8L8 15.5L1.5 8Z"/>' }[r.sym];
+            return '<svg width="14" height="14" viewBox="0 0 16 16" style="vertical-align:-2px;fill:' + r.css + ';stroke:#fff;stroke-width:1.5;">' + sh + '</svg>';
+        }
+        function escSymTex(role, on, grey) {
+            let r = ESC_ROLES[role], cv = document.createElement('canvas'); cv.width = 128; cv.height = 128; let g = cv.getContext('2d');
+            g.fillStyle = 'rgba(20,30,40,.82)'; g.beginPath(); g.arc(64, 64, 60, 0, 6.2832); g.fill();
+            g.fillStyle = grey ? '#78909c' : r.css; g.strokeStyle = '#fff'; g.lineWidth = 6; escSymPath(g, r.sym, 64, 64, 34); g.fill(); g.stroke();
+            if (on) { g.strokeStyle = '#fff'; g.lineWidth = 12; g.lineCap = 'round'; g.beginPath(); g.moveTo(44, 66); g.lineTo(58, 80); g.lineTo(86, 46); g.stroke(); }
+            let t = new THREE.CanvasTexture(cv); return t;
+        }
+        function escLampTex(on) {
+            let cv = document.createElement('canvas'); cv.width = 128; cv.height = 128; let g = cv.getContext('2d');
+            g.fillStyle = 'rgba(20,30,40,.82)'; g.beginPath(); g.arc(64, 64, 60, 0, 6.2832); g.fill();
+            g.fillStyle = on ? '#fff59d' : '#78909c'; g.strokeStyle = '#fff'; g.lineWidth = 6; g.beginPath(); g.arc(64, 64, 30, 0, 6.2832); g.fill(); g.stroke();
+            if (on) { g.strokeStyle = '#2e7d32'; g.lineWidth = 12; g.lineCap = 'round'; g.beginPath(); g.moveTo(46, 66); g.lineTo(58, 78); g.lineTo(84, 48); g.stroke(); }
+            return new THREE.CanvasTexture(cv);
+        }
         const ESC_MECH_HUES = [0x26c6da, 0xab47bc, 0xff7043, 0x9ccc65, 0x5c6bc0];
         const ESC_LINES = {
             plate: ['我去踩这块板', '这块我来站着'],
@@ -341,6 +367,10 @@
             escRenderLevels();
             let mbc = document.getElementById('mode-bar-current'); if (mbc) mbc.innerText = '合作密室 · 第 ' + n + ' 关';
         }
+        function escLockedInfo(n) {
+            let info = document.getElementById('esc-level-info');
+            if (info) info.innerHTML = '第 ' + n + ' 关还没开，先通关第 ' + (n - 1) + ' 关「' + escLevelDef(n - 1).name + '」';
+        }
         function escRenderLevels() {
             let grid = document.getElementById('esc-level-grid'); if (!grid) return;
             let P = escProg();
@@ -348,18 +378,19 @@
             grid.innerHTML = ESC_LEVELS.map(function (L, i) {
                 let n = i + 1, un = escUnlocked(n), best = P.best[n], sel = n === P.sel;
                 let stars = best ? '<span style="color:#f9a825;">' + '★'.repeat(best.s) + '</span><span style="color:#ccc;">' + '★'.repeat(3 - best.s) + '</span>' : (L.intro && un ? '入门' : '&nbsp;');
-                return '<button onclick="escSelectLevel(' + n + ')"' + (un ? '' : ' disabled') + ' title="' + L.name + '" style="margin:0; padding:5px 0; font-size:13px; line-height:1.25; border-radius:6px; cursor:' + (un ? 'pointer' : 'default') + '; ' +
+                return '<button onclick="' + (un ? 'escSelectLevel(' + n + ')' : 'escLockedInfo(' + n + ')') + '" title="' + L.name + '" style="margin:0; padding:5px 0; font-size:13px; line-height:1.25; border-radius:6px; cursor:' + (un ? 'pointer' : 'default') + '; ' +
                     'border:2px solid ' + (sel ? '#2e7d32' : '#c8e6c9') + '; background:' + (un ? (sel ? '#c8e6c9' : '#fff') : '#eceff1') + '; color:' + (un ? '#2e7d32' : '#b0bec5') + ';">' +
-                    (un ? '<b>' + n + '</b>' : '<span style="font-size:11px;">未解锁</span>') + '<br><span style="font-size:10px;">' + stars + '</span></button>';
+                    '<b>' + n + '</b>' + '<br><span style="font-size:10px;">' + stars + '</span></button>';
             }).join('');
-            let sb = document.getElementById('esc-start-btn'); if (sb) sb.innerText = '开始第 ' + P.sel + ' 关';
+            let sb = document.getElementById('esc-start-btn'); if (sb) sb.style.display = 'none';   /* 只留右上角那一个开始按钮（#102），关卡和人数写在下面那行 */
             let tt = document.getElementById('esc-title'); if (tt) tt.innerText = '合作密室 · ' + ESC_LEVELS.length + ' 关，前 ' + ESC_INTRO_N + ' 关是入门';
             let info = document.getElementById('esc-level-info');
             if (info) {
                 let L = escLevelDef(P.sel), best = P.best[P.sel];
                 info.innerHTML = '第 ' + P.sel + ' 关「' + L.name + '」　限时 ' + escFmtTime(L.time) +
                     '　三星 ≤ ' + escFmtTime(L.stars[0]) + '　两星 ≤ ' + escFmtTime(L.stars[1]) +
-                    (best ? '　最好成绩 ' + escFmtTime(best.t) : '　首次通关奖励 ' + (5 + P.sel) + ' 猫盾币');
+                    (best ? '　最好成绩 ' + escFmtTime(best.t) : '　首次通关奖励 ' + (5 + P.sel) + ' 猫盾币') +
+                    '<br><b style="color:#2e7d32;">点右上角「开始游戏！」进第 ' + P.sel + ' 关，' + ESCAPE.teamSize + ' 人队，空位 AI 补</b>';
             }
         }
 
@@ -755,12 +786,24 @@
                         escRing(p.x, p.z, ESCAPE.plateR + 0.2, M.hue);
                         let rim = escPart(new THREE.TorusGeometry(ESCAPE.plateR * 0.72, 0.15, 5, 16), 0x384b47, 0, 0.26, 0, false, m);
                         rim.rotation.x = -Math.PI / 2;
+                        if (p.role !== undefined && p.role >= 0) {
+                            let ss = new THREE.Sprite(new THREE.SpriteMaterial({ map: escSymTex(p.role, false, false) }));
+                            ss.scale.set(3.4, 3.4, 1); ss.position.set(p.x, 5.2, p.z); ss.renderOrder = 5; escAddMesh(ss);
+                        }
                         if ((p.need || 1) > 1) {
                             let sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: escTextTex(['×' + p.need], { w: 128, h: 96, bg: '#263238', border: '#ffffff' }) }));
                             sp.scale.set(4, 3, 1); sp.position.set(p.x, 4.5, p.z); escAddMesh(sp);
                         }
                         M.plateMeshes.push(m);
                     });
+                    if (d.type === 'plates' && d.plates.length > 1) {   /* 门上方一排小灯，每块板一个，站上去亮、没人站灰着（#97） */
+                        M.lamps = d.plates.map(function (p, i) {
+                            let role = (p.role !== undefined && p.role >= 0) ? p.role : 4;
+                            let sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: role < 4 ? escSymTex(role, false, true) : escLampTex(false) }));
+                            sp.scale.set(3, 3, 1); sp.position.set((i - (d.plates.length - 1) / 2) * 3.6, 11 - WH / 2, -2.2); sp.userData.role = role; sp.userData.on = false;
+                            M.gate.mesh.add(sp); return sp;
+                        });
+                    }
                     if (d.type === 'seq') {
                         let bd = new THREE.Mesh(new THREE.PlaneGeometry(24, 6), new THREE.MeshBasicMaterial({ map: escSeqBoardTex(M) }));
                         escBox(24.65, 6.65, 0.28, 0xa69775, 0, 11 - WH / 2, -1.72, false, M.gate.mesh);
@@ -1217,6 +1260,21 @@
         }
 
         // ── HUD ──
+        // 小队一行：每个人一个形状，站在板上写到位，没站上写在路上，AI 带个小 AI 字（#98 #99）
+        function escTeamRow(R) {
+            let plates = [];
+            R.mechs.forEach(function (M) { if (!M.done && (M.def.type === 'plates' || M.def.type === 'seq')) M.def.plates.forEach(function (p) { plates.push(p); }); });
+            return '<br>' + R.actors.map(function (a) {
+                let on = plates.some(function (p) { return (p.role === undefined || p.role < 0 || a.role === p.role) && escInZone(a, p.x, p.z, ESCAPE.plateR); });
+                return escSymHtml(a.role) + (a.ai ? '<small style="opacity:.8;">AI</small>' : '') + '<b style="color:' + (on ? '#a5d6a7' : '#cfd8dc') + ';">' + (on ? ' 到位' : ' 在路上') + '</b>';
+            }).join('　');
+        }
+        // 三星倒计时：还剩多少秒内过关能拿三星（#104）
+        function escStarLine(R) {
+            let t = R.lv.stars && R.lv.stars[0]; if (!t || !R.started) return '';
+            let left = Math.ceil(t - R.clock);
+            return '<br><span style="color:' + (left > 0 ? '#ffe082' : '#90a4ae') + ';">' + (left > 0 ? '三星还剩 ' + left + ' 秒' : '三星过了，两星看时间') + '</span>';
+        }
         function escHud() {
             let R = escapeRoom, me = R.me, lv = R.lv;
             let remain = Math.max(0, lv.time - R.clock);
@@ -1236,7 +1294,7 @@
             let ab = document.getElementById('esc-act-btn'); if (ab && gState.control === 'pad') ab.style.display = pad && !R.codeOpen ? 'flex' : 'none';
             let role = ESC_ROLES[me.role];
             let el = document.getElementById('blaze-round');
-            el.innerHTML = '<span style="color:' + role.css + ';">●</span> 你是<b style="color:' + role.css + ';">' + role.name + '色</b>　' + escLvlTitle(R.lvl, lv) + (goal ? '<br>' + goal : '');
+            el.innerHTML = '你是' + escSymHtml(me.role) + '<b style="color:' + role.css + ';">' + role.name + '色</b>　' + escLvlTitle(R.lvl, lv) + (goal ? '<br>' + goal : '') + escTeamRow(R) + escStarLine(R);
         }
         // 第一次碰到某种机关/陷阱：弹一张介绍。机关看"现在该开的那扇门"，陷阱看离你近不近
         const ESC_INTROS = {
@@ -1292,6 +1350,10 @@
                         let lit = M.done || (d.type === 'seq' ? d.order.slice(0, M.seqPos).indexOf(i) >= 0 : n >= (p.need || 1));
                         M.plateMeshes[i].material.emissive.setHex(lit ? 0x2e7d32 : (n > 0 ? 0x333300 : 0x000000));
                         M.plateMeshes[i].position.y = lit || n > 0 ? 0.1 : 0.25;
+                        if (M.lamps && M.lamps[i] && M.lamps[i].userData.on !== lit) {
+                            let L = M.lamps[i], rl = L.userData.role; L.userData.on = lit;
+                            L.material.map = rl < 4 ? escSymTex(rl, lit, !lit) : escLampTex(lit); L.material.needsUpdate = true;
+                        }
                     });
                 } else if (d.type === 'lever') {
                     let held = A.some(function (a) { return escInZone(a, d.x, d.z, ESCAPE.leverR); });
@@ -1486,8 +1548,12 @@
                 let mesh = raceMakeBody(isP ? mySkinColor(role.hex) : role.hex, 0, false, isP ? gState.acc : (slot.id ? peerAccOf(slot.id) : aiRandomAcc()), isP ? myFace() : (slot.id ? peerFaceOf(slot.id) : aiRandomFace()));
                 // 脚下圆圈 = 这个人的颜色（彩色板认的就是它），身体可以是自己的皮肤色
                 if (mesh.userData.ring) mesh.userData.ring.material.color.setHex(role.hex);
+                {   /* 头顶一个跟自己颜色配套的形状，镜头在背后看不到脚下的圈也认得出是谁（#96） */
+                    let hs = new THREE.Sprite(new THREE.SpriteMaterial({ map: escSymTex(i, false, false) }));
+                    hs.scale.set(5, 5, 1); hs.position.y = isP ? 15 : 21; mesh.add(hs);
+                }
                 if (!isP) {
-                    let label = nightMakeLabel(slot.id ? (dispNameText(slot.id) || slot.id) : ('队员·' + role.name), role.hex, false, slot.id ? peerTitleOf(slot.id) : aiRandomTitle());
+                    let label = nightMakeLabel(slot.id ? (dispNameText(slot.id) || slot.id) : ('AI 队员·' + role.name), role.hex, false, slot.id ? peerTitleOf(slot.id) : aiRandomTitle());
                     // 密室里队友经常就贴在身边，原来那个大小（22 宽）一挨近就糊住半个屏幕——收小一半多
                     let lw = new THREE.Vector3();
                     label.onBeforeRender = function (rr, sc, cam) {
@@ -1501,7 +1567,7 @@
                 let x = (i - (n - 1) / 2) * 10;
                 let a = {
                     idx: i, role: i, isPlayer: isP, netId: slot.id || null, human: !!slot.id, ai: !slot.id,
-                    name: slot.id ? (dispName(slot.id) || '你') : ('队员·' + role.name),
+                    name: slot.id ? (dispName(slot.id) || '你') : ('AI 队员·' + role.name),
                     p: new THREE.Vector3(x, 0, ESCAPE.spawnZ), vy: 0, faceDir: { x: 0, z: 1 }, animT: 0,
                     cp: { x: x, z: ESCAPE.spawnZ }, mesh: mesh, job: null, waitGate: null,
                     waitOff: (i - 1.5) * 4, finX: (i - 1.5) * 9, goal: { x: x, z: ESCAPE.spawnZ }, path: null, pathI: 0

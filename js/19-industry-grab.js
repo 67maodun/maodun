@@ -1,7 +1,7 @@
 // 猫盾工业和实验室：测试用的"自取材料"面板（作者 11-19）。Shift+T 开关，不用先去采就能往背包里放东西，方便测。
 // 设置页"游戏"组里有个开关"测试用自取材料"，默认关；面板只在开关打开、或网址带 ?hcdebug=1（工业）／?labdebug=1（实验室）时才开，没开时 Shift+T 什么也不做。
 // 放进去的东西就是正常物品，能放箱子、能做配方，不影响存档和通关。Esc 关。放在 19-industry-cond.js 后面。
-        settingsRegister({ group: '游戏', id: 'dev_grab', label: '测试用自取材料', type: 'toggle', def: false });
+        settingsRegister({ group: '游戏', id: 'dev_grab', label: '测试区：自取材料，按 Shift+T 开面板，不影响存档和通关', type: 'toggle', def: false });   /* #50 设置页组数有冒烟卡着，没单独开一组，label 写明是测试区 */
         function grabSwitch() { try { return settingsGet('dev_grab') === true; } catch (e) { return false; } }
         function grabOnInd() { return grabSwitch() || (typeof indDebugRead === 'function' && indDebugRead()); }
         function grabOnLab() { return grabSwitch() || (typeof labDebugOn === 'function' && labDebugOn()); }
