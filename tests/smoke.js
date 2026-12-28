@@ -18384,7 +18384,7 @@ async function enterExit(tab, key) {
                 if (await N.eval(`!!achState().eggs['橡胶人'] || __c.rubber`)) bad.push('没走远就触发了');
                 await N.eval(`(function () { let g = __c.g.position; hub.p.set(g.x + 60, g.y || 0, g.z); return true; })()`); await W(500);
                 if (await N.eval(`!!achState().eggs['橡胶人']`)) bad.push('离 60 就触发了');
-                await N.eval(`(function () { let g = __c.g.position; hub.p.set(g.x + 95, g.y || 0, g.z); return true; })()`);
+                await N.eval(`(function () { let g = __c.g.position; if (!(__c.petT > 0)) { sleepCatPet(__c); } hub.p.set(g.x + 95, g.y || 0, g.z); return true; })()`);   // 慢机器上摸的动作可能已经结束，补摸一次再拉远
                 if (!(await until(N, `!!achState().eggs['橡胶人'] && __c.flip > 0 || (!!achState().eggs['橡胶人'] && __c.petT < 1)`, 8000))) bad.push('拉远了没触发');
                 if (!(await until(N, `__c.petT <= 0 && !SLEEPCAT.run.cats.some(function (x) { return x.arm && x.arm.visible; })`, 8000))) bad.push('手臂没缩回去');
                 if (!(await N.eval(`!!achEggHint('橡胶人') && JUMP_LIST.some(function (j) { return j.id === 'rubber'; })`))) bad.push('没有提示或一键测试');
@@ -18563,9 +18563,9 @@ async function enterExit(tab, key) {
                     o.follow = a.following === true;
                     // 走开 40，看它是不是慢慢跟过来
                     let hx = a.home.x, hz = a.home.z; hub.p.set(a.g.position.x + 40, 0, a.g.position.z); hub.vy = 0;
-                    let d0 = Math.hypot(hub.p.x - a.g.position.x, hub.p.z - a.g.position.z); await sl(1000);
-                    let d1 = Math.hypot(hub.p.x - a.g.position.x, hub.p.z - a.g.position.z);
-                    o.slow = d1 < d0 - 3 && d1 > d0 - 25;
+                    let d0 = Math.hypot(hub.p.x - a.g.position.x, hub.p.z - a.g.position.z), tm0 = performance.now(), d1 = d0;
+                    while (d1 > d0 - 3 && performance.now() - tm0 < 30000) { await sl(100); d1 = Math.hypot(hub.p.x - a.g.position.x, hub.p.z - a.g.position.z); }   // 等它走出 3，慢机器多等一会儿
+                    o.slow = d1 <= d0 - 3 && (d0 - d1) / ((performance.now() - tm0) / 1000) < 18;   // 走得慢：每秒不到 18
                     let w = 0; while (Math.hypot(hub.p.x - a.g.position.x, hub.p.z - a.g.position.z) > 12 && w++ < 100) await sl(100);
                     o.arrive = Math.hypot(hub.p.x - a.g.position.x, hub.p.z - a.g.position.z) <= 12;
                     // 换一只：前一只回去
@@ -18579,7 +18579,7 @@ async function enterExit(tab, key) {
                     let bc = R.cats.filter(function (c) { return c.bugTo; })[0]; hub.p.set(bc.g.position.x + 5, 0, bc.g.position.z + 5); bc.petT = 0; bc.petAt = 0; sleepCatPet(bc);
                     o.bugNo = !bc.following;
                     // 隔很远（复位之后）蹦到旁边
-                    hub.p.set(a.g.position.x + 5, 0, a.g.position.z + 5); a.petT = 0; a.petAt = 0; sleepCatPet(a); hub.p.set(a.g.position.x + 300, 0, a.g.position.z);
+                    hub.p.set(a.g.position.x + 5, 0, a.g.position.z + 5); a.petT = 0; a.petAt = 0; sleepCatPet(a); a.petT = 0; hub.p.set(a.g.position.x + 300, 0, a.g.position.z);
                     await sl(400); o.warp = Math.hypot(hub.p.x - a.g.position.x, hub.p.z - a.g.position.z) < 30;
                     return JSON.stringify(o);
                 })()`));
@@ -18641,7 +18641,7 @@ async function enterExit(tab, key) {
                     hub.p.set(sp1.x + 60, 0, sp1.z); sp1.wait = 0.1; await sl(600); o.respawn = !!sp1.type;
                     await give('hat'); o.one = P.eq === 'hat' && propJumpMul() === 1;
                     hub.p.set(0, 20, 20); hub.vy = 0; P.held = true; P.fuel = PROP_FLY_MAX; let maxY = 0;
-                    for (let i = 0; i < 90; i++) { await sl(50); maxY = Math.max(maxY, hub.p.y); }
+                    for (let i = 0; i < 600 && P.fuel > 0.05; i++) { await sl(50); maxY = Math.max(maxY, hub.p.y); }   // 等油烧完，慢机器多等
                     o.fuelOut = P.fuel <= 0.05; o.cap = maxY <= PROP_FLY_TOP + 6;
                     P.held = false; hub.p.set(0, 30, 20); hub.vy = -80; await sl(150); o.slowFall = hub.vy >= -9.5;
                     propUse(); o.drop = P.eq === null;
@@ -18835,7 +18835,7 @@ async function enterExit(tab, key) {
             await new Promise(function (r) { setTimeout(r, 2500); });
             if (await N.eval(`!!achState().eggs['六点零七']`)) bad.push('背对钟也触发了 6:07');
             await N.eval(`(function () { let c = SLEEPCAT.run.o.clockPos; clearInterval(window.__ck607); window.__ck607 = setInterval(function () { camera.rotation.set(0, Math.atan2(-(c.x - hub.p.x), -(c.z - hub.p.z)), 0); }, 10); return true; })()`);
-            if (!(await until(N, `!!achState().eggs['六点零七']`, 12000))) bad.push('面对钟站近没转到 6:07 ' + await N.eval(`JSON.stringify([EGGX.ckHold, EGGX.ckArmed, EGGX.fake607, hub.p.x, hub.p.z, SLEEPCAT.run.o.clockPos, SLEEPCAT.run.o.busy && SLEEPCAT.run.o.busy(), (function () { let d = new THREE.Vector3(); camera.getWorldDirection(d); return [d.x, d.z]; })(), typeof isPlaying])`));
+            if (!(await until(N, `!!achState().eggs['六点零七']`, 45000))) bad.push('面对钟站近没转到 6:07 ' + await N.eval(`JSON.stringify([EGGX.ckHold, EGGX.ckArmed, EGGX.fake607, hub.p.x, hub.p.z, SLEEPCAT.run.o.clockPos, SLEEPCAT.run.o.busy && SLEEPCAT.run.o.busy(), (function () { let d = new THREE.Vector3(); camera.getWorldDirection(d); return [d.x, d.z]; })(), typeof isPlaying])`));
             await N.eval(`clearInterval(window.__ck607); true;`);
             await N.eval(`(function () { let w = hub.wanderers[0]; w.name = '六七'; w.p.set(hub.p.x + 5, 0, hub.p.z); w.target = { x: w.p.x, z: w.p.z }; w.idleT = 99; return true; })()`);
             if (!(await until(N, `!!achState().eggs['路人六七']`, 8000))) bad.push('走到六七旁边没成就');

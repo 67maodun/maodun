@@ -225,7 +225,7 @@
                 if (c.following) {
                     any = true;
                     let d = Math.hypot(p.x - c.g.position.x, p.z - c.g.position.z);
-                    if (d > 90) {   // 隔太远（复位、传送之后）：蹦到你旁边
+                    if (d > 90 && !(c.petT > 0)) {   // 隔太远（复位、传送之后）：蹦到你旁边
                         for (let k = 0; k < 12; k++) { let a = k / 12 * 6.283, x = p.x + Math.cos(a) * 10, z = p.z + Math.sin(a) * 10; if (sleepCatCanStand(x, z)) { c.g.position.x = x; c.g.position.z = z; break; } }
                         c.stuck = 0; return;
                     }
