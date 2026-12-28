@@ -355,7 +355,7 @@
             let newX = hub.p.x, newZ = hub.p.z;
             if (fwd || strafe) {
                 let mx = dir.x * fwd + side.x * strafe, mz = dir.z * fwd + side.z * strafe, n = Math.hypot(mx, mz) || 1;
-                newX = hub.p.x + mx / n * HUB.moveSpeed * dt; newZ = hub.p.z + mz / n * HUB.moveSpeed * dt;
+                newX = hub.p.x + mx / n * HUB.moveSpeed * propSpeedMul() * dt; newZ = hub.p.z + mz / n * HUB.moveSpeed * propSpeedMul() * dt;
                 hub.faceDir = { x: mx / n, z: mz / n };
             }
             // 台子侧面要当墙挡住，不然朝台子横着走/半空中蹭到侧面会直接穿模过去——
@@ -902,9 +902,9 @@
                 for (let k = cand.length - 1; k > 0; k--) { let m = Math.floor(Math.random() * (k + 1)), t = cand[k]; cand[k] = cand[m]; cand[m] = t; }
                 let spots = cand.slice(0, 5).map(function (q) { return { x: q[0], z: q[1], rot: Math.random() * 6.28, sc: 4 }; });
                 sleepCatStart({
-                    scene: scene, range: 16, dy: 12, feed: { cat: 0 }, follow: true,
+                    scene: scene, range: 16, dy: 12, feed: { cat: 0, noSpot: true }, follow: true,
                     clockPos: { x: -26, z: 14 }, winPos: { x: 42, z: 54, rot: Math.PI },
-                    shieldCfg: { x: 14, z: 40, body: function () { return h0.mesh; }, face: function () { return h0.faceDir; } },
+                    shieldCfg: { noSpot: true, x: 14, z: 40, body: function () { return h0.mesh; }, face: function () { return h0.faceDir; } },
                     spots: spots,
                     pos: function () { return h0.p; },
                     others: function () {
@@ -913,7 +913,7 @@
                         return l;
                     },
                     air: function () { return { up: h0.p.y - hubGroundYAt(h0.p.x, h0.p.z, h0.p.y), vy: h0.vy || 0 }; },
-                    push: function (nx, nz, f) { if (hubGroundYAt(h0.p.x, h0.p.z, h0.p.y) > 1.5) return; h0.knock = { x: nx * f / 0.3, z: nz * f / 0.3, t: 0.3 }; },
+                    push: function (nx, nz, f) { if (hubGroundYAt(h0.p.x, h0.p.z, h0.p.y) > 1.5) return; f *= (typeof propRecvMul === 'function' ? propRecvMul() : 1); h0.knock = { x: nx * f / 0.3, z: nz * f / 0.3, t: 0.3 }; },
                     freeSpot: function () {
                         for (let k = 0; k < 20; k++) {
                             let x = (Math.random() - 0.5) * 240, z = (Math.random() - 0.5) * 240;

@@ -18343,12 +18343,12 @@ async function enterExit(tab, key) {
             const bad = [];
             const N = await openTab(chrome, url);
             await N.eval(`nav('screen-lobby'); hubBegin(); true;`);
-            if (!(await until(N, `typeof hub !== 'undefined' && hub && SLEEPCAT.run && SLEEPCAT.run.fat && SLEEPCAT.run.fish.length === 3`, 30000))) bad.push('大厅没有馋猫或小鱼干不是 3 块');
+            if (!(await until(N, `typeof hub !== 'undefined' && hub && SLEEPCAT.run && SLEEPCAT.run.fat && !!hub.loot && hub.loot.spots.some(function (x) { return x.type === 'fish'; })`, 30000))) bad.push('大厅没有馋猫或刷新点上没有小鱼干');
             const r = JSON.parse(await N.eval(`(async function () {
                 let o = {}, R = SLEEPCAT.run; gState.catFeed = null; gState.ach = null; gState.mcoin = 0;
-                let f0 = R.fish[0]; hub.p.set(f0.x, 0, f0.z);
-                let w0 = 0; while (R.carry < 1 && w0++ < 150) await new Promise(function (r) { setTimeout(r, 100); });   // 等捡起来，机器慢也等
-                o.pick = R.carry === 1 && R.fish.length === 2;
+                let f0 = hub.loot.spots.filter(function (x) { return x.type === 'fish'; })[0]; hub.p.set(f0.x, 0, f0.z);
+                let w0 = 0; while (R.carry < 1 && w0++ < 150) await new Promise(function (r) { setTimeout(r, 100); });   // 走到刷新点上自己捡起来，机器慢也等
+                o.pick = R.carry === 1 && f0.type !== 'fish';
                 let cat = R.fat.g.position; hub.p.set(cat.x + 6, 0, cat.z + 6);
                 R.carry = 3;
                 let w = 0; while (!R.feedShown && w++ < 300) await new Promise(function (r) { setTimeout(r, 100); });   // 站稳半秒按游戏时间算，CI 帧率低时要等久一点
@@ -18621,27 +18621,44 @@ async function enterExit(tab, key) {
             report('FR1 加好友要对方同意', bad.length === 0, bad.join(' / '));
         }
         if (want('PR1')) {
-            // PR1 大厅三个道具：走近拿起、一次一个；弹弹鞋跳更高会自己蹦；风车帽飘下来、按住能飞但有时间上限和高度上限；猫薄荷球猫醒来过去、球没了回去睡
+            // PR1 大厅道具：19 个刷新点、七种、走上去自己捡；一次一个；弹弹鞋、小风车帽、猫薄荷球、石头、鸡腿各自的效果；远处只有光团、走近变道具
             const bad = [];
             const N = await openTab(chrome, url);
             await N.eval(`nav('screen-lobby'); if (typeof hub === 'undefined' || !hub) hubBegin(); true;`);
-            if (!(await until(N, `typeof hub !== 'undefined' && hub && SLEEPCAT.run && !!hub.props`, 30000))) bad.push('道具台没建');
+            if (!(await until(N, `typeof hub !== 'undefined' && hub && SLEEPCAT.run && !!hub.props && !!hub.loot`, 30000))) bad.push('刷新点没建');
             else {
                 const r = JSON.parse(await N.eval(`(async function () {
-                    let o = {}, sl = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); }, P = hub.props;
-                    o.three = P.items.length === 3 && P.items.every(function (d) { return !!d.g.parent; });
-                    let go = function (id) { let d = PROPS.filter(function (x) { return x.id === id; })[0]; hub.p.set(d.x, 0, d.z); return sl(400); };
-                    await go('shoes'); o.shoes = P.eq === 'shoes' && propJumpMul() === 1.5 && propKnockMul() > 1;
-                    await go('hat'); o.one = P.eq === 'hat' && propJumpMul() === 1;
-                    // 风车帽：在天上按住，飞一会儿就没油了，不会超过高度上限
+                    let o = {}, sl = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); }, P = hub.props, L = hub.loot;
+                    o.nineteen = L.spots.length === 19 && L.spots.every(function (sp) { return !!sp.type; });
+                    o.types = ['shield', 'fish'].every(function (id) { return L.spots.some(function (sp) { return sp.type === id; }); });
+                    // 远近：远处只有光团，近处是道具
+                    let sp0 = L.spots[0]; hub.p.set(sp0.x + 300, 0, sp0.z); await sl(600);
+                    o.far = !sp0.g.visible; hub.p.set(sp0.x + 80, 0, sp0.z); await sl(600); o.mid = !sp0.g.visible;
+                    hub.p.set(sp0.x + 12, 0, sp0.z + 12); await sl(800); o.near = sp0.g.visible && sp0.a > 0.9;
+                    // 捡起来：站上去就拿，点位空了过一会儿再刷
+                    let give = async function (id) { L.spots.forEach(function (sp) { if (sp.type === id) lootSetType(sp, null); }); let sp = L.spots[3]; lootSetType(sp, id); sp.wait = 0; hub.p.set(sp.x, 0, sp.z); let w = 0; while (sp.type && w++ < 60) await sl(50); await sl(200); return sp; };
+                    let sp1 = await give('shoes'); o.shoes = P.eq === 'shoes' && propJumpMul() === 1.5 && !sp1.type;
+                    hub.p.set(sp1.x + 60, 0, sp1.z); sp1.wait = 0.1; await sl(600); o.respawn = !!sp1.type;
+                    await give('hat'); o.one = P.eq === 'hat' && propJumpMul() === 1;
                     hub.p.set(0, 20, 20); hub.vy = 0; P.held = true; P.fuel = PROP_FLY_MAX; let maxY = 0;
                     for (let i = 0; i < 90; i++) { await sl(50); maxY = Math.max(maxY, hub.p.y); }
                     o.fuelOut = P.fuel <= 0.05; o.cap = maxY <= PROP_FLY_TOP + 6;
                     P.held = false; hub.p.set(0, 30, 20); hub.vy = -80; await sl(150); o.slowFall = hub.vy >= -9.5;
                     propUse(); o.drop = P.eq === null;
+                    // 石头：重、慢、被打得少
+                    await give('stone'); o.stone = P.eq === 'stone' && propWeight() > 1 && propSpeedMul() < 1 && propRecvMul() < 1;
+                    o.forceUp = bugKnockForce(20, propWeight()) > bugKnockForce(20, 1);
+                    o.formula = Math.abs(bugKnockForce(10, 1) - 5.85) < 0.01 && bugKnockDist(0, 1, 9) === 9 && bugKnockDist(9999, 2, 9) === 45 && bugKnockDist(8.2, 1, 9) === 9;
+                    // 鸡腿：挥一下路人被打开，吃掉往后退一步，三下只剩骨头
+                    await give('chicken'); o.chick = P.eq === 'chicken' && P.uses === 3;
+                    let w = hub.wanderers[0]; w.p.set(hub.p.x + 6, 0, hub.p.z); w.target = { x: w.p.x, z: w.p.z }; w.idleT = 9; let x0 = w.p.x;
+                    propSwing(); await sl(500); o.swing = w.p.x - x0 > 5 && P.uses === 2;
+                    for (let i = 0; i < 2; i++) { P.swingCd = 0; propSwing(); }
+                    await sl(900); o.bone = P.eq === null;
+                    await give('chicken'); hub.faceDir = { x: 0, z: -1 }; let z0 = hub.p.z; propEat(); await sl(500); o.eat = P.eq === null && hub.p.z - z0 > 3 && hub.p.z - z0 < 7;
                     // 猫薄荷球
-                    await go('catnip'); o.catnip = P.eq === 'catnip';
-                    let R = SLEEPCAT.run, c = R.cats.filter(function (x) { return !x.bugTo && !x.heaven && !eggsHouseBlocks(x.g.position.x, x.g.position.z, true) && x !== R.fat; })[0];
+                    await give('catnip'); o.catnip = P.eq === 'catnip';
+                    let R = SLEEPCAT.run, c = R.cats.filter(function (x) { return !x.bugTo && !x.wallCat && !x.heaven && !eggsHouseBlocks(x.g.position.x, x.g.position.z, true) && x !== R.fat; })[0];
                     hub.p.set(c.g.position.x + 25, 0, c.g.position.z); P.ballCd = 0; propUse(); await sl(300);
                     o.wake = c.nip === true && c.awake === true;
                     let d0 = Math.hypot(c.g.position.x - P.ball.x, c.g.position.z - P.ball.z); await sl(1500);
@@ -18654,7 +18671,7 @@ async function enterExit(tab, key) {
             }
             if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
             await N.close();
-            report('PR1 大厅道具：弹弹鞋、猫薄荷球、小风车帽', bad.length === 0, bad.join(' / '));
+            report('PR1 大厅道具刷新点和七种道具', bad.length === 0, bad.join(' / '));
         }
         if (want('WF1')) {
             // WF1 飞檐走壁：穿鞋从最高处跳下踩圈里的猫才穿出墙圈、落在圈外空地；不穿鞋、低一点的台、普通击退都出不去；顶台不再瞬移；有提示和一键测试
@@ -18666,17 +18683,18 @@ async function enterExit(tab, key) {
                 const r = JSON.parse(await N.eval(`(async function () {
                     let o = {}, sl = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); }, R = SLEEPCAT.run, P = hub.props, c = R.cats.filter(function (x) { return x.wallCat; })[0], n = c.wallCat;
                     let tryHit = async function (eq, peak, rr) {
-                        hub.knock = null; hub.bounce = null; propUnequip(true); if (eq) { P.eq = null; propEquip('shoes'); }
+                        hub.knock = null; hub.bounce = null; propUnequip(true); if (eq) { P.eq = null; propEquip(eq); }
                         c.swatCd = 0; c.swatPend = 0; c.swatT = 0; hub.p.set(n.x + rr, 16, n.z); hub.vy = -30; P.peak = peak;
                         let w = 0; while (!(c.swatT > 0) && w++ < 60) { P.peak = peak; await sl(30); }
                         let w2 = 0; while ((c.swatPend > 0 || hub.knock) && w2++ < 100) await sl(50);
                         await sl(600); return Math.hypot(hub.p.x - n.x, hub.p.z - n.z);
                     };
-                    let d1 = await tryHit(true, 63.5, 6); o.out = d1 > YARD_OUT + 3 && d1 < YARD_OUT + 9 && !bugNookPart(hub.p.x, hub.p.z) && hub.p.y < 1; o.egg = !!achState().eggs['飞檐走壁'];
+                    let d1 = await tryHit('shoes', 63.5, 6); o.out = d1 > YARD_OUT + 3 && d1 < YARD_OUT + 9 && !bugNookPart(hub.p.x, hub.p.z) && hub.p.y < 1; o.egg = !!achState().eggs['飞檐走壁'];
                     let d2 = await tryHit(false, 53.2, 6); o.noShoes = d2 < YARD_OUT;
-                    let d3 = await tryHit(true, 58.5, 6); o.lower = d3 < YARD_OUT;
-                    let d4 = await tryHit(true, 18.5, 3); o.mid = d4 < YARD_OUT && bugShoeDist(18.5, 1.8, 9) >= 16 && bugShoeDist(18.5, 1.8, 9) <= 45;
-                    o.cap = bugShoeDist(9999, 1.8, 9) <= 45 && bugShoeDist(0, 1, 9) === 9;
+                    let d3 = await tryHit('shoes', 58.5, 6); o.lower = d3 < YARD_OUT;
+                    let d5 = await tryHit('stone', 53.2, 6); o.stoneTop = d5 > YARD_OUT + 3; let d6 = await tryHit('stone', 48.2, 6); o.stoneLow = d6 < YARD_OUT;
+                    let d4 = await tryHit('shoes', 18.5, 3); o.mid = d4 < YARD_OUT && bugKnockDist(18.5, 1, 9) >= 16 && bugKnockDist(18.5, 1, 9) <= 45;
+                    o.cap = bugKnockDist(9999, 1, 9) <= 45 && bugKnockDist(0, 1, 9) === 9;
                     let t = hub.platforms[hub.platforms.length - 1]; hub.p.set(t.x, t.y, t.z); hub.vy = 0; await sl(500);
                     o.stay = Math.abs(hub.p.x - t.x) < 4 && hub.p.y > 40;
                     o.top = Math.abs(t.y - 45) < 0.01;
@@ -18695,7 +18713,7 @@ async function enterExit(tab, key) {
             const N = await openTab(chrome, url);
             await N.eval(`nav('screen-lobby'); hubBegin(); true;`);
             if (!(await until(N, `typeof hub !== 'undefined' && hub && SLEEPCAT.run && SLEEPCAT.run.sh && !SLEEPCAT.run.sh.has`, 30000))) bad.push('大厅没有盾牌');
-            await N.eval(`(function () { let c = SLEEPCAT.run.o.shieldCfg; hub.p.set(c.x, 0, c.z); return true; })()`);
+            await N.eval(`(function () { let sp = hub.loot.spots.filter(function (x) { return x.type === 'shield'; })[0]; hub.p.set(sp.x, 0, sp.z); return true; })()`);
             if (!(await until(N, `SLEEPCAT.run.sh.has && SLEEPCAT.run.sh.mesh`, 4000))) bad.push('走到盾牌上没捡起来');
             const ach = JSON.parse(await N.eval(`(function () { gState.ach = null; openAchievements('ach'); let h = document.getElementById('sys-modal-text').innerText; let o = { egg: h.indexOf('彩蛋') >= 0, q: h.indexOf('没发现') >= 0 && h.indexOf('???') < 0, noName: h.indexOf('无效！') < 0 && h.indexOf('大肥猫') < 0 }; achState().done.nope = 1; openAchievements('ach'); o.shown = document.getElementById('sys-modal-text').innerText.indexOf('无效！') >= 0; gState.ach = null; return JSON.stringify(o); })()`));
             if (!ach.egg || !ach.q || !ach.noName || !ach.shown) bad.push('成就页彩蛋分组不对 ' + JSON.stringify(ach));
@@ -18727,9 +18745,9 @@ async function enterExit(tab, key) {
             if (!tm.raise || !tm.up || tm.upT !== 2 || tm.again) bad.push('点一下举 2 秒不对 ' + JSON.stringify(tm));
             await N.eval(`SLEEPCAT.run.sh.upT = 0.05; true;`);
             if (!(await until(N, `!SLEEPCAT.run.sh.up && SLEEPCAT.run.sh.cd > 2`, 3000))) bad.push('举 2 秒后没自己放下进冷却');
-            const dp = JSON.parse(await N.eval(`(function () { let R = SLEEPCAT.run, S = R.sh; let o = { drop: sleepCatShieldDrop(), has: S.has, mesh: !!S.mesh }; S.respawn = 0.05; S.item.visible = false; return JSON.stringify(o); })()`));
+            const dp = JSON.parse(await N.eval(`(function () { let R = SLEEPCAT.run, S = R.sh; let o = { drop: sleepCatShieldDrop(), has: S.has, mesh: !!S.mesh }; hub.loot.spots.forEach(function (sp) { if (sp.type === 'shield') { lootSetType(sp, null); sp.wait = 0.05; } }); return JSON.stringify(o); })()`));
             if (!dp.drop || dp.has || dp.mesh) bad.push('丢盾后盾没消失 ' + JSON.stringify(dp));
-            if (!(await until(N, `SLEEPCAT.run.sh.item.visible`, 3000))) bad.push('刷新点没再刷出盾');
+            if (!(await until(N, `hub.loot.spots.some(function (sp) { return sp.type === 'shield'; })`, 5000))) bad.push('刷新点没再刷出盾');
             if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
             await N.close();
             report('SC3 大厅盾牌：捡起来、举盾期间不管朝哪都挡住不被推并给无效！、没举照常被推、点一下举 2 秒冷却 3 秒、Q 丢盾盾消失、刷新点几秒后再刷', bad.length === 0, bad.join(' / '));

@@ -233,8 +233,8 @@
         }
 
         // ── 飞檐走壁（作者 12-28）：跑酷最高处旁边一圈厚墙，圈里一只猫。穿弹弹鞋从最高处跳下来踩这只猫，刚好被打出墙圈，落在圈外的空地。
-        //    普通走路和别的高度踩都出不去（墙厚 6，打不穿）。高度定死：顶台高 45，穿鞋跳起来峰值 63.5，要 ≥ 61 才够，下一台穿鞋跳起来最多 58.5 不够。
-        const WALLFLY_PEAK = 61;
+        //    普通走路和别的高度踩都出不去（墙厚 6，打不穿）。高度定死：顶台高 45。力度 = 0.0585 × 峰值² × 重量²，顶台穿鞋跳（峰值 63.5）236，拿石头跳（53.2，重量 1.2）238，够 215；下一台穿鞋跳（58.5）200，石头（48.2）196，顶台不穿不拿（53.2）166，都不够。
+        const WALLFLY_FORCE = 215;   // 力度 = K × 峰值高度² × 重量²，够 215 才打得出墙圈
         function bugYardBuild(n) {
             let parts = [], h = 12;
             for (let k = 0; k < 24; k++) {   // 一圈厚墙：24 块方块围成圆
@@ -245,15 +245,17 @@
             let m = sleepCatMerge(parts); m.position.set(n.x, 0, n.z); m.frustumCulled = false; scene.add(m); (hub.bugMeshes = hub.bugMeshes || []).push(m);
         }
         // 弹弹鞋踩猫：打飞距离 = 峰值高度 × 力度平方 × 常数，平地踩不比原来近，封顶 45。返回距离
-        const SHOE_K = 0.27, SHOE_CAP = 45;
-        function bugShoeDist(peak, f, base) { return Math.min(SHOE_CAP, Math.max(base, SHOE_K * peak * f * f)); }
+        // 打飞：力度 = 常数 × 峰值高度² × 重量²，飞的距离跟力度成正比（距离 = 力度）。平地普通踩不比原来近（至少 base），封顶 45
+        const KNOCK_K = 0.0585, KNOCK_CAP = 45;
+        function bugKnockForce(peak, w) { return KNOCK_K * peak * peak * w * w; }
+        function bugKnockDist(peak, w, base) { return Math.min(KNOCK_CAP, Math.max(base, bugKnockForce(peak, w))); }
         // 圈里那只猫：够高的鞋跳直接穿墙落在圈外 6 的地方，不够的在圈里。返回 true 表示处理了
         function bugWallPush(c, nx, nz) {
             if (!hub || !c.wallCat) return false;
-            let n = c.wallCat, shoes = !!c.swatShoes, peak = c.swatPeak || 0;
+            let n = c.wallCat, force = bugKnockForce(c.swatPeak || 0, c.swatW || 1);
             let rx = hub.p.x - n.x, rz = hub.p.z - n.z, r = Math.hypot(rx, rz);
             let dx = r > 0.1 ? rx / r : nx, dz = r > 0.1 ? rz / r : nz;
-            if (shoes && peak >= WALLFLY_PEAK && r < YARD_IN) {
+            if (force >= WALLFLY_FORCE && r < YARD_IN) {
                 let rd = YARD_OUT + 6, D = rd - r;
                 hub.knock = { x: dx * D / 0.45, z: dz * D / 0.45, t: 0.45, bug: n, wallfly: true };
                 hub.bugKnocked = n; hub.bugKnockAt = performance.now();

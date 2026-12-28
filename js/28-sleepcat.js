@@ -402,7 +402,7 @@
         }
         function sleepCatSwatStart(R, c, who) {
             c.swatCd = 2.2; c.swatT = 1.1; c.bangT = 3; c.dazeT = 6.7;
-            if (who === 'me' && typeof hub !== 'undefined' && hub && hub.props) { c.swatPeak = hub.props.peak || 0; c.swatShoes = hub.props.eq === 'shoes'; }
+            if (who === 'me' && typeof hub !== 'undefined' && hub && hub.props) { c.swatPeak = hub.props.peak || 0; c.swatW = typeof propWeight === 'function' ? propWeight() : 1; }
             if (who === 'me') { R.ghostT = 2.2; SLEEPCAT.pets = { cat: null, n: 0, t: 0 }; }
             if (R.o.swat === false) { c.flip = 0.7; return; }
             c.swatPend = 0.9; c.swatWho = who;
@@ -438,11 +438,11 @@
                 c.swatPend -= dt; if (c.swatPend > 0) return;
                 if (c.swatWho === 'other') { sleepCatHitSfx(0.5); return; }
                 let dx = p.x - c.g.position.x, dz = p.z - c.g.position.z, d = Math.hypot(dx, dz);
-                let k = d < 0.1 ? 0 : 1, nx = k ? dx / d : 1, nz = k ? dz / d : 0, f = (c.knock || 1) * (typeof propKnockMul === 'function' ? propKnockMul() : 1);   // 穿弹弹鞋时下面再按峰值高度重算
+                let k = d < 0.1 ? 0 : 1, nx = k ? dx / d : 1, nz = k ? dz / d : 0, f = c.knock || 1;   // 下面按峰值高度和重量重算
                 if (sleepCatShieldBlock(R, nx, nz)) { c.dazeT = 1.2; try { sfxPlay([1500, 2100], 0.25, 0.05, 'triangle'); } catch (e) { } return; }
                 if (c.bugTo && typeof bugNookPush === 'function' && bugNookPush(c)) { sleepCatHitSfx(1); return; }
                 if (c.wallCat && typeof bugWallPush === 'function' && bugWallPush(c, nx, nz)) { sleepCatHitSfx(1); return; }
-                if (c.swatShoes && typeof bugShoeDist === 'function') { f = bugShoeDist(c.swatPeak || 0, 1.8 * (c.knock || 1), 9 * f) / 9; }
+                if (typeof bugKnockDist === 'function' && c.swatPeak) { f = bugKnockDist(c.swatPeak, c.swatW || 1, 9 * (c.knock || 1)) / 9; }
                 if (R.o.push) R.o.push(nx, nz, 9 * f);
                 sleepCatHitSfx(1);
             });
@@ -486,6 +486,7 @@
             return m;
         }
         function sleepCatFishTopUp(R, n) {
+            if (R.o.feed && R.o.feed.noSpot) return;   // 小鱼干也由大厅道具刷新点刷
             if (sleepCatFedLeft() <= 0) return;
             while (R.fish.length < n && R.fish.length + R.carry < 3) {
                 let sp = R.o.freeSpot ? R.o.freeSpot() : null; if (!sp) return;
@@ -585,7 +586,7 @@
             let plat = new THREE.Group();
             let base = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 3.0, 1.0, 14), new THREE.MeshLambertMaterial({ color: 0x8d6e63 })); base.position.y = 0.5; plat.add(base);
             let top = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.4, 0.5, 14), new THREE.MeshLambertMaterial({ color: 0xffd54f })); top.position.y = 1.25; plat.add(top);
-            plat.position.set(cfg.x, 0, cfg.z); R.o.scene.add(plat);
+            plat.position.set(cfg.x, 0, cfg.z); plat.visible = !cfg.noSpot; R.o.scene.add(plat);
             R.sh = { item: it, plat: plat, mesh: null, has: false, up: false, upT: 0, cd: 0, k: 0, btn: null, dbtn: null, t: 0, respawn: 0 };
             if (!SLEEPCAT.mouse) {
                 SLEEPCAT.mouse = true;
@@ -623,18 +624,23 @@
             try { sfxPlay([500, 360, 240], 0.25, 0.06, 'triangle'); blazeFlash('盾丢了，刷新点那里能再拿'); } catch (e) { }
             return true;
         }
+        // 拿到盾牌（刷新点上捡起来、测试直接给，都走这里）
+        function sleepCatShieldGrab(R) {
+            R = R || SLEEPCAT.run; let S = R && R.sh, cfg = R && R.o.shieldCfg; if (!S || S.has) return false;
+            S.has = true; S.item.visible = false; S.respawn = cfg.noSpot ? 1e9 : SLEEPCAT_SHIELD.respawn; S.cd = 0; S.up = false; S.k = 0;
+            let body = cfg.body && cfg.body();
+            if (body) { S.mesh = sleepCatShieldMesh(); S.mesh.scale.setScalar(1.7); body.add(S.mesh); }
+            try { sfxPlay([700, 900, 1200], 0.2, 0.05, 'triangle'); blazeFlash(gState.control === 'pad' ? '拿到盾牌，点盾按钮举盾' : '拿到盾牌，点右键举盾'); } catch (e) { }
+            return true;
+        }
         function sleepCatShieldTick(R, dt, t, p) {
             let S = R.sh, cfg = R.o.shieldCfg;
             // 刷新点：没被拿走就一直立在台子上转；拿走后几秒同一位置再刷
-            if (S.respawn > 0) { S.respawn -= dt; if (S.respawn <= 0) S.item.visible = true; }
+            if (cfg.noSpot) S.item.visible = false;   // 刷新点交给大厅道具刷新（js/40-props.js）
+            if (S.respawn > 0 && !cfg.noSpot) { S.respawn -= dt; if (S.respawn <= 0) S.item.visible = true; }
             if (S.item.visible) {
                 S.item.position.y = 3.6 + Math.sin(t * 2.4) * 0.3; S.item.rotation.y = t * 1.1;
-                if (!S.has && p && Math.hypot(p.x - cfg.x, p.z - cfg.z) < 4.5) {
-                    S.has = true; S.item.visible = false; S.respawn = SLEEPCAT_SHIELD.respawn; S.cd = 0; S.up = false; S.k = 0;
-                    let body = cfg.body && cfg.body();
-                    if (body) { S.mesh = sleepCatShieldMesh(); S.mesh.scale.setScalar(1.7); body.add(S.mesh); }
-                    try { sfxPlay([700, 900, 1200], 0.2, 0.05, 'triangle'); blazeFlash(gState.control === 'pad' ? '拿到盾牌，点盾按钮举盾' : '拿到盾牌，点右键举盾'); } catch (e) { }
-                }
+                if (!S.has && p && Math.hypot(p.x - cfg.x, p.z - cfg.z) < 4.5) sleepCatShieldGrab(R);
             }
             let busy = R.o.busy ? R.o.busy() : false;
             if (!S.has) { S.btn.style.display = 'none'; S.dbtn.style.display = 'none'; S.cdEl.style.display = 'none'; return; }
