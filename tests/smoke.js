@@ -2913,6 +2913,43 @@ async function enterExit(tab, key) {
             await T.close();
             report('MU1 背景乐：每个风格四个声部以上、起音够多、旋律有起伏、不刺耳不削波', bad.length === 0, bad.join(' / '));
         }
+        if (want('AG1')) {
+            // AG1 页面隐藏时所有声音暂停、回来接着放：新建的 AudioContext 都登记；隐藏变 suspended，显示回 running；
+            // 用户静音的状态不变、不会多开一份音乐；同域 iframe 里新建的 AudioContext 也管
+            const bad = [];
+            const T = await openTab(chrome, url);
+            const r = JSON.parse(await T.eval(`(async function () {
+                let o = {}, sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+                let setHidden = function (h) { Object.defineProperty(document, 'hidden', { configurable: true, get: function () { return h; } }); document.dispatchEvent(new Event('visibilitychange')); };
+                let ctx = new AudioContext(); try { await ctx.resume(); } catch (e) { }
+                o.reg = AUDIO_CTXS.indexOf(ctx) >= 0;
+                BGM_ENABLED = true; bgmStop(); bgmStart(); if (bgm) { try { await bgm.ctx.resume(); } catch (e) { } }
+                o.bgmReg = !!bgm && AUDIO_CTXS.indexOf(bgm.ctx) >= 0;
+                audioMutedNow = true; audioApply();
+                let bctx0 = bgm && bgm.ctx, n0 = AUDIO_CTXS.length;
+                o.runBefore = ctx.state === 'running' && !!bgm && bgm.ctx.state === 'running';
+                setHidden(true); await sleep(300);
+                o.hid = ctx.state === 'suspended' && !!bgm && bgm.ctx.state === 'suspended';
+                setHidden(false); await sleep(300);
+                o.back = ctx.state === 'running' && !!bgm && bgm.ctx.state === 'running';
+                o.stillMuted = audioMutedNow === true && audioVol('music') === 0;
+                o.noDup = AUDIO_CTXS.length <= n0 && bgm.ctx === bctx0;
+                // 自己先暂停的（比如页面没交互过）回来不能被偷偷打开
+                let c2 = new AudioContext(); await c2.suspend(); setHidden(true); await sleep(100); setHidden(false); await sleep(200);
+                o.notStolen = c2.state === 'suspended';
+                // iframe 里新建的
+                let fr = document.createElement('iframe'); fr.src = 'about:blank'; document.body.appendChild(fr); await sleep(300);
+                let fc = new fr.contentWindow.AudioContext(); try { await fc.resume(); } catch (e) { }
+                o.frameReg = AUDIO_CTXS.indexOf(fc) >= 0;
+                setHidden(true); await sleep(300); o.frameHid = fc.state === 'suspended'; setHidden(false); await sleep(300); o.frameBack = fc.state === 'running';
+                fr.remove(); audioMutedNow = false; bgmStop(); delete document.hidden;
+                return JSON.stringify(o);
+            })()`));
+            Object.keys(r).forEach(function (k) { if (!r[k]) bad.push(k + ' 不对'); });
+            if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
+            await T.close();
+            report('AG1 切到后台所有声音暂停、回来接着放、静音不变、iframe 也管', bad.length === 0, bad.join(' / ') + ' ' + JSON.stringify(r));
+        }
         if (want('RM1')) {
             // RM1 竞速 10 张固定地图（编号 + 名字）：每张段落固定、第一段直跑道；记录榜在大厅里点得开（以前弹层放在仓库界面里面，大厅里看不见）；
             // 每张地图一个榜；起一张图跑完记进这张图的榜、不淘汰
