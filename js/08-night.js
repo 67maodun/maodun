@@ -2866,7 +2866,7 @@
             peak *= audioVol('sfx'); if (peak <= 0.00001) return;
             try {
                 if (!sfxCtx) sfxCtx = new (window.AudioContext || window.webkitAudioContext)();
-                if (sfxCtx.state === 'suspended') sfxCtx.resume();
+                if (sfxCtx.state === 'suspended' && !document.hidden) sfxCtx.resume();
                 let ctx = sfxCtx, now = ctx.currentTime;
                 freqs.forEach(function (f, i) {
                     let o = ctx.createOscillator(), g = ctx.createGain();
@@ -2902,7 +2902,7 @@
             peak *= audioVol('sfx'); if (peak <= 0.00001) return;
             try {
                 if (!sfxCtx) sfxCtx = new (window.AudioContext || window.webkitAudioContext)();
-                if (sfxCtx.state === 'suspended') sfxCtx.resume();
+                if (sfxCtx.state === 'suspended' && !document.hidden) sfxCtx.resume();
                 let ctx = sfxCtx, now = ctx.currentTime;
                 let src = ctx.createBufferSource();
                 src.buffer = sfxNoiseBuffer(ctx); src.loop = true;

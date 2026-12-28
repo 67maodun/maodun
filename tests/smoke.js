@@ -18392,6 +18392,64 @@ async function enterExit(tab, key) {
             await N.close();
             report('RB1 彩蛋橡胶人：摸着猫往后走拉到最长弹回来', bad.length === 0, bad.join(' / '));
         }
+        if (want('CT1')) {
+            // CT1 大厅被推不会卡进墙里、踩猫一套动作：喵、炸毛、伸爪、击飞声；AI 和别人踩猫猫也有反应
+            const bad = [];
+            const N = await openTab(chrome, url);
+            await N.eval(`nav('screen-lobby'); hubBegin(); true;`);
+            if (!(await until(N, `typeof hub !== 'undefined' && hub && SLEEPCAT.run && SLEEPCAT.run.cats.length >= 1 && typeof eggsHouseBlocks === 'function'`, 30000))) bad.push('大厅没起来');
+            else {
+                // 1 被推向房子的墙：不能落进墙里；已经在墙里的挪出来
+                const w = JSON.parse(await N.eval(`(async function () {
+                    let o = {}, W = EGGX.win && EGGX.win.g.parent ? EGGX.win : { x: 42, z: 54 }, A = null, dir = null;
+                    for (let x = W.x - 40; x < W.x + 40 && !A; x += 1) for (let z = W.z - 40; z < W.z + 40 && !A; z += 1) {
+                        if (!eggsHouseBlocks(x, z)) continue;
+                        let dx = x - W.x, dz = z - W.z, l = Math.hypot(dx, dz) || 1, ox = dx / l, oz = dz / l;
+                        if (!eggsHouseBlocks(x + ox * 4, z + oz * 4) && !hubInHill(x + ox * 4, 0, z + oz * 4) && !eggsHouseBlocks(x + ox * 3, z + oz * 3)) { A = [x + ox * 4, z + oz * 4]; dir = [-ox, -oz]; }
+                    }
+                    o.found = !!A; if (!A) return JSON.stringify(o);
+                    hub.p.set(A[0], 0, A[1]); hub.knock = { x: dir[0] * 27 / 0.3, z: dir[1] * 27 / 0.3, t: 0.3 };
+                    for (let i = 0; i < 40; i++) { await new Promise(function (r) { setTimeout(r, 16); }); }
+                    o.outside = !eggsHouseBlocks(hub.p.x, hub.p.z);
+                    // 已经卡在墙里：挪出来
+                    let B = null;
+                    for (let x = W.x - 30; x < W.x + 30 && !B; x += 1) for (let z = W.z - 30; z < W.z + 30 && !B; z += 1) if (eggsHouseBlocks(x, z)) B = [x, z];
+                    hub.p.set(B[0], 0, B[1]);
+                    for (let i = 0; i < 20; i++) { await new Promise(function (r) { setTimeout(r, 16); }); }
+                    o.unstuck = !eggsHouseBlocks(hub.p.x, hub.p.z);
+                    return JSON.stringify(o);
+                })()`));
+                if (!w.found) bad.push('找不到房子的墙');
+                if (!w.outside) bad.push('被推进了墙里');
+                if (!w.unstuck) bad.push('卡在墙里没挪出来');
+                // 2 踩猫
+                const c = JSON.parse(await N.eval(`(async function () {
+                    let o = {}, R = SLEEPCAT.run, cat = R.cats[0], g = cat.g.position, n = { meow: 0, hit: 0 };
+                    let m0 = sleepCatMeow, h0 = sleepCatHitSfx; sleepCatMeow = function () { n.meow++; }; sleepCatHitSfx = function () { n.hit++; };
+                    hub.p.set(g.x + 1, (g.y || 0) + 6, g.z); hub.vy = -20; hub.knock = null;
+                    let w = 0; while (!(cat.swatT > 0) && w++ < 100) await new Promise(function (r) { setTimeout(r, 30); });
+                    o.start = cat.swatT > 0; o.meow = n.meow === 1;
+                    let seen = false, w2 = 0; while (!seen && w2++ < 60) { await new Promise(function (r) { setTimeout(r, 30); }); seen = !!cat.fur && cat.fur.visible; }
+                    o.fur = seen;
+                    let w3 = 0; while (!n.hit && w3++ < 100) await new Promise(function (r) { setTimeout(r, 30); });
+                    o.hit = n.hit === 1;
+                    // 别人踩：AI 或联机来的真人，猫也有这一套，本机玩家不被推
+                    let c2 = R.cats[1] || R.cats[0]; c2.swatCd = 0; c2.swatT = 0; c2.swatPend = 0; n.meow = 0; n.hit = 0; hub.knock = null; hub.p.set(c2.g.position.x + 80, 0, c2.g.position.z + 80);
+                    let q = { id: 'x1', x: c2.g.position.x, y: (c2.g.position.y || 0) + 8, z: c2.g.position.z };
+                    R.o.others = function () { return [q]; };
+                    await new Promise(function (r) { setTimeout(r, 100); }); q.y -= 4; await new Promise(function (r) { setTimeout(r, 100); });
+                    o.other = c2.swatT > 0 && n.meow === 1 && c2.swatWho === 'other';
+                    let w4 = 0; while (!n.hit && w4++ < 100) await new Promise(function (r) { setTimeout(r, 30); });
+                    o.otherHit = n.hit === 1 && !hub.knock;
+                    sleepCatMeow = m0; sleepCatHitSfx = h0;
+                    return JSON.stringify(o);
+                })()`));
+                Object.keys(c).forEach(function (k) { if (!c[k]) bad.push('踩猫 ' + k + ' 不对'); });
+            }
+            if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
+            await N.close();
+            report('CT1 被推不卡墙、踩猫一套动作', bad.length === 0, bad.join(' / '));
+        }
         if (want('SC3')) {
             // SC3 大厅盾牌：地上有盾，走过去捡起；正对着猫举盾挡住那一爪不被推并给成就无效！；背对或没举照常被推
             const bad = [];

@@ -707,15 +707,42 @@
         function hubPanelCovers() {
             return ['sys-modal', 'race-board', 'tower-board', 'book-modal'].some(function (id) { let e = document.getElementById(id); return e && !e.classList.contains('hidden'); });
         }
+        // 这个位置能不能站：不在山里、不在小房子的墙里、不撞平台侧面、没出广场
+        function hubKnockOk(x, z, noPlat) {
+            if (Math.abs(x) >= HUB.plazaHalf - 4 || Math.abs(z) >= HUB.plazaHalf - 4) return false;
+            if (hubInHill(x, hub.p.y, z)) return false;
+            if (typeof eggsHouseBlocks === 'function' && eggsHouseBlocks(x, z)) return false;
+            if (!noPlat) for (let i = 0; i < hub.platforms.length; i++) {
+                let p = hub.platforms[i], pad = 3.5;
+                if (p.solid === false) continue;
+                if (Math.abs(x - p.x) < p.half + pad && Math.abs(z - p.z) < p.half + pad && hub.p.y < p.y - 0.2 && hub.p.y > p.y - 7) return false;
+            }
+            return true;
+        }
+        // 万一已经卡在墙里（被推、传送、别的原因）：往四周一圈圈找最近能站的地方，挪过去
+        function hubUnstick() {
+            if (hubKnockOk(hub.p.x, hub.p.z, true)) return;
+            for (let r = 2; r <= 60; r += 2) {
+                for (let k = 0; k < 16; k++) {
+                    let a = k / 16 * Math.PI * 2, x = hub.p.x + Math.cos(a) * r, z = hub.p.z + Math.sin(a) * r;
+                    if (hubKnockOk(x, z, true)) { hub.p.x = x; hub.p.z = z; hub.knock = null; return; }
+                }
+            }
+        }
         function hubTick(dt) {
             let prevPx = hub.p.x, prevPz = hub.p.z;
             hubPlatformsTick(dt);
             hubPlayerMove(dt);
             if (hub.knock) {
                 let kn = hub.knock, step = Math.min(dt, kn.t), nx = hub.p.x + kn.x * step, nz = hub.p.z + kn.z * step;
-                if (!hubInHill(nx, hub.p.y, nz) && Math.abs(nx) < HUB.plazaHalf - 4 && Math.abs(nz) < HUB.plazaHalf - 4) { hub.p.x = nx; hub.p.z = nz; }
-                kn.t -= dt; if (kn.t <= 0) hub.knock = null;
+                // 被推的这一步也要过墙、山、平台边：走不过去就顺着墙滑，滑不了就不推了
+                if (hubKnockOk(nx, nz)) { hub.p.x = nx; hub.p.z = nz; }
+                else if (hubKnockOk(nx, hub.p.z)) hub.p.x = nx;
+                else if (hubKnockOk(hub.p.x, nz)) hub.p.z = nz;
+                else hub.knock = null;
+                kn.t -= dt; if (hub.knock && kn.t <= 0) hub.knock = null;
             }
+            hubUnstick();
             hubBackdropTick(dt);
             hub.spd = Math.hypot(hub.p.x - prevPx, hub.p.z - prevPz) / dt;
             hub.wanderers.forEach(function (w) {
@@ -852,6 +879,11 @@
                     shieldCfg: { x: 14, z: 40, body: function () { return h0.mesh; }, face: function () { return h0.faceDir; } },
                     spots: spots,
                     pos: function () { return h0.p; },
+                    others: function () {
+                        let l = h0.wanderers.map(function (w, i) { return { id: 'w' + i, x: w.p.x, y: w.p.y, z: w.p.z }; });
+                        Object.keys(h0.realPlayers).forEach(function (id) { let w = h0.realPlayers[id]; l.push({ id: 'r' + id, x: w.p.x, y: w.p.y, z: w.p.z }); });
+                        return l;
+                    },
                     air: function () { return { up: h0.p.y - hubGroundYAt(h0.p.x, h0.p.z, h0.p.y), vy: h0.vy || 0 }; },
                     push: function (nx, nz, f) { if (hubGroundYAt(h0.p.x, h0.p.z, h0.p.y) > 1.5) return; h0.knock = { x: nx * f / 0.3, z: nz * f / 0.3, t: 0.3 }; },
                     freeSpot: function () {

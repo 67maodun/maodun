@@ -66,7 +66,7 @@
             let bub = sleepCatSprite('bang', 1.1); bub.position.set(0, 1.9, 0.3); g.add(bub);
             let hand = new THREE.Group(); sleepCatBox(0.3, 0.2, 0.5, 0xf2c9a0, 0, 0, 0, hand); hand.visible = false; g.add(hand);
             g.scale.setScalar(sc || 1);
-            return { g: g, sh: sh, body: body, head: head, tail: tail, eyes: eyes, zs: zs, hs: hs, bub: bub, hand: hand, ph: Math.random() * 6, petT: 0, petK: 0, flip: 0, hi: 0, scale: sc || 1 };
+            return { g: g, sh: sh, body: body, head: head, tail: tail, eyes: eyes, zs: zs, hs: hs, bub: bub, hand: hand, ph: Math.random() * 6, petT: 0, petK: 0, flip: 0, hi: 0, scale: sc || 1, col: col };
         }
         function sleepCatStart(o) {
             sleepCatStop();
@@ -194,8 +194,13 @@
                 c.swatT = Math.max(0, c.swatT - dt); let u2 = 1 - c.swatT / 1.1, s2 = Math.sin(Math.min(1, u2) * Math.PI);
                 c.eyes.forEach(function (e) { e.scale.y = 1 + s2 * 3.5; });
                 c.hand.visible = true; c.hand.position.set(0.7 - Math.max(0, (u2 - 0.55) / 0.45) * 1.4, 0.7 + (u2 < 0.55 ? u2 / 0.55 * 0.6 : 0.6 - (u2 - 0.55) * 0.5), 1.1); c.hand.rotation.z = (Math.max(0, u2 - 0.55) / 0.45 - 0.5) * 1.8;
-                c.head.rotation.x = -0.25 * s2; c.pulse = 1 + 0.14 * s2;
-            } else { c.pulse = 1; if (!pet) c.hand.rotation.z = 0; }
+                c.head.rotation.x = -0.25 * s2;
+                let pf = u2 < 0.75 ? Math.min(1, u2 / 0.15) : Math.max(0, (1 - u2) / 0.25);   // 炸毛：很快鼓起来，爪子打完慢慢消
+                c.pulse = 1 + 0.08 * s2 + 0.24 * pf * (1 + 0.06 * Math.sin(t * 55));
+                c.tail.scale.setScalar(1 + 0.9 * pf);
+                if (!c.fur) sleepCatFurMake(c);
+                c.fur.visible = pf > 0.05; c.fur.scale.setScalar(0.4 + 0.6 * pf);
+            } else { c.pulse = 1; if (!pet) c.hand.rotation.z = 0; if (c.fur && c.fur.visible) { c.fur.visible = false; c.tail.scale.setScalar(1); } }
             if (c.dazeT > 0) { c.dazeT = Math.max(0, c.dazeT - dt); c.head.rotation.z = Math.sin(t * 9) * 0.22 * Math.min(1, c.dazeT * 2); }
             if (c.eatT > 0) { c.eatT = Math.max(0, c.eatT - dt); let u3 = 1 - c.eatT / 1.4; c.g.rotation.y = c.baseRot + u3 * Math.PI * 4; c.g.position.y = c.baseY + Math.abs(Math.sin(u3 * Math.PI * 3)) * 0.8 * c.scale; if (c.eatT === 0) { c.g.rotation.y = c.baseRot; c.g.position.y = c.baseY; } }
             sleepCatFitScale(c);
@@ -270,6 +275,53 @@
         })();
 
         // ── 跳到猫身上，猫惊醒挠一爪，把人往外推一小下（只在休闲的地方，o.swat 不是 false 才挠；比赛里 o.swat 设 false，猫只抖耳朵翻身）──
+        // 踩猫一套动作（作者 12-28）：先软软地喵一声，猫炸毛（身子鼓起来、背上竖起小毛、尾巴蓬起来），再伸爪子打一下，配击飞的声音把人打飞。
+        // 自己踩、AI 踩、联机来的真人踩，猫的反应一样；被打飞的只有踩猫的本机玩家，别人在他们自己那台机器上被打飞。
+        function sleepCatCtx() {
+            try {
+                if (!sfxCtx) sfxCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (sfxCtx.state === 'suspended' && !document.hidden) sfxCtx.resume();
+                return sfxCtx;
+            } catch (e) { return null; }
+        }
+        // 软软的一声喵：三角波从低往高再往下滑，过低通滤波，轻轻的，不尖
+        function sleepCatMeow(vol) {
+            let v = (vol || 1) * 0.1 * audioVol('sfx'); if (v <= 0.00001 || !SFX_ENABLED) return;
+            let ctx = sleepCatCtx(); if (!ctx) return;
+            try {
+                let t = ctx.currentTime, o = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain(), lp = ctx.createBiquadFilter();
+                o.type = 'triangle'; o2.type = 'sine';
+                o.frequency.setValueAtTime(520, t); o.frequency.linearRampToValueAtTime(860, t + 0.14); o.frequency.linearRampToValueAtTime(640, t + 0.4);
+                o2.frequency.setValueAtTime(1040, t); o2.frequency.linearRampToValueAtTime(1720, t + 0.14); o2.frequency.linearRampToValueAtTime(1280, t + 0.4);
+                lp.type = 'lowpass'; lp.frequency.value = 1800;
+                g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.06); g.gain.linearRampToValueAtTime(v * 0.8, t + 0.2); g.gain.exponentialRampToValueAtTime(0.0005, t + 0.45);
+                let g2 = ctx.createGain(); g2.gain.value = 0.25;
+                o.connect(lp); o2.connect(g2); g2.connect(lp); lp.connect(g); g.connect(ctx.destination);
+                o.start(t); o2.start(t); o.stop(t + 0.5); o2.stop(t + 0.5);
+            } catch (e) { }
+        }
+        // 爪子打中、把人打飞：一声闷闷的"啪"加一下往上飞的滑音
+        function sleepCatHitSfx(vol) {
+            try { sfxPlay([300, 170, 100], 0.22, 0.26 * (vol || 1), 'triangle'); sfxNoise(0.12, 0.1 * (vol || 1), 1700, 600, 1.1); sfxPlay([380, 560, 820], 0.16, 0.12 * (vol || 1), 'sine'); } catch (e) { }
+        }
+        // 背上竖起来的小毛，平时看不见（第一次踩猫才建）
+        function sleepCatFurMake(c) {
+            let g = new THREE.Group(), geo = new THREE.ConeGeometry(0.1, 0.34, 4), mat = new THREE.MeshLambertMaterial({ color: c.col || 0xcfcfcf });
+            let pts = [[0, 0.62, -0.4, 0, 1, -0.2], [0, 0.66, 0, 0, 1, 0], [0, 0.62, 0.4, 0, 1, 0.2], [-0.4, 0.58, -0.3, -0.8, 0.8, -0.2], [0.4, 0.58, -0.3, 0.8, 0.8, -0.2], [-0.4, 0.58, 0.3, -0.8, 0.8, 0.2], [0.4, 0.58, 0.3, 0.8, 0.8, 0.2], [-0.56, 0.36, 0, -1, 0.3, 0], [0.56, 0.36, 0, 1, 0.3, 0], [0, 0.4, -0.68, 0, 0.3, -1]];
+            pts.forEach(function (q) {
+                let m = new THREE.Mesh(geo, mat); m.position.set(q[0], q[1], q[2]);
+                m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(q[3], q[4], q[5]).normalize()); g.add(m);
+            });
+            g.visible = false; c.g.add(g); c.fur = g;
+        }
+        function sleepCatSwatStart(R, c, who) {
+            c.swatCd = 2.2; c.swatT = 1.1; c.bangT = 3; c.dazeT = 6.7;
+            if (who === 'me') { R.ghostT = 2.2; SLEEPCAT.pets = { cat: null, n: 0, t: 0 }; }
+            if (R.o.swat === false) { c.flip = 0.7; return; }
+            c.swatPend = 0.9; c.swatWho = who;
+            sleepCatMeow(who === 'me' ? 1 : 0.6);
+            if (who === 'me') { try { blazeFlash(R.sh && R.sh.has ? '猫要挠你了，快举盾！' : '猫要挠你了！'); } catch (e) { } }
+        }
         function sleepCatSwatTick(R, dt, p) {
             R.cats.forEach(function (c) {
                 if (c.swatCd > 0) c.swatCd -= dt;
@@ -278,20 +330,30 @@
                 let air = (R.o.air ? R.o.air() : null) || { up: p.y - (c.g.position.y || 0), vy: 0 };
                 let hit = d < rad && air.up > 0.8 && air.up < top + 3 && air.vy <= 0;
                 if (!hit || c.swatCd > 0) return;
-                c.swatCd = 2.2; c.swatT = 1.1; c.bangT = 3; c.dazeT = 6.7; R.ghostT = 2.2;
-                SLEEPCAT.pets = { cat: null, n: 0, t: 0 };
-                if (R.o.swat === false) { c.flip = 0.7; return; }
-                c.swatPend = 0.9;
-                try { blazeFlash(R.sh && R.sh.has ? '猫要挠你了，快举盾！' : '猫要挠你了！'); } catch (e) { }
+                sleepCatSwatStart(R, c, 'me');
             });
+            // 别人（大厅路人 AI、联机来的真人）踩猫：猫一样喵、炸毛、伸爪；位置往下掉才算踩
+            if (R.o.others) {
+                R.opy = R.opy || {};
+                R.o.others().forEach(function (q, i) {
+                    let key = q.id || i, py = R.opy[key]; R.opy[key] = q.y;
+                    if (py === undefined || q.y >= py) return;
+                    R.cats.forEach(function (c) {
+                        if (c.swatCd > 0) return;
+                        let top = 3.2 * c.scale, rad = 2.6 * c.scale, up = q.y - (c.g.position.y || 0);
+                        if (Math.hypot(q.x - c.g.position.x, q.z - c.g.position.z) < rad && up > 0.8 && up < top + 3) sleepCatSwatStart(R, c, 'other');
+                    });
+                });
+            }
             R.cats.forEach(function (c) {
                 if (!(c.swatPend > 0)) return;
                 c.swatPend -= dt; if (c.swatPend > 0) return;
+                if (c.swatWho === 'other') { sleepCatHitSfx(0.5); return; }
                 let dx = p.x - c.g.position.x, dz = p.z - c.g.position.z, d = Math.hypot(dx, dz);
                 let k = d < 0.1 ? 0 : 1, nx = k ? dx / d : 1, nz = k ? dz / d : 0, f = c.knock || 1;
                 if (sleepCatShieldBlock(R, nx, nz)) { c.dazeT = 1.2; try { sfxPlay([1500, 2100], 0.25, 0.05, 'triangle'); } catch (e) { } return; }
                 if (R.o.push) R.o.push(nx, nz, 9 * f);
-                try { sfxPlay([520, 300], 0.3, 0.06, 'sawtooth'); } catch (e) { }
+                sleepCatHitSfx(1);
             });
         }
 
