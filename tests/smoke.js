@@ -18181,15 +18181,15 @@ async function enterExit(tab, key) {
             const r = JSON.parse(await N.eval(`(async function () {
                 let o = {}, R = SLEEPCAT.run; gState.catFeed = null; gState.ach = null; gState.mcoin = 0;
                 let f0 = R.fish[0]; hub.p.set(f0.x, 0, f0.z);
-                await new Promise(function (r) { setTimeout(r, 600); });
+                let w0 = 0; while (R.carry < 1 && w0++ < 150) await new Promise(function (r) { setTimeout(r, 100); });   // 等捡起来，机器慢也等
                 o.pick = R.carry === 1 && R.fish.length === 2;
                 let cat = R.fat.g.position; hub.p.set(cat.x + 6, 0, cat.z + 6);
                 R.carry = 3;
-                let w = 0; while (!R.feedShown && w++ < 80) await new Promise(function (r) { setTimeout(r, 100); });
+                let w = 0; while (!R.feedShown && w++ < 300) await new Promise(function (r) { setTimeout(r, 100); });   // 站稳半秒按游戏时间算，CI 帧率低时要等久一点
                 o.btn = !!R.feedShown && document.getElementById('sleepcat-feed-btn').style.display === 'block';
                 let s0 = R.fat.g.scale.x, c0 = gState.mcoin || 0;
                 o.feed1 = sleepCatFeedNear() && gState.mcoin - c0 === 10 && gState.catFeed.n === 1;
-                await new Promise(function (r) { setTimeout(r, 1700); });
+                let w2 = 0; while (!(R.fat.g.scale.x > s0) && w2++ < 150) await new Promise(function (r) { setTimeout(r, 100); });
                 o.fatter = R.fat.g.scale.x > s0;
                 for (let i = 0; i < 9; i++) { R.carry = 1; R.feedShown = true; sleepCatFeedNear(); }
                 o.n10 = gState.catFeed.n === 10 && !!achState().done.fatcat && gState.mcoin === 100;
