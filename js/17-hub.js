@@ -767,6 +767,34 @@
             document.body.appendChild(b);
         }
         keyRegister('hub', 'hubReset', 'r', '回出生点', function (e) { if (hub && hubReset() && e && e.preventDefault) e.preventDefault(); });
+        // 大厅的操作按钮收进两个固定区域（作者 12-28：按钮别重复、别互相盖住）：
+        //  右边一列 #hub-actions：道具、盾、丢盾、让猫睡觉、回出生点，只显示当下能用的，没事的时候不占地方；
+        //  中间一排 #hub-ctx：摸摸、喂猫，走到猫旁边才出现。位置躲开发言按钮和触屏的跳跃键。
+        const HUB_ACT_RIGHT = ['hub-prop-hud', 'sleepcat-shield-btn', 'sleepcat-drop-btn', 'sleepcat-follow-btn', 'hub-reset-btn'], HUB_ACT_CTX = ['sleepcat-btn', 'sleepcat-feed-btn'];
+        function hubActionsTick(dt) {
+            let mk = function (id, css) { let e = document.getElementById(id); if (!e) { e = document.createElement('div'); e.id = id; e.style.cssText = css; document.body.appendChild(e); } return e; };
+            let col = mk('hub-actions', 'position:fixed; right:12px; z-index:41; display:flex; flex-direction:column; align-items:flex-end; gap:6px; pointer-events:none;');
+            let row = mk('hub-ctx', 'position:fixed; left:50%; transform:translateX(-50%); z-index:41; display:flex; flex-direction:row; align-items:flex-end; gap:8px; pointer-events:none;');
+            let adopt = function (box, ids) {
+                ids.forEach(function (id, ix) {
+                    let e = document.getElementById(id); if (!e) return;
+                    e.style.setProperty('order', String(ix), 'important');
+                    if (e.parentNode !== box) box.appendChild(e);
+                    ['position:static', 'transform:none', 'left:auto', 'right:auto', 'bottom:auto', 'top:auto', 'margin:0', 'pointer-events:auto'].forEach(function (kv) { let a = kv.split(':'); e.style.setProperty(a[0], a[1], 'important'); });
+                });
+            };
+            adopt(col, HUB_ACT_RIGHT); adopt(row, HUB_ACT_CTX);
+            hub.actT = (hub.actT || 0) - dt;
+            if (hub.actT > 0) return; hub.actT = 0.3;
+            let narrow = innerWidth < 600;   // 手机：一排放在跳跃键上面，不占右边一长条
+            col.style.flexDirection = narrow ? 'row-reverse' : 'column'; col.style.flexWrap = narrow ? 'wrap-reverse' : 'nowrap'; col.style.alignItems = narrow ? 'flex-end' : 'flex-end'; col.style.maxWidth = narrow ? '92vw' : 'none'; col.style.justifyContent = narrow ? 'flex-start' : 'flex-end';
+            // 躲开发言按钮和触屏跳跃键：列放在它们上面
+            let top = innerHeight - 190, lim = function (id) { let e = document.getElementById(id); if (!e) return; let cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden') return; let r = e.getBoundingClientRect(); if (r.width > 8 && r.top > innerHeight * 0.3) top = Math.min(top, r.top); };
+            lim('chat-toggle'); lim('blaze-jump-btn');
+            col.style.bottom = Math.max(12, innerHeight - top + 8) + 'px';
+            let ctop = innerHeight - 140; let chat = document.getElementById('chat-toggle'); if (chat && 'ontouchstart' in window) { let r = chat.getBoundingClientRect(); if (r.width > 8) ctop = Math.min(ctop, r.top - 50); }
+            row.style.bottom = Math.max(12, innerHeight - ctop) + 'px';
+        }
         function hubTick(dt) {
             let prevPx = hub.p.x, prevPz = hub.p.z;
             hubPlatformsTick(dt);
@@ -784,6 +812,7 @@
             hubUnstick();
             bugNooksTick(dt);
             if (typeof propsTick === 'function') propsTick(dt);
+            hubActionsTick(dt);
             if (hub.resetAnim > 0) { hub.resetAnim = Math.max(0, hub.resetAnim - dt); let u = 1 - hub.resetAnim / 0.7, k = u < 0.5 ? 1 - 0.0 : 1; hub.mesh.scale.setScalar(Math.min(1, u * 2.2) * (1 + 0.25 * Math.sin(Math.min(1, u) * Math.PI))); if (hub.resetAnim <= 0) hub.mesh.scale.setScalar(1); }
             hubBackdropTick(dt);
             hub.spd = Math.hypot(hub.p.x - prevPx, hub.p.z - prevPz) / dt;
@@ -975,6 +1004,7 @@
             if (hub.far) scene.remove(hub.far);
             if (typeof bugHeavenCleanup === 'function') bugHeavenCleanup();
             if (typeof propsCleanup === 'function') propsCleanup();
+            ['hub-actions', 'hub-ctx'].forEach(function (id) { let e = document.getElementById(id); if (e) e.remove(); });
             hub = null;
             let rb = document.getElementById('hub-reset-btn'); if (rb) rb.remove();
             hubTouchUI(false);

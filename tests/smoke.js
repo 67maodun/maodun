@@ -2820,6 +2820,63 @@ async function enterExit(tab, key) {
             await N.close();
             report('PK1 跑酷台子：顶面和碰撞一致、不穿插、蹭到边会托上去不卡脚', bad.length === 0, bad.join(' / '));
         }
+        if (want('JM1')) {
+            // JM1 大厅跳跃没延迟：站着、走着、在台子边按跳，几帧内离地；落地前 0.15 秒内提前按也跳；离台 0.12 秒内还能跳
+            const bad = [];
+            const N = await openTab(chrome, url);
+            await N.eval(`nav('screen-lobby'); hubBegin(); true;`);
+            if (!(await until(N, `typeof hub !== 'undefined' && hub && hub.platforms && hub.p`, 30000))) bad.push('大厅没起来');
+            else {
+                const r = JSON.parse(await N.eval(`(async function () {
+                    let o = {}, sl = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+                    let frames = function () { return new Promise(function (res) { let f = 0; function st() { f++; if (hub.p.y > 0.4 || f > 90) res(f); else requestAnimationFrame(st); } window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space' })); requestAnimationFrame(st); }); };
+                    hub.p.set(100, 0, 100); hub.vy = 0; hub.knock = null; await sl(300);
+                    o.stand = await frames(); await sl(1500);
+                    hub.p.set(100, 0, 100); hub.vy = 0; keys['w'] = true; await sl(400);
+                    o.walk = await frames(); keys['w'] = false; await sl(1500);
+                    // 提前按：快落地时按跳，落地就起跳
+                    hub.p.set(100, 3, 100); hub.vy = -30; window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space' }));
+                    let up = false; for (let i = 0; i < 60 && !up; i++) { await sl(30); if (hub.vy > 10) up = true; } o.buffer = up; await sl(1500);
+                    // 土狼：刚走出台子边缘（没有地了）0.1 秒内按跳
+                    let q = hub.platforms[0]; hub.p.set(q.x + q.half - 0.5, q.y, q.z); hub.vy = 0; await sl(200);
+                    hub.p.set(q.x + q.half + 4, q.y, q.z); hub.lastGroundedAt = performance.now() - 80; hub.vy = -2;
+                    window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space' })); await sl(100); o.coyote = hub.vy > 10 || hub.p.y > q.y + 0.3;
+                    return JSON.stringify(o);
+                })()`));
+                if (!(r.stand <= 3)) bad.push('站着按跳 ' + r.stand + ' 帧才离地');
+                if (!(r.walk <= 3)) bad.push('走着按跳 ' + r.walk + ' 帧才离地');
+                if (!r.buffer) bad.push('提前按跳没记住');
+                if (!r.coyote) bad.push('刚离开台子边按跳没跳起来');
+            }
+            if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
+            await N.close();
+            report('JM1 大厅跳跃没延迟：站着走着几帧内离地、提前按记住、离台 0.1 秒内还能跳', bad.length === 0, bad.join(' / '));
+        }
+        if (want('BT1')) {
+            // BT1 大厅按钮不重叠：道具、让猫睡觉、回出生点、摸摸、发言、跳跃键，同时出现时互相不盖住；操作按钮都收在 #hub-actions 和 #hub-ctx 里
+            const bad = [];
+            const N = await openTab(chrome, url);
+            await N.eval(`nav('screen-lobby'); hubBegin(); true;`);
+            if (!(await until(N, `typeof hub !== 'undefined' && hub && SLEEPCAT.run && SLEEPCAT.run.cats.length > 3 && !!hub.props`, 30000))) bad.push('大厅没起来');
+            else {
+                await N.eval(`(function () { let R = SLEEPCAT.run, c = R.cats.filter(function (x) { return !x.bugTo && !x.wallCat && !x.heaven && x !== R.fat && !eggsHouseBlocks(x.g.position.x, x.g.position.z, true); })[0]; hub.p.set(c.g.position.x + 6, 0, c.g.position.z + 6); sleepCatPet(c); propEquip('chicken'); return true; })()`);
+                await W(1500);
+                const r = JSON.parse(await N.eval(`(function () {
+                    let ids = ['hub-prop-hud', 'sleepcat-follow-btn', 'hub-reset-btn', 'sleepcat-btn', 'chat-toggle', 'blaze-jump-btn', 'sleepcat-shield-btn', 'sleepcat-drop-btn'], L = [], o = { bad: [], seen: [] };
+                    ids.forEach(function (id) { let e = document.getElementById(id); if (!e) return; let a = e, hid = false; while (a) { let cs = getComputedStyle(a); if (cs.display === 'none' || cs.visibility === 'hidden') { hid = true; break; } a = a.parentElement; } if (hid) return; let r = e.getBoundingClientRect(); if (r.width < 8) return; L.push({ id: id, r: r }); o.seen.push(id); });
+                    for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { let a = L[i].r, b = L[j].r; if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 3 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 3) o.bad.push(L[i].id + ' 盖住 ' + L[j].id); }
+                    o.col = ['hub-prop-hud', 'sleepcat-follow-btn', 'hub-reset-btn'].every(function (id) { let e = document.getElementById(id); return e && e.parentNode.id === 'hub-actions'; });
+                    o.ctx = !document.getElementById('sleepcat-btn') || document.getElementById('sleepcat-btn').parentNode.id === 'hub-ctx';
+                    return JSON.stringify(o);
+                })()`));
+                if (r.bad.length) bad.push(r.bad.join('、'));
+                if (!r.col || !r.ctx) bad.push('操作按钮没收进固定区域');
+                if (r.seen.length < 3) bad.push('测试里按钮没出来 ' + r.seen.join(','));
+            }
+            if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
+            await N.close();
+            report('BT1 大厅按钮不重叠、收在固定区域', bad.length === 0, bad.join(' / '));
+        }
         if (want('JP1')) {
             // JP1 一键测试跳转：?t=list 进大厅后弹清单，每条一个按钮；?t=daily 直接进竞速今日赛道；proto 页有入口链接
             const bad = [];
