@@ -2884,6 +2884,9 @@ async function enterExit(tab, key) {
                 }
                 return JSON.stringify(out);
             })()`));
+            // 不恐怖：音阶里任意两个音都不差半音、三全音、大七度；和弦只有大三和小三
+            const sc = JSON.parse(await T.eval(`JSON.stringify(Object.keys(BGM_STYLES).map(function (id) { let st = BGM_STYLES[id], badI = 0; st.sc.forEach(function (a) { st.sc.forEach(function (b) { let d = ((b - a) % 12 + 12) % 12; if (d === 1 || d === 6 || d === 11) badI++; }); }); let ch = st.prog.every(function (c) { return c[1].join() === '0,4,7' || c[1].join() === '0,3,7'; }); return { id: id, badI: badI, ch: ch }; }))`));
+            sc.forEach(function (x) { if (x.badI || !x.ch) bad.push(x.id + ' 音阶或和弦有不协和的音 ' + JSON.stringify(x)); });
             console.log('      MU1 ' + JSON.stringify(r));
             Object.keys(r).forEach(function (id) {
                 const x = r[id];
@@ -2900,10 +2903,12 @@ async function enterExit(tab, key) {
             const g = JSON.parse(await T.eval(`(function () {
                 BGM_ENABLED = true; bgmStop(); bgmStart(); let o = { on: !!bgm };
                 if (bgm) { bgm.ctx.resume && 0; bgmTick(); o.style = bgm.style; o.ahead = bgm.next > bgm.ctx.currentTime; }
+                if (bgm) { let orig = bgmStyleNow; bgmStyleNow = function () { return 'race'; }; bgmTick(); o.fading = !!bgm.fade && bgm.style !== 'race'; bgm.fade.at = 0; bgmTick(); o.switched = bgm.style === 'race' && !bgm.fade; bgmStyleNow = orig; }
                 bgmStop(); o.off = !bgm; return JSON.stringify(o);
             })()`));
             if (!g.on || !g.off) bad.push('bgmStart 或 bgmStop 不对 ' + JSON.stringify(g));
             if (!g.style) bad.push('bgmTick 没选风格');
+            if (!g.fading || !g.switched) bad.push('换风格没有先淡出再换 ' + JSON.stringify(g));
             if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
             await T.close();
             report('MU1 背景乐：每个风格四个声部以上、起音够多、旋律有起伏、不刺耳不削波', bad.length === 0, bad.join(' / '));

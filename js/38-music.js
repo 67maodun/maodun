@@ -3,6 +3,8 @@
         // 低音和旋律走不同的波形加低通滤波，每个音有自己的起音和衰减；旋律是在音阶上上下走的短句，每小节往和弦音上靠；没有一直不变的长音。
         // 每个风格一套调子、速度、和弦、鼓点，平静和紧张两套（追逃里有人追近了就切）照旧。
         // bgmSchedStep 只管往 ctx 里排一个十六分音符的所有声部，游戏里用 AudioContext、冒烟里用 OfflineAudioContext 渲染几十秒来数。
+        // 作者 12-28：胆子小，所有音乐不恐怖：音阶全是五声（没有半音、没有三全音），和弦只有大三和小三，没有不协和的长音、低沉嗡鸣、尖高音、突然变大声、心跳、警报。紧张只靠节奏快、鼓点密、小调。
+        // 换风格时先淡出再淡入，不会突然响。
         // 音量走 bgm.master（0.42 乘 audioVol('music')），BGM_ENABLED 开关照旧。
         const BGM_STYLES = {
             // 大厅、乐园、密室：慢，轻，C 大调五声
@@ -14,11 +16,11 @@
                 prog: [[45, [0, 3, 7]], [41, [0, 4, 7]], [48, [0, 4, 7]], [43, [0, 4, 7]]], bass: '1.......2.......',
                 k: 'o...............', s: '................', h: '................', sh: '..x...x...x...x.' },
             // 猫盾追逃有人追近了：快，低音一直推，军鼓重
-            tense: { bpm: 122, sc: [0, 3, 5, 6, 7, 10], root: 57, md: 0.38, ml: [1, 2], mw: 'square', bw: 'sawtooth', bq: 560, mq: 1500,
+            tense: { bpm: 122, sc: [0, 3, 5, 7, 10], root: 57, md: 0.38, ml: [1, 2], mw: 'square', bw: 'sawtooth', bq: 560, mq: 1500,
                 prog: [[45, [0, 3, 7]], [45, [0, 3, 7]], [41, [0, 4, 7]], [40, [0, 4, 7]]], bass: '1.11.1.21.11.1.2',
-                k: 'x.....x.x.......', s: '........x.......', h: 'o.o.o.o.o.o.o.oo', sh: '' },
+                k: 'x.......x.......', s: '........x.......', h: 'o.o.o.o.o.o.o.o.', sh: '' },
             // 猫盾寻宝：D 多利亚，中速探索
-            hunt: { bpm: 100, sc: [0, 2, 3, 5, 7, 9, 10], root: 62, md: 0.4, ml: [2, 4], mw: 'triangle', bw: 'triangle', bq: 480, mq: 2000,
+            hunt: { bpm: 100, sc: [0, 2, 5, 7, 9], root: 62, md: 0.4, ml: [2, 4], mw: 'triangle', bw: 'triangle', bq: 480, mq: 2000,
                 prog: [[38, [0, 3, 7]], [36, [0, 4, 7]], [34, [0, 4, 7]], [36, [0, 4, 7]]], bass: '1..1..2.1..1..3.',
                 k: 'x.......x.o.....', s: '........x.......', h: 'o.o.o.o.o.o.o.o.', sh: '' },
             // 竞速：快，D 大调往上冲
@@ -30,7 +32,7 @@
                 prog: [[43, [0, 4, 7]], [40, [0, 3, 7]], [36, [0, 4, 7]], [38, [0, 4, 7]]], bass: '1..1..1.2..1..3.',
                 k: 'x...x...x...x...', s: '....x.......x.x.', h: '..o...o...o...o.', sh: '' },
             // 监狱、躲避球、松饼、推推乐：C 混合利底亚，欢快
-            party: { bpm: 112, sc: [0, 2, 4, 5, 7, 9, 10], root: 60, md: 0.44, ml: [1, 3], mw: 'triangle', bw: 'sawtooth', bq: 520, mq: 2300,
+            party: { bpm: 112, sc: [0, 2, 4, 7, 9], root: 60, md: 0.44, ml: [1, 3], mw: 'triangle', bw: 'sawtooth', bq: 520, mq: 2300,
                 prog: [[48, [0, 4, 7]], [46, [0, 4, 7]], [41, [0, 4, 7]], [48, [0, 4, 7]]], bass: '1..2..1.1..2..3.',
                 k: 'x.....x.x.......', s: '....x.......x...', h: 'o.o.o.o.o.o.o.o.', sh: '..x...x...x...x.' }
         };
@@ -102,7 +104,7 @@
                     S.deg += steps[Math.floor(rng() * steps.length)];
                     if (S.deg < lo) S.deg = lo + 1; if (S.deg > hi) S.deg = hi - 1;
                     let pitch = function (d) { return st.root + st.sc[((d % n) + n) % n] + 12 * Math.floor(d / n); };
-                    if (k === 0) {   // 小节头：找最近的和弦音
+                    if (k % 4 === 0) {   // 每拍头：找最近的和弦音，不让旋律跟和弦撞半音
                         for (let off of [0, 1, -1, 2, -2, 3, -3]) {
                             let d = S.deg + off, pc = ((pitch(d) - ch[0]) % 12 + 12) % 12;
                             if (ch[1].indexOf(pc) >= 0 && d >= lo && d <= hi) { S.deg = d; break; }
@@ -159,7 +161,17 @@
             let ctx = bgm.ctx, now = ctx.currentTime;
             let id = bgmStyleNow();
             if (bgm.next < now - 0.4) bgm.next = now + 0.05;   // 页面卡过，别一口气补一堆音
-            if (id !== bgm.style) { bgm.style = id; bgm.next = Math.max(bgm.next, now + 0.05); }
+            if (!bgm.style) { bgm.style = id; bgm.next = Math.max(bgm.next, now + 0.05); }
+            else if (!bgm.fade && id !== bgm.style) {            // 换风格：旧的淡出，淡完再换新的淡入
+                bgm.fade = { to: id, at: now + 0.6 };
+                try { bgm.master.gain.cancelScheduledValues(now); bgm.master.gain.setTargetAtTime(0.0001, now, 0.15); } catch (e) { }
+            } else if (bgm.fade) {
+                bgm.fade.to = id;
+                if (now >= bgm.fade.at) {
+                    bgm.style = bgm.fade.to; bgm.fade = null; bgm.next = now + 0.05;
+                    try { bgm.master.gain.cancelScheduledValues(now); bgm.master.gain.setTargetAtTime(0.42 * audioVol('music'), now, 0.6); } catch (e) { }
+                }
+            }
             let guard = 0;
-            while (bgm.next < now + 0.3 && guard++ < 8) bgm.next += bgmSchedStep(bgm.B, id, bgm.next, null);
+            while (bgm.next < now + 0.3 && guard++ < 8) bgm.next += bgmSchedStep(bgm.B, bgm.style, bgm.next, null);
         }
