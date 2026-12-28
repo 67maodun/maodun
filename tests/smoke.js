@@ -2785,6 +2785,24 @@ async function enterExit(tab, key) {
             report('RD1 竞速今日赛道', bad.length === 0, bad.join(' / '));
             await T.close();
         }
+        if (want('JP1')) {
+            // JP1 一键测试跳转：?t=list 进大厅后弹清单，每条一个按钮；?t=daily 直接进竞速今日赛道；proto 页有入口链接
+            const bad = [];
+            const L = await openTab(chrome, url, { query: 't=list' });
+            if (!(await until(L, `document.querySelectorAll('#sys-modal-btns button').length >= JUMP_LIST.length`, 15000))) bad.push('清单没弹出来');
+            await L.close();
+            const D = await openTab(chrome, url, { query: 't=daily' });
+            if (!(await until(D, `typeof race !== 'undefined' && race && race.fixedMap === 10 && race.racers.length >= 8`, 25000))) bad.push('t=daily 没进今日赛道');
+            await D.close();
+            for (const [id, cond] of [['esc4', `document.getElementById('ui-layer').classList.contains('hidden')`], ['sumo', `nm && nm.actors && nm.actors.length >= 4`], ['kit', `!document.getElementById('screen-garage').classList.contains('hidden')`]]) {
+                const X = await openTab(chrome, url, { query: 't=' + id });
+                if (!(await until(X, cond, 25000))) bad.push('t=' + id + ' 没跳过去');
+                if (X.errors && X.errors.length) bad.push('t=' + id + ' ' + X.errors.slice(0, 1).join());
+                await X.close();
+            }
+            if (!/t=list/.test(fs.readFileSync(path.join(ROOT, 'proto/index.html'), 'utf8'))) bad.push('proto 页没有入口');
+            report('JP1 一键测试跳转', bad.length === 0, bad.join(' / '));
+        }
         if (want('RM1')) {
             // RM1 竞速 10 张固定地图（编号 + 名字）：每张段落固定、第一段直跑道；记录榜在大厅里点得开（以前弹层放在仓库界面里面，大厅里看不见）；
             // 每张地图一个榜；起一张图跑完记进这张图的榜、不淘汰
