@@ -2995,6 +2995,33 @@ async function enterExit(tab, key) {
             await N.close();
             report('SK1 隐藏小房间：陷进猫里和飞出墙圈都掉进去，弹簧和复位键出得来，别人看不到', bad.length === 0, bad.join(' / '));
         }
+        if (want('LF1')) {
+            // LF1 大厅低帧率不变慢动作：一帧隔 0.2 秒，下落的距离按 0.2 秒算，不是只算 0.05 秒
+            const bad = [];
+            const N = await openTab(chrome, url);
+            await N.eval(`nav('screen-lobby'); hubBegin(); true;`);
+            if (!(await until(N, `typeof hub !== 'undefined' && hub && hub.platforms`, 30000))) bad.push('大厅没起来');
+            else {
+                const r = JSON.parse(await N.eval(`(function () {
+                    cancelAnimationFrame(hub.raf); hub.p.set(200, 60, 200); hub.vy = 0; hub.last = performance.now() - 200;
+                    let y0 = hub.p.y, rf = renderer.render, calls = 0; renderer.render = function () { calls++; return rf.apply(this, arguments); };
+                    hubLoop(); renderer.render = rf; cancelAnimationFrame(hub.raf);
+                    return JSON.stringify({ drop: y0 - hub.p.y, calls: calls });
+                })()`));
+                const q = JSON.parse(await N.eval(`(function () {
+                    let st = { last: performance.now() - 230 }, dts = [], rc = 0, rf = renderer.render; renderer.render = function () { rc++; };
+                    lfRun(st, function () { let now = performance.now(); dts.push(Math.min(0.05, (now - st.last) / 1000)); st.last = now; renderer.render(scene, camera); });
+                    renderer.render = rf;
+                    return JSON.stringify({ n: dts.length, sum: dts.reduce(function (a, b) { return a + b; }, 0), rc: rc });
+                })()`));
+                if (q.n < 5 || q.sum < 0.2 || q.rc !== 1) bad.push('lfRun 不对 ' + JSON.stringify(q));
+                if (r.drop < 2) bad.push('低帧率下落太慢 ' + r.drop);
+                if (r.calls > 1) bad.push('一帧画了 ' + r.calls + ' 次');
+            }
+            if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
+            await N.close();
+            report('LF1 大厅低帧率拆小步走、只画一次', bad.length === 0, bad.join(' / '));
+        }
         if (want('JP1')) {
             // JP1 一键测试跳转：?t=list 进大厅后弹清单，每条一个按钮；?t=daily 直接进竞速今日赛道；proto 页有入口链接
             const bad = [];

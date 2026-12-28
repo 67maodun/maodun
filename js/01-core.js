@@ -1975,3 +1975,19 @@ function solidSign(w, h, faceMat, depth) {
             geo.clearGroups(); geo.addGroup(0, 30, 0); geo.addGroup(30, 6, 1);
             return geo;
         }
+
+        // 低帧率别变慢动作（作者 12-28）：一帧隔得久（最多补 0.25 秒），就拆成几小步，每步 ≤0.05 秒，只在最后一步画图。
+        // state.last 是上一帧的时间，body 里照旧 Math.min(0.05, now - state.last) 算 dt、再把 state.last 设成现在。
+        function lfRun(state, body) {
+            let now = performance.now(), el = Math.min(250, now - state.last), n = Math.ceil(el / 50 - 1e-6);
+            if (!(n > 1)) return body();
+            let rf = renderer.render, noop = function () { };
+            try {
+                for (let i = 0; i < n; i++) {
+                    state.last = performance.now() - el / n;
+                    renderer.render = i < n - 1 ? noop : rf;
+                    body();
+                    if (state.over) break;
+                }
+            } finally { renderer.render = rf; }
+        }

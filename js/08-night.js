@@ -2962,7 +2962,7 @@
             if (!night || night.over) return;
             night.raf = requestAnimationFrame(nightLoop);
             if (introFrozen()) { night.last = performance.now(); return; }   // R1：单人局，卡片开着整局静止
-            try { nightLoopBody(); }
+            try { lfRun(night, nightLoopBody); }
             catch (e) {
                 nightShowError(e);
 

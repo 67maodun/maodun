@@ -953,14 +953,16 @@
             Object.keys(hub.realPlayers).forEach(function (id) { let w = hub.realPlayers[id]; if (w.hid && w.mesh) w.mesh.visible = false; });   // 对方掉进隐藏房间：这边看不到
             hubHud();
             hubLodTick();
-            if (!hubPanelCovers()) renderer.render(scene, camera);
+            if (!hub.skipRender && !hubPanelCovers()) renderer.render(scene, camera);
         }
         function hubLoop() {
             if (!hub) return;
             let now = performance.now();
-            let dt = Math.min(0.05, (now - hub.last) / 1000);
+            // 低帧率别变慢动作（作者 12-28）：一帧隔得久，就拆成几小步各走 ≤0.05 秒，只在最后一步画图；最多补 0.25 秒。
+            let total = Math.min(0.25, (now - hub.last) / 1000), n = Math.max(1, Math.ceil(total / 0.05 - 1e-6));
             hub.last = now;
-            hubTick(dt);
+            for (let i = 0; i < n; i++) { hub.skipRender = i < n - 1; hubTick(total / n); if (!hub) return; }
+            hub.skipRender = false;
             hub.raf = requestAnimationFrame(hubLoop);
         }
         function hubTouchUI(on) {
