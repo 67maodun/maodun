@@ -1334,7 +1334,7 @@
             let R = escapeRoom, host = escIsHost();
             escIntroCheck(R);
             // 单人时弹介绍卡片，这一局先停住（联机停不了，别人还在跑）
-            if (introFrozen()) { escHud(); renderer.render(scene, camera); return; }
+            if (introFrozen()) { if (!R.noRender) { escHud(); renderer.render(scene, camera); } return; }
             // 开局：规则弹窗（第一次玩才有）关掉之前不开跑，关掉后再 3、2、1——
             // 以前倒计时在弹窗后面就开始走了，AI 也在后台把第一道门开了
             if (!R.started) {
@@ -1374,6 +1374,7 @@
             });
             let camPos = escCameraPos(R.me);
             camera.position.set(camPos.x, camPos.y, camPos.z);
+            if (R.noRender) return;
             escHud();
             renderer.render(scene, camera);
         }
@@ -1381,10 +1382,18 @@
         function escapeLoop() {
             if (!escapeRoom) return;
             let now = performance.now();
-            let dt = Math.min(0.05, (now - escapeRoom.last) / 1000);
+            // 低帧率时倒计时和关卡计时按真实时间走（试玩报告 #91 #92）：真实过去的时间拆成最多 0.05 秒一步，一帧里多走几步，只在最后一步画画面。
+            // 切走标签页回来的那一大段，最多补 0.5 秒，别一下子冲过去。
+            let rem = Math.min(0.5, (now - escapeRoom.last) / 1000);
             escapeRoom.last = now;
-            if (!escapeRoom.over) escapeTick(dt);
-            escapeRoom.raf = requestAnimationFrame(escapeLoop);
+            while (escapeRoom && !escapeRoom.over && rem > 0.0001) {
+                let dt = Math.min(0.05, rem);
+                rem -= dt;
+                escapeRoom.noRender = rem > 0.0001;
+                escapeTick(dt);
+            }
+            if (escapeRoom) escapeRoom.noRender = false;
+            if (escapeRoom) escapeRoom.raf = requestAnimationFrame(escapeLoop);
         }
 
         function escapeTouchUI(on) {
