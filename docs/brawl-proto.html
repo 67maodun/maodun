@@ -518,7 +518,7 @@ function eggHook(t){if(typeof toParent==='function')toParent({type:'egg',t:t})}
 function eggSay(a,t,col,dur,fixed){if(a===A[0]||t==='喵'||t==='够了够了')eggHook(t);const sp=txtSprite(t,col);sp.scale.set(2.4,.9,1);S.add(sp);const P=a.p.clone();EGG.push({sp,a:fixed?null:a,P,t:0,d:dur})}
 let egPh='',egFightAt=0;
 function eggTick(dt){
-  if(phase==='fight'&&egPh!=='fight'){egFightAt=performance.now();const d=new Date();if(d.getHours()%12===6&&d.getMinutes()===7){A.forEach(c=>{if(c.alive)eggSay(c,'喵','#ffd36b',2.4)});if(AC)for(let i=0;i<3;i++)meowAt(AC.currentTime+.05+i*.3,.8)}}
+  if(phase==='fight'&&egPh!=='fight'){egFightAt=performance.now();const d=new Date();let dev=false;try{dev=!!parent.DEV_MODE}catch(e){}if((d.getHours()%12===6&&d.getMinutes()===7)||egMeow||dev){egMeow=false;A.forEach(c=>{if(c.alive)eggSay(c,'喵','#ffd36b',2.4)});if(AC)for(let i=0;i<3;i++)meowAt(AC.currentTime+.05+i*.3,.8)}}
   egPh=phase;
   const me=A[0];if(me){if(!me.alive)me.egOne=0;else if(phase==='fight'&&!me.egOne&&Math.ceil(me.hp*HPK)===1){me.egOne=1;eggSay(me,'就差一点','#ff9a9a',2.6)}}
   if(phase==='fight'&&A[0]&&A[0].alive&&performance.now()-lastIn>6700){eggZ-=dt;if(eggZ<=0){eggZ=1.4;eggSay(A[0],'z','#cfe3ff',1.4)}}else eggZ=0;
@@ -1106,6 +1106,8 @@ function render(dt,now){eggTick(dt);
     const want=blk?.2:1;if(Math.abs(p.op-want)>.01){p.op+=(want-p.op)*Math.min(1,dt*10);p.mats.forEach(m=>{m.opacity=p.op;m.depthWrite=p.op>.9})}}
   R.render(S,C);
 }
+let egMeow=false,egCk=0,egCkT=0;/* 开始前对着标题连点 7 下，下一局开打全场喵，没有真的 6:07 也能碰到 */
+{const h=document.querySelector('#intro h1');if(h)h.onclick=()=>{const n=performance.now();egCk=n-egCkT<2000?egCk+1:1;egCkT=n;if(egCk>=7){egCk=0;egMeow=true;h.textContent+='！'}}}
 $('go').onclick=()=>{$('intro').hidden=true;last=performance.now();start()};
 $('again').onclick=()=>{start();last=performance.now()};
 $('chg').onclick=()=>{$('end').hidden=true;$('intro').hidden=false};
