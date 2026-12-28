@@ -28,6 +28,7 @@
             try { let m = /[?&]hcdebug=([01])(&|$)/.exec(location.search); if (m) q = m[1]; } catch (e) { }
             if (q === '1') { try { localStorage.setItem(IND_DBG_KEY, '1'); } catch (e) { } return true; }
             if (q === '0') { try { localStorage.removeItem(IND_DBG_KEY); } catch (e) { } return false; }
+            if (typeof DEV_MODE !== 'undefined' && DEV_MODE) return true;   /* ?dev=1 和 ?proto=1 也开，不存 */
             try { return localStorage.getItem(IND_DBG_KEY) === '1'; } catch (e) { return false; }
         }
         let IND_DBG_CACHE = null;
