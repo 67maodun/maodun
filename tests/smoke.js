@@ -18459,6 +18459,24 @@ async function enterExit(tab, key) {
             await N.close();
             report('CT1 被推不卡墙、踩猫一套动作', bad.length === 0, bad.join(' / '));
         }
+        if (want('RS1')) {
+            // RS1 大厅复位按钮：有按钮有按键登记，点了回出生点，冷却内再点不动，离开大厅按钮没了
+            const bad = [];
+            const N = await openTab(chrome, url);
+            await N.eval(`nav('screen-lobby'); hubBegin(); true;`);
+            if (!(await until(N, `!!document.getElementById('hub-reset-btn') && hub`, 20000))) bad.push('没有复位按钮');
+            else {
+                if (!(await N.eval(`SETREG.keys.some(function (k) { return k.mode === 'hub' && k.action === 'hubReset'; })`))) bad.push('按键没登记');
+                await N.eval(`hub.p.set(300, 0, -200); document.getElementById('hub-reset-btn').click(); true;`);
+                if (!(await N.eval(`Math.hypot(hub.p.x, hub.p.z - 20) < 1`))) bad.push('没回出生点');
+                await N.eval(`hub.p.set(300, 0, -200); hubReset(); true;`);
+                if (await N.eval(`Math.hypot(hub.p.x, hub.p.z - 20) < 1`)) bad.push('冷却内又复位了');
+                if (!(await until(N, `hub.resetAnim === 0 && Math.abs(hub.mesh.scale.x - 1) < 0.01`, 4000))) bad.push('动画没收尾');
+            }
+            if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
+            await N.close();
+            report('RS1 大厅复位按钮', bad.length === 0, bad.join(' / '));
+        }
         if (want('SC3')) {
             // SC3 大厅盾牌：地上有盾，走过去捡起；正对着猫举盾挡住那一爪不被推并给成就无效！；背对或没举照常被推
             const bad = [];

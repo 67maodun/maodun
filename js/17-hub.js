@@ -735,6 +735,24 @@
                 }
             }
         }
+        // 复位：只在大厅，回出生点，冷却 6 秒，缩下去再弹出来的小动画。比赛和抓人的模式里没有这个按钮
+        function hubReset() {
+            if (!hub || hub.resetAt && performance.now() - hub.resetAt < 6000) { if (hub) { try { blazeFlash('再等一下下'); } catch (e) { } } return false; }
+            hub.resetAt = performance.now(); hub.resetAnim = 0.7; hub.knock = null;
+            hub.p.set(0, 0, 20); hub.vy = 0; hub.faceDir = { x: 0, z: -1 };
+            try { sfxPlay([440, 660, 880], 0.18, 0.08, 'sine'); blazeFlash('回出生点了'); } catch (e) { }
+            let b = document.getElementById('hub-reset-btn'); if (b) { b.style.opacity = '0.45'; setTimeout(function () { if (b) b.style.opacity = '1'; }, 6000); }
+            return true;
+        }
+        function hubResetBtnMake() {
+            if (document.getElementById('hub-reset-btn')) return;
+            let b = document.createElement('button'); b.id = 'hub-reset-btn'; b.type = 'button';
+            b.style.cssText = 'position:fixed; right:14px; bottom:210px; z-index:40; padding:8px 12px; border:2px solid #fff; border-radius:18px; background:#26a69a; color:#fff; font:bold 14px system-ui,sans-serif; box-shadow:0 2px 6px rgba(0,0,0,.35); cursor:pointer;';
+            b.innerText = '回出生点 ' + String(keyOf('hub', 'hubReset') || 'r').toUpperCase();
+            b.onclick = function () { hubReset(); };
+            document.body.appendChild(b);
+        }
+        keyRegister('hub', 'hubReset', 'r', '回出生点', function (e) { if (hub && hubReset() && e && e.preventDefault) e.preventDefault(); });
         function hubTick(dt) {
             let prevPx = hub.p.x, prevPz = hub.p.z;
             hubPlatformsTick(dt);
@@ -749,6 +767,7 @@
                 kn.t -= dt; if (hub.knock && kn.t <= 0) hub.knock = null;
             }
             hubUnstick();
+            if (hub.resetAnim > 0) { hub.resetAnim = Math.max(0, hub.resetAnim - dt); let u = 1 - hub.resetAnim / 0.7, k = u < 0.5 ? 1 - 0.0 : 1; hub.mesh.scale.setScalar(Math.min(1, u * 2.2) * (1 + 0.25 * Math.sin(Math.min(1, u) * Math.PI))); if (hub.resetAnim <= 0) hub.mesh.scale.setScalar(1); }
             hubBackdropTick(dt);
             hub.spd = Math.hypot(hub.p.x - prevPx, hub.p.z - prevPz) / dt;
             hub.wanderers.forEach(function (w) {
@@ -906,6 +925,7 @@
             })();
             hubSpawnWanderers();
             hubLodSetup();
+            hubResetBtnMake();
             camera.rotation.set(0, 0, 0);   // 面朝 -Z，正对着广场中央和跑酷那一侧
 
             document.body.onmousedown = function (e) {
@@ -928,6 +948,7 @@
             scene.remove(hub.mesh);
             if (hub.far) scene.remove(hub.far);
             hub = null;
+            let rb = document.getElementById('hub-reset-btn'); if (rb) rb.remove();
             hubTouchUI(false);
             let hp = document.getElementById('hub-prompt'); if (hp) hp.style.display = 'none';
             // 大厅专用的窄化定位只对大厅有意义——其它模式没有 lobby-tl/tr 那两块面板，
