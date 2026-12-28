@@ -18371,6 +18371,27 @@ async function enterExit(tab, key) {
             await N.close();
             report('SC2 大厅喂馋猫：捡小鱼干、喂一次加 10 币、第 10 次成就、第 11 次不行、隔天重置、跳上去被推开', bad.length === 0, bad.join(' / '));
         }
+        if (want('RB1')) {
+            // RB1 彩蛋橡胶人：摸着猫往后走，离到 85 以外手臂弹回、猫翻一下、拿到彩蛋；没走远不触发；有提示、一键测试里有
+            const bad = [];
+            const N = await openTab(chrome, url);
+            await N.eval(`nav('screen-lobby'); hubBegin(); true;`);
+            if (!(await until(N, `typeof hub !== 'undefined' && hub && SLEEPCAT.run && SLEEPCAT.run.cats.length >= 1`, 30000))) bad.push('大厅没有猫');
+            else {
+                await N.eval(`(function () { gState.ach = null; let R = SLEEPCAT.run, c = R.cats[0], g = c.g.position; hub.p.set(g.x + 6, g.y || 0, g.z + 6); window.__c = c; sleepCatPet(c); return true; })()`);
+                await W(600);
+                if (await N.eval(`!!achState().eggs['橡胶人'] || __c.rubber`)) bad.push('没走远就触发了');
+                await N.eval(`(function () { let g = __c.g.position; hub.p.set(g.x + 60, g.y || 0, g.z); return true; })()`); await W(500);
+                if (await N.eval(`!!achState().eggs['橡胶人']`)) bad.push('离 60 就触发了');
+                await N.eval(`(function () { let g = __c.g.position; hub.p.set(g.x + 95, g.y || 0, g.z); return true; })()`);
+                if (!(await until(N, `!!achState().eggs['橡胶人'] && __c.flip > 0 || (!!achState().eggs['橡胶人'] && __c.petT < 1)`, 8000))) bad.push('拉远了没触发');
+                if (!(await until(N, `__c.petT <= 0 && !SLEEPCAT.run.cats.some(function (x) { return x.arm && x.arm.visible; })`, 8000))) bad.push('手臂没缩回去');
+                if (!(await N.eval(`!!achEggHint('橡胶人') && JUMP_LIST.some(function (j) { return j.id === 'rubber'; })`))) bad.push('没有提示或一键测试');
+            }
+            if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
+            await N.close();
+            report('RB1 彩蛋橡胶人：摸着猫往后走拉到最长弹回来', bad.length === 0, bad.join(' / '));
+        }
         if (want('SC3')) {
             // SC3 大厅盾牌：地上有盾，走过去捡起；正对着猫举盾挡住那一爪不被推并给成就无效！；背对或没举照常被推
             const bad = [];

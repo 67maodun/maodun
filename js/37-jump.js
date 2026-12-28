@@ -7,6 +7,7 @@
             { id: 'esc4', name: '合作密室第 4 关：隐藏小屋', tip: '拿着钥匙走到左边墙，墙会打开', go: function () { selectGameMode('escape'); escapeBegin(null, null, 4); } },
             { id: 'sumo', name: '推推乐：AI 性格', tip: '看 AI 有的冲、有的躲边上、有的捡道具', go: function () { selectGameMode('sumo'); nmBegin('sumo', [{ id: gState.id }], gState.id, 5, {}); } },
             { id: 'feed', name: '大厅：喂馋猫', tip: '捡小鱼干，拿去喂头上有小鱼干气泡的猫', go: function () { nav('screen-lobby'); } },
+            { id: 'rubber', name: '大厅：摸猫往后走', tip: '按 V 摸猫，摸的时候往后走开', go: function () { nav('screen-lobby'); let R = SLEEPCAT.run; if (R && R.cats && R.cats[0] && typeof hub !== 'undefined' && hub) { let g = R.cats[0].g.position; hub.p.set(g.x + 8, g.y || 0, g.z + 8); } } },
             { id: 'proto', name: '打开测试页 proto/', tip: '还没做完的试玩放那里', go: function () { location.href = 'proto/'; } },
             { id: 'egg', name: '大厅：成就页彩蛋提示', tip: '没拿到的彩蛋有一句提示', go: function () { openAchievements('ach'); } }
         ];

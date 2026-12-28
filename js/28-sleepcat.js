@@ -153,6 +153,13 @@
             if (p && R.o.swat !== false) sleepCatSwatTick(R, dt, p);
         }
         const SLEEPCAT_PET_LEN = 6.7;
+        const SLEEPCAT_RUBBER_D = 85;   // 大厅里走路每秒 44，离猫 16 以内能摸，走开不到两秒就拉到这么长
+        // 手臂拉到头：手臂啪地缩回来（用收手那一段），猫被带得翻一下，叫一声，不吓人
+        function sleepCatRubber(c) {
+            c.rubber = true; c.petT = SLEEPCAT_PET_LEN * 0.07; c.flip = 0.7;
+            try { sfxPlay([260, 520, 330], 0.3, 0.06, 'triangle'); blazeFlash('手拉太长，啪地弹回来了'); } catch (e) { }
+            try { achEgg('橡胶人'); } catch (e) { }
+        }
         // 摸猫、踩猫的时候自己的身体变半透明，别挡住手和猫
         function sleepCatGhost(R, dt, on) {
             let body = R.o.shieldCfg && R.o.shieldCfg.body ? R.o.shieldCfg.body() : null; if (!body) return;
@@ -172,6 +179,11 @@
             if (pet) c.petT = Math.max(0, c.petT - dt);
             let u = pet ? 1 - c.petT / SLEEPCAT_PET_LEN : 0;
             c.hand.visible = false;
+            if (!pet) c.rubber = false;
+            else if (!c.rubber && SLEEPCAT.run && SLEEPCAT.run.o.pos) {   // 摸着摸着往后走，手臂拉到最长就啪地弹回来：彩蛋橡胶人
+                let pp = SLEEPCAT.run.o.pos();
+                if (pp && Math.hypot(pp.x - c.g.position.x, pp.z - c.g.position.z) > SLEEPCAT_RUBBER_D) sleepCatRubber(c);
+            }
             sleepCatArm(c, pet ? u : -1);
             if (pet) {
                 let s = Math.sin(Math.min(1, u) * Math.PI);
