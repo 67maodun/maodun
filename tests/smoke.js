@@ -2813,6 +2813,57 @@ async function enterExit(tab, key) {
             await Nn.close();
             report('JP1 一键测试跳转', bad.length === 0, bad.join(' / '));
         }
+        if (want('PX1')) {
+            // PX1 测试页：tools/make-proto.js 从 index.html 生成；没覆盖文件时跟主游戏一样、触屏也能起；proto/js/ 里同名文件换掉主游戏的、新名字接在最后；
+            // 测试页的存档全加前缀，主游戏的 localStorage 一个 key 都不变；第一次从主游戏复制一份
+            const bad = [];
+            const cp = require('child_process');
+            const protoDir = path.join(ROOT, 'proto'), jsDir = path.join(protoDir, 'js'), purl = url.replace('index.html', 'proto/index.html');
+            const gen = () => cp.execFileSync('node', [path.join(ROOT, 'tools', 'make-proto.js')], { cwd: ROOT, stdio: 'pipe' });
+            const RAW = `(function () { let o = {}, g = Storage.prototype.getItem, k = Storage.prototype.key; for (let i = 0; i < localStorage.length; i++) { let key = k.call(localStorage, i); if (key.indexOf('PROTO_') !== 0 && key !== '__proto_seeded') o[key] = g.call(localStorage, key); } return JSON.stringify(o); })()`;
+            try {
+                gen();
+                // 主游戏先存一个标记，记下主游戏所有 key 的样子
+                const Mn = await openTab(chrome, url);
+                await Mn.eval(`localStorage.setItem('TH_pxmark', 'main'); saveProgress(); true;`);
+                const before = await Mn.eval(RAW);
+                // 没覆盖：跟主游戏一样
+                const P = await openTab(chrome, purl);
+                const a = JSON.parse(await P.eval(`JSON.stringify({ same: PROTO_OVER && Object.keys(PROTO_OVER).length === 0, ver: typeof GAME_VERSION === 'string', lobby: typeof requestLobbyAccess === 'function', copied: localStorage.getItem('TH_pxmark'), pre: !!window.__PX })`));
+                if (!(a.same && a.ver && a.lobby)) bad.push('没覆盖时测试页起不来 ' + JSON.stringify(a));
+                if (a.copied !== 'main') bad.push('第一次没从主存档复制 ' + a.copied);
+                // 在测试页里写：加前缀，主游戏的 key 不变
+                await P.eval(`localStorage.setItem('TH_pxmark', 'proto'); localStorage.setItem('px_only', '1'); saveProgress(); true;`);
+                const raw = JSON.parse(await P.eval(`(function () { let f = document.createElement('iframe'); document.body.appendChild(f); let w = f.contentWindow, G = function (x) { return w.Storage.prototype.getItem.call(w.localStorage, x); };   // 新 iframe 里的 Storage 没被换过，读的是真的存档
+                    let o = { p: G('PROTO_TH_pxmark'), q: G('PROTO_px_only'), plain: G('px_only'), main: G('TH_pxmark'), room: localStorage.getItem('TH_room') }; f.remove(); return JSON.stringify(o); })()`));
+                if (raw.p !== 'proto' || raw.q !== '1' || raw.plain !== null) bad.push('测试页没有把存档加前缀 ' + JSON.stringify(raw));
+                if (raw.main !== 'main') bad.push('测试页写坏了主游戏的存档 ' + raw.main);
+                if (raw.room !== 'protoroom') bad.push('测试页房间号不对 ' + raw.room);
+                if (P.errors.length) bad.push(P.errors.slice(0, 2).join(' / '));
+                await P.close();
+                const T = await openTab(chrome, purl, { mobile: true });
+                if (!(await T.eval(`typeof requestLobbyAccess === 'function' && !document.getElementById('screen-lobby').classList.contains('hidden')`))) bad.push('触屏设备进不了测试页大厅');
+                await T.close();
+                const after = await Mn.eval(RAW);
+                { const A = JSON.parse(after), B0 = JSON.parse(before); if (Object.keys(Object.assign({}, A, B0)).some((x) => A[x] !== B0[x])) bad.push('主游戏的存档变了 ' + Object.keys(Object.assign({}, A, B0)).filter((x) => A[x] !== B0[x]).map((x) => x + ':' + String(B0[x]).slice(0, 40) + '=>' + String(A[x]).slice(0, 40)).join(' | ')); }
+                await Mn.close();
+                // 覆盖：同名换掉、新名字接在最后
+                fs.mkdirSync(jsDir, { recursive: true });
+                fs.writeFileSync(path.join(jsDir, '37-jump.js'), fs.readFileSync(path.join(ROOT, 'js', '37-jump.js'), 'utf8') + '\nwindow.__PXO = 1;\n');
+                fs.writeFileSync(path.join(jsDir, '99-pxnew.js'), 'window.__PXN = typeof jumpGo === "function" ? 2 : 0;\n');
+                gen();
+                const O = await openTab(chrome, purl);
+                const b = JSON.parse(await O.eval(`JSON.stringify({ o: window.__PXO, n: window.__PXN, over: Object.keys(PROTO_OVER).join(), last: GAME_FILES[GAME_FILES.length - 1] })`));
+                if (b.o !== 1 || b.n !== 2 || b.over !== 'js/37-jump.js' || b.last !== 'proto/js/99-pxnew.js') bad.push('覆盖没生效 ' + JSON.stringify(b));
+                await O.close();
+                // 主游戏不受影响：不带覆盖
+                const M2 = await openTab(chrome, url);
+                if (await M2.eval(`typeof window.__PXO !== 'undefined' || typeof window.__PXN !== 'undefined'`)) bad.push('主游戏加载了 proto 的东西');
+                await M2.close();
+            } catch (e) { bad.push('脚本出错 ' + e.message); }
+            finally { try { fs.rmSync(jsDir, { recursive: true, force: true }); fs.rmSync(path.join(protoDir, 'index.html'), { force: true }); } catch (e) { } }
+            report('PX1 测试页：生成、覆盖文件、存档加前缀不碰主游戏', bad.length === 0, bad.join(' / '));
+        }
         if (want('RM1')) {
             // RM1 竞速 10 张固定地图（编号 + 名字）：每张段落固定、第一段直跑道；记录榜在大厅里点得开（以前弹层放在仓库界面里面，大厅里看不见）；
             // 每张地图一个榜；起一张图跑完记进这张图的榜、不淘汰
@@ -18124,7 +18175,7 @@ async function enterExit(tab, key) {
             // ?proto=1 跳转：index.html 最前面的脚本在，proto/index.html 在（真跳转的页面没有游戏，openTab 的起名步骤走不了，这里只查文件）
             const ih = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
             if (/location\.replace\('proto\//.test(ih)) bad.push('index.html 里还有 ?proto=1 跳走的脚本');
-            if (!fs.existsSync(path.join(__dirname, '..', 'proto', 'index.html'))) bad.push('没有 proto/index.html');
+            if (!fs.existsSync(path.join(__dirname, '..', 'tools', 'make-proto.js'))) bad.push('没有 tools/make-proto.js');
             report('LIC1 设置里能看第三方许可证、?proto=1 进测试页', bad.length === 0, bad.join(' / '));
         }
         if (want('KD1')) {

@@ -1,4 +1,4 @@
-# 测试页部署（作者 12-27）：只改了 proto/ 的推送不跑冒烟，直接上线，直接开 /proto/ 进测试页；网址带 ?proto=1 进游戏，大厅里有一键测试。
+# 测试页部署（作者 12-27、12-28）：只改了 proto/ 的推送不跑冒烟，直接上线。/proto/ 是一整份游戏页，tools/make-proto.js 从 index.html 现生成，proto/js/ 里的同名文件换掉主游戏的，存档加前缀不碰主游戏的。网址带 ?proto=1 进正式游戏，大厅里有一键测试。
 #
 # 部署的是整个仓库，所以这里不能直接发 main：main 上可能有还没测过的代码。
 # 做法：取「上一次冒烟加部署成功的提交」当底，再把现在的 proto/ 叠上去，发这一份。正式游戏的代码一行不变。
@@ -60,7 +60,8 @@ jobs:
         run: |
           git checkout -q "${{ steps.base.outputs.sha }}"
           rm -rf proto
-          git checkout "$GITHUB_SHA" -- proto
+          git checkout "$GITHUB_SHA" -- proto tools/make-proto.js
+          node tools/make-proto.js   # 用底的 index.html 加现在的 proto/js 生成测试页
           ls proto
       - uses: actions/configure-pages@v5
         if: steps.scope.outputs.other == '0'
