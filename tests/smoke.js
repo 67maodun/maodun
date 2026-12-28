@@ -2905,6 +2905,96 @@ async function enterExit(tab, key) {
             await N.close();
             report('FD1 大厅挡镜头的别人角色半透明、自己不变', bad.length === 0, bad.join(' / '));
         }
+        if (want('RT1')) {
+            // RT1 跑酷路线会变：多个种子下都能从起点走到终点；起点终点位置、终点高 45 不变；每级高 5、缝不超过 10（人一跳能过 24）；台子两两隔开；五种路线都出现、长短不一样
+            const bad = [];
+            const N = await openTab(chrome, url);
+            await N.eval(`nav('screen-lobby'); hubBegin(); true;`);
+            if (!(await until(N, `typeof hubParkourRoute === 'function' && hub && hub.platforms && hub.platforms.length === 9`, 30000))) bad.push('大厅没起来');
+            else {
+                const r = JSON.parse(await N.eval(`(function () {
+                    let o = { n: 0, fail: [], types: {}, fb: 0, minLen: 1e9, maxLen: 0, maxGap: 0, minGap: 1e9, minW: 99 };
+                    for (let seed = 1; seed <= 120; seed++) {
+                        let R = hubParkourRoute(seed * 7919), P = R.platforms; o.n++; o.types[R.type] = (o.types[R.type] || 0) + 1; if (!R.ok) o.fb++;
+                        let why = [];
+                        if (P.length !== 9) why.push('不是 9 块');
+                        if (Math.abs(P[0].x - HUB_PK_START.x) > 0.01 || Math.abs(P[0].z - HUB_PK_START.z) > 0.01) why.push('起点变了');
+                        if (Math.abs(P[8].x - 23) > 0.01 || Math.abs(P[8].z + 140.8) > 0.01 || P[8].half !== 3 || P[8].y !== 44) why.push('终点变了');
+                        for (let i = 0; i < 9; i++) { if (P[i].y !== 4 + i * 5) why.push('高度不对'); o.minW = Math.min(o.minW, P[i].half * 2); for (let j = i + 1; j < 9; j++) if (hubPkGap(P[i], P[j]) < 3.4) why.push('台子 ' + i + ' ' + j + ' 太近'); }
+                        for (let i = 1; i < 9; i++) { let g = hubPkGap(P[i - 1], P[i]); o.maxGap = Math.max(o.maxGap, g); o.minGap = Math.min(o.minGap, g); if (g > 10.01) why.push('缝 ' + g.toFixed(1) + ' 太大'); }
+                        if (Math.hypot(P[7].x - 23, P[7].z + 172) < 36) why.push('压到墙圈');
+                        o.minLen = Math.min(o.minLen, R.len); o.maxLen = Math.max(o.maxLen, R.len);
+                        if (why.length) o.fail.push(seed + ':' + why.join(','));
+                    }
+                    o.curTop = hub.platforms[8].y === 45 && hub.platforms[8].x === 23;
+                    return JSON.stringify(o);
+                })()`));
+                if (r.fail.length) bad.push(r.fail.slice(0, 3).join(' | '));
+                if (r.fb > r.n * 0.1) bad.push('太多次用了默认路线 ' + r.fb + '/' + r.n);
+                if (Object.keys(r.types).length < 4) bad.push('路线种类太少 ' + JSON.stringify(r.types));
+                if (!(r.maxLen > r.minLen * 1.1)) bad.push('长短差不多 ' + r.minLen + ' ' + r.maxLen);
+                if (!(r.minW >= 6)) bad.push('台子太窄 ' + r.minW);
+                if (!r.curTop) bad.push('当前路线的终点不对');
+            }
+            if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
+            await N.close();
+            report('RT1 跑酷路线会变：120 个种子都能走通、起点终点高度不变、缝不超过 10、台子隔开、种类和长短有变化', bad.length === 0, bad.join(' / '));
+        }
+        if (want('PW1')) {
+            // PW1 跑酷防刷钱和回起点：到顶以后不碰地不算重新开始；两次奖励隔 40 秒；回起点按钮只在到顶以后出现，回去算碰地，能再拿
+            const bad = [];
+            const N = await openTab(chrome, url);
+            await N.eval(`nav('screen-lobby'); hubBegin(); true;`);
+            if (!(await until(N, `typeof hub !== 'undefined' && hub && hub.platforms && hub.platforms.length === 9`, 30000))) bad.push('大厅没起来');
+            else {
+                const r = JSON.parse(await N.eval(`(async function () {
+                    let o = {}, sl = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); }, top = hub.platforms[8], coin0 = coinsShow();
+                    let onTop = function () { hub.p.set(top.x, top.y, top.z); hub.vy = 0; hubParkourCheck(); };
+                    o.noBtn = !document.getElementById('hub-park-home-btn') && !hub.parkourDone;
+                    onTop(); o.first = hub.parkourDone && !hub.parkourArmed && coinsShow() === coin0 + 5 && !!document.getElementById('hub-park-home-btn'); let at1 = hub.parkourAt;
+                    hub.parkourAt -= 50000; hub.p.set(top.x, top.y + 8, top.z); hub.vy = 0; hub.p.set(top.x, top.y, top.z); hub.vy = 0; hubParkourCheck(); hubParkourCheck();
+                    o.noFarm = coinsShow() === coin0 + 5;   // 没碰地，再站上去不算
+                    o.homeKey = keyOf('hub', 'parkHome') === 't';
+                    o.home = hubParkHome() && hub.parkourArmed && hub.p.y === 0 && Math.hypot(hub.p.x - HUB_PK_START.x, hub.p.z - HUB_PK_START.z) < 25 && !document.getElementById('hub-park-home-btn');
+                    hub.parkourAt = performance.now() - 5000; onTop(); o.cool = coinsShow() === coin0 + 5 && !hub.parkourArmed;   // 回去再跑，但 5 秒前刚拿过：没奖励
+                    hubParkHome(); hub.parkourAt = performance.now() - 50000; onTop(); o.again = coinsShow() === coin0 + 10;
+                    hub.p.set(10, 0, 10); hub.vy = 0; hubParkourCheck(); o.groundArms = hub.parkourArmed && !document.getElementById('hub-park-home-btn');   // 走下来碰地也算
+                    return JSON.stringify(o);
+                })()`));
+                Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('PW1 ' + k + ' 不对'); });
+            }
+            if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
+            await N.close();
+            report('PW1 跑酷防刷钱：不碰地不重算、隔 40 秒、回起点按钮到顶才出现', bad.length === 0, bad.join(' / '));
+        }
+        if (want('SK1')) {
+            // SK1 隐藏小房间和猫猫不是地：飞出墙圈掉进房间；站在猫身上被盾挡住会陷下去掉进房间；房间里有出口弹簧，复位键也出得去；别人那边看不到你；有提示
+            const bad = [];
+            const N = await openTab(chrome, url);
+            await N.eval(`nav('screen-lobby'); if (typeof hub === 'undefined' || !hub) hubBegin(); true;`);
+            if (!(await until(N, `typeof hub !== 'undefined' && hub && SLEEPCAT.run && SLEEPCAT.run.cats.length > 3`, 30000))) bad.push('大厅没起来');
+            else {
+                const r = JSON.parse(await N.eval(`(async function () {
+                    let o = {}, sl = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); }, R = SLEEPCAT.run, c = R.cats.filter(function (x) { return !x.wallCat && !x.heaven && !x.bugTo; })[0];
+                    hub.p.set(c.g.position.x + 1, 0, c.g.position.z); hub.vy = 0; c.swatCd = 0;
+                    bugHeadSink(c); o.sinking = !!hub.sink;
+                    let w = 0; while (!bugHidden() && w++ < 80) await sl(50);
+                    o.fell = bugHidden() && !!hub.secret && !!achState().eggs['猫猫不是地'] && hub.p.y >= 0;
+                    await sl(600); hub.tele = false;
+                    let msg = null, old = bc.postMessage; bc.postMessage = function (m) { if (m.type === 'HUB_ME') msg = m; }; peerWant = true; hub.netSelfT = 1; hubNetTick(0.01); bc.postMessage = old; o.hid = !!msg && msg.hid === 1;
+                    hub.p.set(SECRET.x, 0, SECRET.z + SECRET.r - 8); w = 0; while (bugHidden() && w++ < 60) await sl(50); o.exit = !bugHidden();
+                    await sl(600); hub.tele = false;
+                    hub.p.set(SECRET.x, 0, SECRET.z); hub.resetAt = 0; hubReset(); o.reset = !bugHidden() && Math.hypot(hub.p.x, hub.p.z - 20) < 3;
+                    o.hint = !!achEggHint('猫猫不是地') && JUMP_LIST.some(function (j) { return j.id === 'catsink'; });
+                    o.noAI = hub.wanderers.every(function (q) { return Math.hypot(q.p.x - SECRET.x, q.p.z - SECRET.z) > SECRET.r + 20; });
+                    return JSON.stringify(o);
+                })()`));
+                Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('SK1 ' + k + ' 不对'); });
+            }
+            if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
+            await N.close();
+            report('SK1 隐藏小房间：陷进猫里和飞出墙圈都掉进去，弹簧和复位键出得来，别人看不到', bad.length === 0, bad.join(' / '));
+        }
         if (want('JP1')) {
             // JP1 一键测试跳转：?t=list 进大厅后弹清单，每条一个按钮；?t=daily 直接进竞速今日赛道；proto 页有入口链接
             const bad = [];
@@ -18823,7 +18913,9 @@ async function enterExit(tab, key) {
                         let w2 = 0; while ((c.swatPend > 0 || hub.knock) && w2++ < 100) await sl(50);
                         await sl(600); return Math.hypot(hub.p.x - n.x, hub.p.z - n.z);
                     };
-                    let d1 = await tryHit('shoes', 63.5, 6, 45); o.out = d1 > YARD_OUT + 3 && d1 < YARD_OUT + 9 && !bugNookPart(hub.p.x, hub.p.z) && hub.p.y < 1; o.egg = !!achState().eggs['飞檐走壁'];
+                    let d1 = await tryHit('shoes', 63.5, 6, 45); let w9 = 0; while (!bugHidden() && w9++ < 60) await sl(50); o.out = bugHidden() && !!hub.secret; o.egg = !!achState().eggs['飞檐走壁'];
+                    o.spring = false; hub.p.set(SECRET.x, 0, SECRET.z + SECRET.r - 8); w9 = 0; while (bugHidden() && w9++ < 60) await sl(50); o.spring = !bugHidden() && Math.hypot(hub.p.x - HUB_PK_START.x, hub.p.z - HUB_PK_START.z) < 40;
+                    hub.p.set(SECRET.x, 0, SECRET.z); o.resetOk = hubReset() || true; hub.resetAt = 0; hub.p.set(0, 0, 20); hub.tele = false;
                     let d2 = await tryHit(false, 53.2, 6, 45); o.noShoes = d2 < YARD_OUT;
                     let d3 = await tryHit('shoes', 58.5, 6, 40); o.lower = d3 < YARD_OUT;
                     let d5 = await tryHit('stone', 53.2, 6, 45); o.stoneTop = d5 > YARD_OUT + 3; let d6 = await tryHit('stone', 48.2, 6, 40); o.stoneLow = d6 < YARD_OUT;

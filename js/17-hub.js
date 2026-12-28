@@ -186,6 +186,63 @@
             hub.bg.clouds.position.set(hub.p.x * 0.9, 0, hub.p.z * 0.9);   // 云比人走得慢一点，有点远近的感觉
             hub.bg.clouds.rotation.y += dt * 0.012;
         }
+        // ── 跑酷路线（作者 12-28）：9 块台子，起点和终点位置、终点高 45、每级高 5 不变，中间的路每次进大厅按种子换一套 ──
+        // 五种：直冲（短、宽、缝小）、绕圈（长、宽）、窄路（短、窄、缝大）、绕窄（长、窄、缝大）、普通。
+        // 台子之间的缝（边到边）4 到 10，人一跳能过 24，难路线也只用到不到一半；台子两两隔开，不压着彩蛋墙圈、刷新点、小房子。
+        const HUB_PK_START = { x: 30, z: -14 }, HUB_PK_TOP = { x: 23, z: -140.8, half: 3 };
+        const HUB_PK_TYPES = [
+            { name: '直冲', amp: [0, 4], w: [10, 13], gap: [4, 7] },
+            { name: '绕圈', amp: [18, 30], w: [11, 13], gap: [6, 10] },
+            { name: '窄路', amp: [0, 5], w: [7, 9], gap: [7, 10] },
+            { name: '绕窄', amp: [12, 22], w: [7, 9], gap: [7, 10] },
+            { name: '普通', amp: [6, 14], w: [8, 12], gap: [5, 8] }
+        ];
+        const HUB_PK_FALLBACK = { widths: [14, 13, 12, 11, 10, 9, 9, 8], xOffsets: [0, 8, -5, 9, -8, 7, -4, 6] };
+        function hubPkGap(a, b) {   // 两块方台边到边的水平距离
+            let dx = Math.max(0, Math.abs(a.x - b.x) - a.half - b.half), dz = Math.max(0, Math.abs(a.z - b.z) - a.half - b.half);
+            return Math.hypot(dx, dz);
+        }
+        function hubPkValid(P) {
+            for (let i = 0; i < P.length; i++) {
+                for (let j = i + 1; j < P.length; j++) if (hubPkGap(P[i], P[j]) < 3.5) return false;   // 两两隔开，不穿插
+                if (i > 0 && hubPkGap(P[i - 1], P[i]) > 10.01) return false;
+                let q = P[i];
+                if (i < P.length - 1 && Math.hypot(q.x - 23, q.z + 172) < 34 + q.half) return false;   // 不压彩蛋墙圈
+                if (Math.abs(q.x) > 120 || q.z > 20) return false;
+                if (typeof LOOT_SPOTS !== 'undefined') for (let k = 0; k < LOOT_SPOTS.length; k++) if (Math.abs(LOOT_SPOTS[k][0] - q.x) < q.half + 7 && Math.abs(LOOT_SPOTS[k][1] - q.z) < q.half + 7) return false;   // 不压刷新点
+                if (typeof eggsHouseBlocks === 'function' && (eggsHouseBlocks(q.x, q.z) || eggsHouseBlocks(q.x + q.half, q.z + q.half) || eggsHouseBlocks(q.x - q.half, q.z - q.half))) return false;
+            }
+            return true;
+        }
+        function hubParkourRoute(seed) {
+            let st = (seed >>> 0) || 1, rnd = function () { st = (Math.imul(st, 1664525) + 1013904223) >>> 0; return st / 4294967296; };
+            let S = HUB_PK_START, T = HUB_PK_TOP, out = null, ty = HUB_PK_TYPES[Math.floor(rnd() * HUB_PK_TYPES.length)];
+            for (let at = 0; at < 200 && !out; at++) {
+                let type = at < 120 ? ty : HUB_PK_TYPES[0], amp = type.amp[0] + rnd() * (type.amp[1] - type.amp[0]), kk = 1 + Math.floor(rnd() * 2), ph = rnd() < 0.5 ? 1 : -1;
+                let curve = function (t) { return { x: S.x + (T.x - S.x) * t + amp * Math.sin(Math.PI * t * kk) * ph, z: S.z + (T.z - S.z) * t }; };
+                let P = [{ x: S.x, z: S.z, half: Math.round((type.w[0] + rnd() * (type.w[1] - type.w[0])) * 5) / 10, y: 4 }];
+                for (let i = 1; i < 8; i++) {   // 一块一块往曲线上放，每块和上一块的缝正好是选好的
+                    let prev = P[i - 1], tg = curve(i / 8 + (rnd() - 0.5) * 0.03), dx = tg.x - prev.x, dz = tg.z - prev.z, l = Math.hypot(dx, dz) || 1;
+                    let half = Math.round((type.w[0] + rnd() * (type.w[1] - type.w[0])) * 5) / 10, g = type.gap[0] + rnd() * (type.gap[1] - type.gap[0]);
+                    let lo = 0, hi = 90, c = { x: 0, z: 0, half: half };
+                    for (let k = 0; k < 30; k++) { let m = (lo + hi) / 2; c.x = prev.x + dx / l * m; c.z = prev.z + dz / l * m; if (hubPkGap(prev, c) < g) lo = m; else hi = m; }
+                    P.push({ x: Math.round(prev.x * 0 + (prev.x + dx / l * hi) * 10) / 10, z: Math.round((prev.z + dz / l * hi) * 10) / 10, half: half, y: 4 + i * 5 });
+                }
+                P.push({ x: T.x, z: T.z, half: T.half, y: 44 });
+                if (hubPkValid(P) && hubPkGap(P[7], P[8]) >= 3.5) out = { platforms: P, type: type.name, ok: true };
+            }
+            if (!out) {   // 再怎么试都不行：用原来那条宽路
+                let F = HUB_PK_FALLBACK, P = [], z = S.z, ph = 0;
+                for (let i = 0; i < 9; i++) {
+                    let w = i === 8 ? 6 : F.widths[i], half = w / 2;
+                    z = i === 0 ? S.z : z - ph - half - 5.6; ph = half;
+                    P.push({ x: i === 8 ? T.x : S.x + F.xOffsets[i], z: i === 8 ? T.z : z, half: half, y: 4 + i * 5 });
+                }
+                out = { platforms: P, type: '默认', ok: false };
+            }
+            let len = 0; for (let i = 1; i < 9; i++) len += Math.hypot(out.platforms[i].x - out.platforms[i - 1].x, out.platforms[i].z - out.platforms[i - 1].z);
+            out.len = len; return out;
+        }
         function hubParkourDeck(width, last) {
             const parts = [
                 { geo: new THREE.BoxGeometry(width * 0.82, 0.90, width * 0.82), x: 0, y: -0.55, z: 0, color: last ? 0x856044 : 0x35565d },
@@ -209,22 +266,14 @@
             // 但每一步的宽度/间隔还是原来那套好跳的参数，不是"更长更难"。
             // 作者 12-28：降难度，普通玩家十来次能通关。台子放大、间隔缩小、左右晃的幅度小一点；最高那块（宽 6、x=23、高 45）不变，
             // 总长也不变（最高台的位置跟飞檐走壁的墙圈对着），所以间隔 5.6。
-            let widths = [14, 13, 12, 11, 10, 9, 9, 8, 6];
-            let xOffsets = [0, 8, -5, 9, -8, 7, -4, 6, -7];
-            let gapVoid = 5.6, stepRise = 5, baseX = 30, baseZ = -14;
+            hub.route = hubParkourRoute(hub.routeSeed || (Date.now() ^ ((Math.random() * 1e9) | 0)));
             hub.platforms = [];
-            let z = baseZ, prevHalf = 0;
-            for (let i = 0; i < widths.length; i++) {
-                let half = widths[i] / 2;
-                z = (i === 0) ? baseZ : (z - prevHalf - half - gapVoid);
-                let x = baseX + xOffsets[i], y = 4 + i * stepRise;
-                let isLast = i === widths.length - 1;
-                let m = hubParkourDeck(widths[i], isLast);
+            hub.route.platforms.forEach(function (q, i) {
+                let isLast = i === 8, m = hubParkourDeck(q.half * 2, isLast);
                 m.userData.hubStatic = true;
-                m.position.set(x, y, z); scene.add(m); hub.meshes.push(m);
-                hub.platforms.push({ x: x, y: y + 1, z: z, half: half, mesh: m, meshBaseY: y, solid: true });
-                prevHalf = half;
-            }
+                m.position.set(q.x, q.y, q.z); scene.add(m); hub.meshes.push(m);
+                hub.platforms.push({ x: q.x, y: q.y + 1, z: q.z, half: q.half, mesh: m, meshBaseY: q.y, solid: true });
+            });
             // 场地边缘围一圈矮墙，好认出边界在哪
             function wall(x, z, w, d) {
                 let m = new THREE.Mesh(new THREE.BoxGeometry(w, 6, d), new THREE.MeshLambertMaterial({ color: 0x81c784 }));
@@ -421,17 +470,43 @@
         function hubParkourCheck() {
             let top = hub.platforms[hub.platforms.length - 1];
             if (!top) return;
+            let now = performance.now();
+            // 防刷钱（作者 12-28）：到顶以后必须下来碰到地才算重新开始，在顶上跳来跳去、传送回起点都不算；两次奖励至少隔 40 秒。
+            // 真人和 AI 一样：这个只管自己，大厅里路人 AI 不跑酷。
+            if (hub.vy === 0 && hub.p.y < 1) hub.parkourArmed = true;
             // vy===0 是刚落地那一帧的信号（hubPlayerMove 贴地会把它归零）——只在真正
             // 站稳的时候才算数，不然跳跃弧线正好掠过顶台高度那一下也会被误判成通关。
             if (hub.vy === 0 && Math.abs(hub.p.x - top.x) < top.half && Math.abs(hub.p.z - top.z) < top.half && Math.abs(hub.p.y - top.y) < 0.5) {
-                if (!hub.parkourDone) {
-                    hub.parkourDone = true;
-                    coinsAdd('hub', 5);
-                    blazeFlash('跑酷通关！+5 猫盾币');
+                if (hub.parkourArmed) {
+                    hub.parkourArmed = false; hub.parkourDone = true;
+                    if (now - (hub.parkourAt || -1e9) >= 40000) {
+                        hub.parkourAt = now; coinsAdd('hub', 5);
+                        blazeFlash('跑酷通关！+5 猫盾币' + '，按 ' + String(keyOf('hub', 'parkHome') || 't').toUpperCase() + ' 回起点再跑');
+                    } else blazeFlash('通关了，奖励要隔一会儿才能再拿');
                 }
-                // 不再瞬移回起点：留在顶上，能从最高处往下跳（彩蛋飞檐走壁），下不来按复位键
+                // 不再瞬移回起点：留在顶上，能从最高处往下跳（彩蛋飞檐走壁），下不来按复位键或者回起点键
             }
+            let b = document.getElementById('hub-park-home-btn');
+            if (hub.parkourDone && !hub.parkourArmed) {
+                if (!b) {
+                    b = document.createElement('button'); b.id = 'hub-park-home-btn'; b.type = 'button';
+                    b.style.cssText = 'padding:8px 12px; border:2px solid #fff; border-radius:18px; background:#ef6c00; color:#fff; font:bold 14px system-ui,sans-serif; box-shadow:0 2px 6px rgba(0,0,0,.35); cursor:pointer;';
+                    b.innerText = '回起点 ' + String(keyOf('hub', 'parkHome') || 't').toUpperCase();
+                    b.onclick = function () { hubParkHome(); };
+                    document.body.appendChild(b);
+                }
+            } else if (b) b.remove();
         }
+        // 到顶以后一键回跑酷起点：算碰了地，可以再跑一次
+        function hubParkHome() {
+            if (!hub || !hub.parkourDone || hub.parkourArmed) return false;
+            hub.p.set(HUB_PK_START.x, 0, HUB_PK_START.z + 16); hub.vy = 0; hub.knock = null; hub.bounce = null; hub.tele = null;
+            hub.parkourArmed = true;
+            let b = document.getElementById('hub-park-home-btn'); if (b) b.remove();
+            try { sfxPlay([500, 700, 900], 0.12, 0.06, 'triangle'); blazeFlash('回到起点了，再跑一次'); } catch (e) { }
+            return true;
+        }
+        keyRegister('hub', 'parkHome', 't', '回跑酷起点', function (e) { if (hub && hubParkHome() && e && e.preventDefault) e.preventDefault(); });
         function hubCameraPos() {
             let dir = chaseCamDir();
             let back = 24, up = 9;
@@ -568,7 +643,7 @@
             bc.postMessage({
                 type: 'HUB_ME', target: '*', sender: gState.id,
                 x: Math.round(hub.p.x), y: +hub.p.y.toFixed(1), z: Math.round(hub.p.z),
-                fx: +hub.faceDir.x.toFixed(2), fz: +hub.faceDir.z.toFixed(2)
+                fx: +hub.faceDir.x.toFixed(2), fz: +hub.faceDir.z.toFixed(2), hid: (typeof bugHidden === 'function' && bugHidden()) ? 1 : 0
             });
         }
         // C7：房间里重名的情况变了，大厅里别的真人头顶的名字重画一遍
@@ -597,6 +672,8 @@
                     faceDir: { x: m.fx || 0, z: m.fz || 1 }, animT: 0, spd: 0
                 };
             }
+            if (!!w.hid !== !!m.hid) w.p.set(m.x, m.y || 0, m.z);   // 钻进隐藏房间、出来：不从半个广场滑过去，直接到位
+            w.hid = !!m.hid;
             w.target = { x: m.x, y: m.y || 0, z: m.z };
             if (m.fx !== undefined) w.faceDir = { x: m.fx, z: m.fz };
             w.lastSeen = performance.now();
@@ -791,7 +868,7 @@
         // 大厅的操作按钮收进两个固定区域（作者 12-28：按钮别重复、别互相盖住）：
         //  右边一列 #hub-actions：道具、盾、丢盾、让猫睡觉、回出生点，只显示当下能用的，没事的时候不占地方；
         //  中间一排 #hub-ctx：摸摸、喂猫，走到猫旁边才出现。位置躲开发言按钮和触屏的跳跃键。
-        const HUB_ACT_RIGHT = ['hub-prop-hud', 'sleepcat-shield-btn', 'sleepcat-drop-btn', 'sleepcat-follow-btn', 'hub-reset-btn'], HUB_ACT_CTX = ['sleepcat-btn', 'sleepcat-feed-btn'];
+        const HUB_ACT_RIGHT = ['hub-prop-hud', 'sleepcat-shield-btn', 'sleepcat-drop-btn', 'sleepcat-follow-btn', 'hub-park-home-btn', 'hub-reset-btn'], HUB_ACT_CTX = ['sleepcat-btn', 'sleepcat-feed-btn'];
         function hubActionsTick(dt) {
             let mk = function (id, css) { let e = document.getElementById(id); if (!e) { e = document.createElement('div'); e.id = id; e.style.cssText = css; document.body.appendChild(e); } return e; };
             let col = mk('hub-actions', 'position:fixed; right:12px; z-index:41; display:flex; flex-direction:column; align-items:flex-end; gap:6px; pointer-events:none;');
@@ -819,7 +896,7 @@
         function hubTick(dt) {
             let prevPx = hub.p.x, prevPz = hub.p.z;
             hubPlatformsTick(dt);
-            if (!hub.bounce) hubPlayerMove(dt);
+            if (!hub.bounce && !hub.sink) hubPlayerMove(dt);
             if (hub.knock) {
                 let kn = hub.knock, step = Math.min(dt, kn.t), nx = hub.p.x + kn.x * step, nz = hub.p.z + kn.z * step;
                 if (kn.bug) { hub.p.x = nx; hub.p.z = nz; kn.t -= dt; if (kn.t <= 0) hub.knock = null; } else {
@@ -873,6 +950,7 @@
             let camPos = hubCameraPos();
             camera.position.set(camPos.x, camPos.y, camPos.z);
             hubFadeBlockers(camPos, dt);
+            Object.keys(hub.realPlayers).forEach(function (id) { let w = hub.realPlayers[id]; if (w.hid && w.mesh) w.mesh.visible = false; });   // 对方掉进隐藏房间：这边看不到
             hubHud();
             hubLodTick();
             if (!hubPanelCovers()) renderer.render(scene, camera);
@@ -956,7 +1034,7 @@
             hub = {
                 meshes: [], wanderers: [], realPlayers: {}, party: [], nearby: null,
                 p: new THREE.Vector3(0, 0, 20), vy: 0, faceDir: { x: 0, z: -1 }, mesh: mesh, animT: 0,
-                last: performance.now(), raf: null, netSelfT: 0, parkourDone: false
+                last: performance.now(), raf: null, netSelfT: 0, parkourDone: false, parkourArmed: true
             };
             hubBuildWorld();
             hubMergeStatic();
@@ -1026,7 +1104,7 @@
             if (hub.far) scene.remove(hub.far);
             if (typeof bugHeavenCleanup === 'function') bugHeavenCleanup();
             if (typeof propsCleanup === 'function') propsCleanup();
-            ['hub-actions', 'hub-ctx'].forEach(function (id) { let e = document.getElementById(id); if (e) e.remove(); });
+            ['hub-actions', 'hub-ctx', 'hub-park-home-btn'].forEach(function (id) { let e = document.getElementById(id); if (e) e.remove(); });
             hub = null;
             let rb = document.getElementById('hub-reset-btn'); if (rb) rb.remove();
             hubTouchUI(false);

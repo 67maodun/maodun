@@ -439,7 +439,7 @@
                 if (c.swatWho === 'other') { sleepCatHitSfx(0.5); return; }
                 let dx = p.x - c.g.position.x, dz = p.z - c.g.position.z, d = Math.hypot(dx, dz);
                 let k = d < 0.1 ? 0 : 1, nx = k ? dx / d : 1, nz = k ? dz / d : 0, f = c.knock || 1;   // 下面按峰值高度和重量重算
-                if (sleepCatShieldBlock(R, nx, nz)) { c.dazeT = 1.2; try { sfxPlay([1500, 2100], 0.25, 0.05, 'triangle'); } catch (e) { } return; }
+                if (sleepCatShieldBlock(R, nx, nz)) { c.dazeT = 1.2; try { sfxPlay([1500, 2100], 0.25, 0.05, 'triangle'); } catch (e) { } if (typeof bugHeadSink === 'function' && d < 2.6 * c.scale) bugHeadSink(c); return; }
                 if (c.bugTo && typeof bugNookPush === 'function' && bugNookPush(c)) { sleepCatHitSfx(1); return; }
                 if (c.wallCat && typeof bugWallPush === 'function' && bugWallPush(c, nx, nz)) { sleepCatHitSfx(1); return; }
                 if (typeof bugKnockDist === 'function' && c.swatPeak) { f = bugKnockDist(c.swatPeak, c.swatW || 1, 9 * (c.knock || 1)) / 9; }

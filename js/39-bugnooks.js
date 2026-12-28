@@ -76,11 +76,12 @@
                 else { hub.p.x = b.ex; hub.p.z = b.ez; hub.p.y = 0; hub.vy = 0; hub.bounce = null; }
                 hub.vy = 0; return;
             }
-            bugHeavenTick(dt);
+            if (bugSinkTick(dt)) return;
+            bugHeavenTick(dt); bugSecretTick(dt);
             if (hub.tele) return;
             if (hub.bugKnocked && hub.bugKnocked.kind === 'yard' && !hub.knock) {
                 let yn = hub.bugKnocked; hub.bugKnocked = null;
-                if (Math.hypot(hub.p.x - yn.x, hub.p.z - yn.z) > YARD_OUT + 1) { try { achEgg(yn.egg); blazeFlash('你飞出墙圈了'); } catch (e) { } }
+                if (Math.hypot(hub.p.x - yn.x, hub.p.z - yn.z) > YARD_OUT + 1) { try { achEgg(yn.egg); } catch (e) { } bugSecretGo('wall'); }
                 return;
             }
             if (!hub.bugKnocked || performance.now() - hub.bugKnockAt > 3000 || hub.knock) return;
@@ -225,6 +226,70 @@
             let st = Math.min(d, v * dt); c.g.position.x += dx / d * st; c.g.position.z += dz / d * st;
             let ty = Math.atan2(dx, dz), r = c.g.rotation.y; c.g.rotation.y = r + Math.atan2(Math.sin(ty - r), Math.cos(ty - r)) * Math.min(1, dt * 5);
             return st;
+        }
+
+        // ── 隐藏小房间（作者 12-28）：飞出墙圈、或者举着盾站在猫身上陷下去，都会掉出地图掉进这里。
+        // 云下面的小房间：明亮、有灯、软垫、小猫；绿色弹簧一踩就弹回广场，复位键也回得去。
+        // 联机：别人那边看你消失（HUB_ME 带 hid），回来再出现；路人 AI 走不到这里。
+        const SECRET = { x: 440, z: -440, r: 24 };
+        function bugHidden() { return !!(hub && (Math.hypot(hub.p.x - SECRET.x, hub.p.z - SECRET.z) < SECRET.r + 6 || (typeof bugInHeaven === 'function' && bugInHeaven()))); }
+        function bugSecretBuild() {
+            if (hub.secret) return hub.secret;
+            let S = { g: new THREE.Group(), cats: [], spring: null }, parts = [];
+            parts.push({ geo: new THREE.CylinderGeometry(SECRET.r, SECRET.r + 1.5, 0.6, 32), col: 0xfffaf0, y: 0.3 });
+            parts.push({ geo: new THREE.CylinderGeometry(SECRET.r - 4, SECRET.r - 4, 0.7, 32), col: 0xffd9e8, y: 0.35 });
+            parts.push({ geo: new THREE.CylinderGeometry(7, 7, 0.8, 24), col: 0xfff3b0, y: 0.4 });
+            for (let k = 0; k < 20; k++) {
+                let a = k / 20 * 6.283, rr = SECRET.r + 1.2;
+                parts.push({ geo: new THREE.BoxGeometry(5.2, 14, 1.6), col: k % 2 ? 0xd1c4e9 : 0xe1bee7, x: Math.cos(a) * rr, z: Math.sin(a) * rr, y: 7, ry: -a + Math.PI / 2 });
+            }
+            [[-9, -8, 0xf48fb1], [10, -6, 0x90caf9], [-4, 11, 0xffe082]].forEach(function (q) {
+                parts.push({ geo: new THREE.CylinderGeometry(4.2, 4.6, 2.2, 14), col: q[2], x: q[0], z: q[1], y: 1.5 });
+                parts.push({ geo: new THREE.SphereGeometry(4.0, 12, 8, 0, 6.283, 0, 1.57), col: q[2], x: q[0], z: q[1], y: 2.5 });
+            });
+            for (let k = 0; k < 14; k++) { let a = k / 14 * 6.283; parts.push({ geo: new THREE.SphereGeometry(0.7, 6, 5), col: 0xfff59d, x: Math.cos(a) * (SECRET.r - 1.5), z: Math.sin(a) * (SECRET.r - 1.5), y: 11 + Math.sin(k * 1.7) * 1.2 }); }
+            for (let k = 0; k < 7; k++) { let a = k / 7 * 6.283 + 0.4; parts.push({ geo: new THREE.SphereGeometry(5 + (k % 3), 8, 6), col: 0xffffff, x: Math.cos(a) * (SECRET.r + 6), z: Math.sin(a) * (SECRET.r + 6), y: 17 + (k % 2) * 4 }); }
+            let ground = sleepCatMerge(parts); S.g.add(ground);
+            let sp = new THREE.Group();
+            let padm = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.8, 0.8, 20), new THREE.MeshLambertMaterial({ color: 0x66bb6a })); padm.position.y = 0.8; sp.add(padm);
+            for (let k = 0; k < 4; k++) { let c = new THREE.Mesh(new THREE.TorusGeometry(1.8, 0.3, 6, 16), new THREE.MeshLambertMaterial({ color: 0xcfd8dc })); c.rotation.x = Math.PI / 2; c.position.y = 1.5 + k * 0.7; sp.add(c); }
+            let top = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 0.4, 16), new THREE.MeshLambertMaterial({ color: 0xff7043 })); top.position.y = 4.5; sp.add(top);
+            sp.position.set(0, 0, SECRET.r - 8); S.g.add(sp); S.spring = sp;
+            S.g.position.set(SECRET.x, 0, SECRET.z); scene.add(S.g); (hub.bugMeshes = hub.bugMeshes || []).push(S.g);
+            let R = SLEEPCAT.run;
+            [[-9, -8], [10, -6], [-4, 11]].forEach(function (q, i) {
+                let c = sleepCatAddCat(R, { x: SECRET.x + q[0], y: 4.6, z: SECRET.z + q[1], rot: i * 2, sc: 1.6 }); c.swatCd = 1e9; c.secret = true; S.cats.push(c);
+            });
+            hub.secret = S; return S;
+        }
+        function bugSecretGo(why) {
+            bugSecretBuild();
+            bugTeleport(SECRET.x, SECRET.z + 2, function () {
+                hub.p.y = 0; hub.faceDir = { x: 0, z: -1 };
+                try { blazeFlash(why === 'head' ? '你陷进猫里掉出地图了，下面有个小房间' : '你飞出去掉出地图了，下面有个小房间'); } catch (e) { }
+            });
+        }
+        function bugSecretTick(dt) {
+            let S = hub.secret; if (!S) return;
+            let near = Math.hypot(hub.p.x - SECRET.x, hub.p.z - SECRET.z) < 260;
+            S.g.visible = near;
+            if (!near || hub.tele || hub.bounce) return;
+            let t = performance.now() / 1000; S.spring.scale.y = 1 + 0.06 * Math.sin(t * 5);
+            if (Math.hypot(hub.p.x - SECRET.x, hub.p.z - (SECRET.z + SECRET.r - 8)) < 3.6 && hub.p.y < 4) {
+                bugTeleport(HUB_PK_START.x, HUB_PK_START.z + 16, function () { try { blazeFlash('弹回广场了'); sfxPlay([400, 700, 1000, 1400], 0.18, 0.06, 'sine'); } catch (e) { } });
+            }
+        }
+        // 举着盾站在猫身上，猫那一爪被挡住，人一点点陷进猫里，陷到底掉出地图
+        function bugHeadSink(c) {
+            if (!hub || hub.sink || hub.tele || hub.bounce || c.heaven || c.secret) return;
+            hub.sink = { t: 0, c: c, x: hub.p.x, z: hub.p.z };
+            try { blazeFlash('你陷进猫里了'); sfxPlay([300, 240, 180], 0.2, 0.1, 'sine'); } catch (e) { }
+        }
+        function bugSinkTick(dt) {
+            let S = hub.sink; if (!S) return false;
+            S.t += dt; hub.p.x = S.x; hub.p.z = S.z; hub.vy = 0; hub.knock = null; hub.p.y = -Math.min(S.t, 1.2) * 6;
+            if (S.t >= 1.2) { hub.sink = null; hub.p.y = 0; try { achEgg('猫猫不是地'); } catch (e) { } bugSecretGo('head'); }
+            return true;
         }
         function bugHeavenCleanup() {
             ['heaven-rain-btn', 'heaven-count', 'hub-fade'].forEach(function (id) { let e = document.getElementById(id); if (e) e.remove(); });
