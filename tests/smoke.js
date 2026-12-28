@@ -18266,6 +18266,20 @@ async function enterExit(tab, key) {
             await N.close();
             report('ESS1 合作密室隐藏小屋：没钥匙进不去、带钥匙能进、出得来、有成就和金币', bad.length === 0, bad.join(' / '));
         }
+        if (want('ESF1')) {
+            // ESF1 合作密室低帧率：一帧隔了 0.4 秒真实时间，倒计时和关卡计时要按真实时间走，不能每帧最多算 0.05 秒（试玩报告 #91 #92）
+            const bad = [];
+            const N = await openTab(chrome, url);
+            await N.eval(`gState.introSeen = gState.introSeen || {}; Object.keys(ESC_INTROS).forEach(function (k) { gState.introSeen['esc.' + k] = 1; }); selectGameMode('escape'); escapeBegin(null, null, 1); true`);
+            if (!(await until(N, `escapeRoom && escapeRoom.started`, 30000))) bad.push('密室第 1 关没开局');
+            else {
+                const d = Number(await N.eval(`(function () { cancelAnimationFrame(escapeRoom.raf); let c0 = escapeRoom.clock; escapeRoom.last = performance.now() - 400; escapeLoop(); return escapeRoom.clock - c0; })()`));
+                if (!(d >= 0.35 && d < 0.6)) bad.push('隔 0.4 秒的一帧，关卡计时只走了 ' + d.toFixed(3));
+            }
+            if (N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
+            await N.close();
+            report('ESF1 合作密室低帧率：隔 0.4 秒的一帧计时按真实时间走', bad.length === 0, bad.join(' / '));
+        }
         if (want('EGH1')) {
             // EGH1 彩蛋触发提示：主游戏的每个彩蛋都有提示、不报数字、没括号；成就页没拿到的彩蛋展开后显示提示
             const bad = [];
