@@ -49,6 +49,7 @@ jobs:
           mkdir -p /tmp/head/proto/js
           cp -n /tmp/head/js/*.js /tmp/head/proto/js/    # 全部当覆盖，测试页跑最新的 js；proto/js 里已有的同名文件优先
           (cd /tmp/head && node tools/make-proto.js)
+          rm -rf /tmp/head/proto/games && cp -r /tmp/head/games /tmp/head/proto/games   # 测试页里的小游戏用最新的页面文件
           git checkout -q "${{ steps.base.outputs.sha }}"
           rm -rf proto
           cp -r /tmp/head/proto proto
