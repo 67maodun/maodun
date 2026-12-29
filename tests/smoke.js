@@ -2815,6 +2815,56 @@ async function enterExit(tab, key) {
             report('RF2 竞速起跑线、自己的箭头、发令前灰、低帧率倒计时；断开后名单', bad.length === 0, bad.join(' / '));
             await T.close();
         }
+        if (want('CL1')) {
+            // CL1 猫有活气：有尾巴；两只猫相位不同；呼吸幅度 1% 到 2%；眨眼隔 2 到 6 秒、闭一瞬；落地压扁 8% 到 12% 约 0.15 秒再弹回；转弯歪不超过 10 度；急停前倾；耳朵会抖；只动视觉（位置、碰撞用的坐标、起跳不受影响）；远处不动
+            const bad = [];
+            const N = await openTab(chrome, url);
+            await N.eval(`nav('screen-lobby'); hubBegin(); true;`);
+            if (!(await until(N, `typeof hub !== 'undefined' && hub && typeof catLifeAttach === 'function'`, 30000))) bad.push('大厅没起来');
+            else {
+                const r = JSON.parse(await N.eval(`(function () {
+                    let o = {}, mk = function (x) { let g = raceMakeBody(0xff7043, 0, true, null, null); g.position.set(camera.position.x + x, 0, camera.position.z + 30); scene.add(g); return g; };
+                    let a = mk(0), b = mk(6), La = a.userData.life, Lb = b.userData.life;
+                    o.tail = !!La.tail && La.tail.children.length === 1 && La.tail.children[0].geometry.type === 'CylinderGeometry';
+                    o.phase = Math.abs(La.ph - Lb.ph) > 0.01;
+                    let T = performance.now() + 1000; CATLIFE.last = T; let step = function (n, f) { for (let i = 0; i < n; i++) { T += 16; if (f) f(i); catLifeTick(T); } };
+                    // 站着 7 秒：呼吸、眨眼、抖耳朵
+                    let minS = 9, maxS = 0, blinks = 0, wasB = false, ear = 0, ez = a.userData.ears[0].rotation.z, ez1 = a.userData.ears[1].rotation.z, blinkGaps = [], lastB = null;
+                    for (let i = 0; i < 440; i++) { T += 16; catLifeTick(T); let sy = a.userData.body.scale.y; minS = Math.min(minS, sy); maxS = Math.max(maxS, sy);
+                        let cl = La.face && La.face.scale.y < 0.5; if (cl && !wasB) { blinks++; if (lastB !== null) blinkGaps.push((T - lastB) / 1000); lastB = T; } wasB = cl;
+                        if (Math.abs(a.userData.ears[0].rotation.z - ez) > 0.05 || Math.abs(a.userData.ears[1].rotation.z - ez1) > 0.05) ear++; }
+                    o.breath = (maxS - minS) / 2 >= 0.01 && (maxS - minS) / 2 <= 0.022;
+                    o.blink = blinks >= 1 && blinks <= 4 && blinkGaps.every(function (x) { return x >= 1.9 && x <= 6.5; });
+                    o.ear = ear > 0;
+                    // 落地：先往下掉再停
+                    let y0 = 40; a.position.y = y0; step(2); let minSq = 9;
+                    for (let i = 0; i < 4; i++) { a.position.y -= 1.6; T += 16; catLifeTick(T); }
+                    a.position.y = 0; let sqT = 0, sqMin = 9;
+                    for (let i = 0; i < 40; i++) { T += 16; catLifeTick(T); let sy = a.userData.body.scale.y; sqMin = Math.min(sqMin, sy); if (sy < 0.97) sqT += 0.016; }
+                    o.squash = sqMin <= 0.93 && sqMin >= 0.86 && sqT > 0.05 && sqT < 0.3;
+                    o.recover = Math.abs(a.userData.body.scale.y - 1) < 0.03;
+                    // 转弯
+                    let yaw = 0, maxTilt = 0; for (let i = 0; i < 60; i++) { yaw += 0.08; a.rotation.y = yaw; T += 16; catLifeTick(T); maxTilt = Math.max(maxTilt, Math.abs(a.userData.body.rotation.z)); }
+                    o.tilt = maxTilt > 0.02 && maxTilt <= 10 * Math.PI / 180 + 1e-6;
+                    // 急停前倾
+                    for (let i = 0; i < 30; i++) { a.position.x += 0.8; T += 16; catLifeTick(T); } let lean0 = a.userData.body.rotation.x, maxLean = 0;
+                    for (let i = 0; i < 10; i++) { T += 16; catLifeTick(T); maxLean = Math.max(maxLean, a.userData.body.rotation.x); }
+                    o.lean = maxLean > lean0 + 0.04 && maxLean < 0.25;
+                    // 描边跟着身体
+                    o.outline = !La.bodyOut || Math.abs(La.bodyOut.scale.y / a.userData.body.scale.y - La.outK) < 1e-6;
+                    // 只动视觉：位置没被改
+                    let pos = a.position.clone(); step(5); o.pos = a.position.distanceTo(pos) < 1e-9;
+                    // 远处的不动
+                    b.position.x += 5000; let bs = b.userData.body.scale.y; step(30); o.far = b.userData.body.scale.y === bs;
+                    scene.remove(a); scene.remove(b);
+                    return JSON.stringify(o);
+                })()`));
+                Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('CL1 ' + k + ' 不对'); });
+            }
+            if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
+            await N.close();
+            report('CL1 猫有活气：尾巴、呼吸、眨眼、耳朵、落地压扁、转弯歪、急停前倾，只动视觉', bad.length === 0, bad.join(' / '));
+        }
         if (want('PK1')) {
             // PK1 跑酷台子：画的网格顶面跟碰撞一致、台子两两不相交、站上去脚在顶面；跳起来蹭到台子边不会卡在半空，会被托上台面
             const bad = [];

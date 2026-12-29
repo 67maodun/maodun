@@ -994,6 +994,7 @@
                 g.userData.reach = reach;
             }
             if (acc) addAccessories(g, 8, 2.02, 12.9, 4.2, acc);
+            if (typeof catLifeAttach === 'function') catLifeAttach(g);   // 眨眼、呼吸、尾巴，见 js/41-catlife.js
             return g;
         }
 

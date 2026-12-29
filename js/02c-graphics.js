@@ -137,6 +137,7 @@ function gfxHookRenderer(r) {
         if (!window.__gfxNoLimit && now - gfxLastRender < 1000 / t - 2) return;   // 冒烟里连着直接调 render 数绘制次数，要关掉限帧；测限帧本身的检查不关
         gfxLastRender = now; gfxFrameTimes.push(now);
         try { gfxShadowTick(r); } catch (e) { }
+        try { if (typeof catLifeTick === 'function') catLifeTick(now); } catch (e) { }
         while (gfxFrameTimes.length && now - gfxFrameTimes[0] > 1000) gfxFrameTimes.shift();
         return r0.apply(this, arguments);
     };
