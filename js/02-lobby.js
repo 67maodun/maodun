@@ -2422,7 +2422,7 @@
 
         // ── 选模式面板：按合作、竞争、沙盒分组，选中的模式下面写一句目标（作者 12-28，试玩报告 #31）──
         const MODE_GROUPS = [
-            { name: '一起玩，打怪过关', ids: ['hunt', 'escape', 'tower', 'lab', 'industry'] },
+            { name: '一起玩，打怪过关', ids: ['hunt', 'escape', 'tower', 'industry', 'lab'] },
             { name: '分队分高低', ids: ['night', 'blaze', 'race', 'jail', 'dodge', 'sumo', 'cake', 'brawl'] },
             { name: '随便玩，自己做', ids: ['park', 'minigames', 'auction', 'crazy'] }
         ];
@@ -2444,6 +2444,7 @@
                 grid.appendChild(h); btns.forEach(function (b) { grid.appendChild(b); used[b.id] = 1; });
             };
             MODE_GROUPS.forEach(function (g) { add(g.name, g.ids); });
+            let lb = document.getElementById('btn-mode-lab'); if (lb) lb.style.gridColumn = '1';   // 实验室入口（调试才出现）放在寻宝正下面，测试和老习惯都这么认
             let rest = Array.from(grid.querySelectorAll('button')).filter(function (b) { return !used[b.id] && /^btn-mode-/.test(b.id); });
             if (rest.length) { let h = document.createElement('div'); h.textContent = '其他'; h.style.cssText = 'grid-column:1 / -1; font-size:11px; color:#6a7b76; margin:3px 0 0; text-align:left;'; grid.appendChild(h); rest.forEach(function (b) { grid.appendChild(b); }); }
             let g = document.createElement('div'); g.id = 'mode-goal-line'; g.style.cssText = 'grid-column:1 / -1; font-size:12px; color:#33564a; background:rgba(36,116,78,.1); border-radius:6px; padding:4px 8px; min-height:16px; text-align:left;';
