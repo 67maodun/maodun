@@ -709,6 +709,14 @@
             catFaceTex = new THREE.CanvasTexture(cv);
             return catFaceTex;
         }
+        let catFaceClosedTex = null;
+        function catFaceClosedTexture() {
+            if (catFaceClosedTex) return catFaceClosedTex;
+            let cv = document.createElement('canvas'); cv.width = 64; cv.height = 64;
+            drawCatFace(cv.getContext('2d'), true);
+            catFaceClosedTex = new THREE.CanvasTexture(cv);
+            return catFaceClosedTex;
+        }
         // 身体上贴哪张脸：每种表情一张贴图，缓存起来大家共用
         let faceTexCache = {};
         function faceTexFor(k) {
@@ -718,10 +726,15 @@
         }
         function myFace() { return shopState().face || 'cat'; }
         function peerFaceOf(id) { let p = roomPeers[id]; return (p && p.face) || 'cat'; }
-        function drawCatFace(g2) {
+        function drawCatFace(g2, closed) {
             g2.fillStyle = '#222';
-            g2.beginPath(); g2.arc(22, 19, 2.6, 0, Math.PI * 2); g2.fill();
-            g2.beginPath(); g2.arc(41, 19, 2.6, 0, Math.PI * 2); g2.fill();
+            if (closed) {   // 眨眼那一瞬：两只眼睛各画成一条弯弯的线
+                g2.strokeStyle = '#222'; g2.lineWidth = 2.4; g2.lineCap = 'round';
+                [22, 41].forEach(function (ex) { g2.beginPath(); g2.moveTo(ex - 3.6, 19.6); g2.quadraticCurveTo(ex, 21.6, ex + 3.6, 19.6); g2.stroke(); });
+            } else {
+                g2.beginPath(); g2.arc(22, 19, 2.6, 0, Math.PI * 2); g2.fill();
+                g2.beginPath(); g2.arc(41, 19, 2.6, 0, Math.PI * 2); g2.fill();
+            }
             let cx = 31, cy = 36, rx = 15, ry = 9;
             // 右半边涂实：裁切到右半边区域再填椭圆，左半边保持空心
             g2.save();

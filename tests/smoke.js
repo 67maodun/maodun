@@ -2825,13 +2825,13 @@ async function enterExit(tab, key) {
                 const r = JSON.parse(await N.eval(`(function () {
                     let o = {}, mk = function (x) { let g = raceMakeBody(0xff7043, 0, true, null, null); g.position.set(camera.position.x + x, 0, camera.position.z + 30); scene.add(g); return g; };
                     let a = mk(0), b = mk(6), La = a.userData.life, Lb = b.userData.life;
-                    o.tail = !!La.tail && La.tail.children.length === 1 && La.tail.children[0].geometry.type === 'CylinderGeometry';
+                    o.tail = !La.tail && !a.children.some(function (c) { return c.children && c.children.length === 1 && c.children[0].geometry && c.children[0].geometry.type === 'CylinderGeometry' && c.position.z < -2; });   // 尾巴先下架（作者 12-29）
                     o.phase = Math.abs(La.ph - Lb.ph) > 0.01;
                     let T = performance.now() + 1000; CATLIFE.last = T; let step = function (n, f) { for (let i = 0; i < n; i++) { T += 16; if (f) f(i); catLifeTick(T); } };
                     // 站着 7 秒：呼吸、眨眼、抖耳朵
                     let minS = 9, maxS = 0, blinks = 0, wasB = false, ear = 0, ez = a.userData.ears[0].rotation.z, ez1 = a.userData.ears[1].rotation.z, blinkGaps = [], lastB = null;
                     for (let i = 0; i < 440; i++) { T += 16; catLifeTick(T); let sy = a.userData.body.scale.y; minS = Math.min(minS, sy); maxS = Math.max(maxS, sy);
-                        let cl = La.face && La.bu && La.bu.value > 0.5 && La.face.scale.y === 1; if (cl && !wasB) { blinks++; if (lastB !== null) blinkGaps.push((T - lastB) / 1000); lastB = T; } wasB = cl;
+                        let cl = La.face && La.closedMap && La.face.material.map === La.closedMap && La.face.scale.y === 1; if (cl && !wasB) { blinks++; if (lastB !== null) blinkGaps.push((T - lastB) / 1000); lastB = T; } wasB = cl;
                         if (Math.abs(a.userData.ears[0].rotation.z - ez) > 0.05 || Math.abs(a.userData.ears[1].rotation.z - ez1) > 0.05) ear++; }
                     o.breath = (maxS - minS) / 2 >= 0.01 && (maxS - minS) / 2 <= 0.022;
                     o.blink = blinks >= 1 && blinks <= 4 && blinkGaps.every(function (x) { return x >= 1.9 && x <= 6.5; });
