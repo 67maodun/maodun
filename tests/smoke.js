@@ -178,6 +178,7 @@ async function openTab(chrome, url, opts) {
     await send('Runtime.enable'); await send('Page.enable');
     await send('Fetch.enable', { patterns: [{ urlPattern: '*peerjs*' }, { urlPattern: '*three*' }].concat(opts && opts.failUrl ? [{ urlPattern: '*' + opts.failUrl + '*' }] : []).concat(opts && opts.delayUrl ? [{ urlPattern: '*' + opts.delayUrl + '*' }] : []).concat(opts && opts.blockHosts ? opts.blockHosts.map((h) => ({ urlPattern: '*' + h + '*' })) : []) });
     await send('Emulation.setFocusEmulationEnabled', { enabled: true });
+    if (+process.env.SMOKE_THROTTLE > 1) await send('Emulation.setCPUThrottlingRate', { rate: +process.env.SMOKE_THROTTLE });   // 本地模拟 CI 的低帧率：SMOKE_THROTTLE=8
     // 实验室开关会被 localStorage 记住（TH_labdebug）；同一个 Chrome 里所有标签页共用存档，所以每个新页面一开始先清掉，免得前一个标签页开了开关、后面不带参数的检查也看到实验室入口。测开关记忆本身的检查传 keepStorage: true。
     if (opts && opts.init) await send('Page.addScriptToEvaluateOnNewDocument', { source: opts.init });   // 页面脚本之前先跑的一段（模拟 WebGL 打不开之类）
     if (!(opts && opts.limit)) await send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.__gfxNoLimit = true;' });   // 默认关掉渲染限帧，测限帧的检查传 limit: true
@@ -2915,12 +2916,12 @@ async function enterExit(tab, key) {
                     // 起点离别的台子侧墙太近（路线是随机的，两块台子可以挨得很近）就跳过这一边：那是被邻居的墙挡住，不是这块台子的问题
                     const blocked = await N.eval(`(function () { let p = hub.platforms[${i}], x = p.x + ${side[0]} * (p.half + 1.5), z = p.z + ${side[1]} * (p.half + 1.5); return hub.platforms.some(function (q, k) { return k !== ${i} && q.y > p.y - 1 && Math.abs(x - q.x) < q.half + HUB_PLAT_PAD + 0.6 && Math.abs(z - q.z) < q.half + HUB_PLAT_PAD + 0.6; }); })()`);
                     if (blocked) continue;
-                    await N.eval(`(function () { let p = hub.platforms[${i}]; hub.knock = null; hub.bounce = null; hub.tele = null; hub.vy = 0;
+                    // 手动步进：固定 dt 一步一步走，不看真实帧率（CI 只有 1 到 5 帧）
+                    const ok = await N.eval(`(function () { let p = hub.platforms[${i}]; hub.knock = null; hub.bounce = null; hub.tele = null; hub.vy = 0;
                         hub.p.set(p.x + ${side[0]} * (p.half + 1.5), p.y - 1, p.z + ${side[1]} * (p.half + 1.5));
-                        window.__pkTarget = p; window.__pkDir = [${-side[0]}, ${-side[1]}];
-                        window.__pkOk = false; window.__pkIv = setInterval(function () { let q = window.__pkTarget; if (!window.__pkOk && Math.abs(hub.p.x - q.x) < q.half && Math.abs(hub.p.z - q.z) < q.half && Math.abs(hub.p.y - q.y) < 0.3) window.__pkOk = true; if (window.__pkOk) { keys['w'] = false; return; } camera.rotation.set(0, Math.atan2(window.__pkDir[0] * -1, window.__pkDir[1] * -1), 0); keys['w'] = true; }, 10); return true; })()`);   // 上去了就停手并记住：慢机器上人在台面上只有零点几秒，轮询会错过
-                    const ok = await until(N, `window.__pkOk === true`, 8000);
-                    await N.eval(`clearInterval(window.__pkIv); keys['w'] = false; true;`);
+                        let dir = [${-side[0]}, ${-side[1]}], got = false; keys['w'] = true;
+                        for (let k = 0; k < 240 && !got; k++) { camera.rotation.set(0, Math.atan2(dir[0] * -1, dir[1] * -1), 0); hubTestStep(1, 1 / 60); got = Math.abs(hub.p.x - p.x) < p.half && Math.abs(hub.p.z - p.z) < p.half && Math.abs(hub.p.y - p.y) < 0.3; }
+                        keys['w'] = false; return got; })()`);
                     if (!ok) { bad.push('台子 ' + i + ' 方向 ' + side + ' 卡在边上上不去 ' + await N.eval(`JSON.stringify([hub.p.x, hub.p.y, hub.p.z])`)); break; }
                 }
             }
@@ -2944,18 +2945,18 @@ async function enterExit(tab, key) {
                     o.walk = await frames(); keys['w'] = false; await sl(1500);
                     // 提前按：快落地时按跳，落地就起跳
                     hub.p.set(100, 3, 100); hub.vy = -30; window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space' }));
-                    let up = false; for (let i = 0; i < 60 && !up; i++) { await sl(30); if (hub.vy > 10) up = true; } o.buffer = up; await sl(1500);
+                    let up = false; for (let i = 0; i < 60 && !up; i++) { hubTestStep(1, 1 / 60); if (hub.vy > 10) up = true; } o.buffer = up; o.dbgb = JSON.stringify([hub.p.y, hub.vy, hub.lastJumpPressAt, performance.now(), hub.props && hub.props.eq]); await sl(1500);   /* 手动步进，不看真实帧率 */
                     // 土狼：刚走出台子边缘（没有地了）0.1 秒内按跳
                     let q = hub.platforms[0]; hub.p.set(q.x + q.half - 0.5, q.y, q.z); hub.vy = 0; await sl(200);
-                    hub.p.set(q.x + q.half + 4, q.y, q.z); hub.lastGroundedAt = performance.now() - 80; hub.vy = -2;
+                    hub.p.set(q.x + q.half + 4, q.y, q.z); hub.lastGroundedAt = (hub.gt || 0) - 80; hub.vy = -2;
                     window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space' }));
-                    for (let i = 0; i < 120 && !(hub.vy > 10 || hub.p.y > q.y + 0.3); i++) { hub.lastGroundedAt = performance.now() - 80; hub.p.y = Math.max(hub.p.y, q.y - 0.001); await sl(5); }   // 慢机器一帧可能超过 0.1 秒：一直保持"刚离地 0.08 秒"，等到那一帧处理跳
+                    for (let i = 0; i < 6 && !(hub.vy > 10 || hub.p.y > q.y + 0.3); i++) { hub.lastGroundedAt = (hub.gt || 0) - 80; hub.p.y = Math.max(hub.p.y, q.y - 0.001); hubTestStep(1, 1 / 60); }   // 慢机器一帧可能超过 0.1 秒：一直保持"刚离地 0.08 秒"，等到那一帧处理跳
                     o.coyote = hub.vy > 10 || hub.p.y > q.y + 0.3;
                     return JSON.stringify(o);
                 })()`));
                 if (!(r.stand <= 3)) bad.push('站着按跳 ' + r.stand + ' 帧才离地');
                 if (!(r.walk <= 3)) bad.push('走着按跳 ' + r.walk + ' 帧才离地');
-                if (!r.buffer) bad.push('提前按跳没记住');
+                if (!r.buffer) bad.push('提前按跳没记住 ' + r.dbgb);
                 if (!r.coyote) bad.push('刚离开台子边按跳没跳起来');
             }
             if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
@@ -2985,9 +2986,9 @@ async function enterExit(tab, key) {
                     keys['w'] = false; propUnequip(true);
                     // 离台 0.16 秒内还能跳
                     let q = hub.platforms[0]; hub.p.set(q.x + q.half - 0.5, q.y, q.z); hub.vy = 0; await sl(200);
-                    hub.p.set(q.x + q.half + 4, q.y, q.z); hub.lastGroundedAt = performance.now() - 160; hub.vy = -2;
+                    hub.p.set(q.x + q.half + 4, q.y, q.z); hub.lastGroundedAt = (hub.gt || 0) - 160; hub.vy = -2;
                     window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space' }));
-                    for (let i = 0; i < 120 && !(hub.vy > 10 || hub.p.y > q.y + 0.3); i++) { hub.lastGroundedAt = performance.now() - 160; hub.p.y = Math.max(hub.p.y, q.y - 0.001); await sl(5); }
+                    for (let i = 0; i < 6 && !(hub.vy > 10 || hub.p.y > q.y + 0.3); i++) { hub.lastGroundedAt = (hub.gt || 0) - 160; hub.p.y = Math.max(hub.p.y, q.y - 0.001); hubTestStep(1, 1 / 60); }   /* 手动步进：慢机器一帧超过 20 毫秒，真实时间的窗口会过期 */
                     o.coyote = hub.vy > 10 || hub.p.y > q.y + 0.3;
                     return JSON.stringify(o);
                 })()`));
@@ -3028,17 +3029,17 @@ async function enterExit(tab, key) {
                     propEquip('bulb'); catRightClick(); o.noDup = P.eq === 'bulb'; propUnequip(true);
                     // 连按：越按越亮，伸懒腰时手臂举起来，猫不醒
                     let pw0 = c.pw || 0, up = false, st = false, maxA = 0;
-                    for (let i = 0; i < 14; i++) { catRightClick(); await sl(110); if (c.hand.visible && c.hand.rotation.x < -1) up = true; if (c.hand.scale.z > 1.5) st = true; maxA = Math.max(maxA, CATPOWER.glowA); }
+                    for (let i = 0; i < 40 && !(i >= 14 && (c.streak || 0) >= 10); i++) { catRightClick(); await sl(110); if (c.hand.visible && c.hand.rotation.x < -1) up = true; if (c.hand.scale.z > 1.5) st = true; maxA = Math.max(maxA, CATPOWER.glowA); }
                     o.bright = c.pw > 0.6; o.armUp = up && st; o.sleep = !c.awake && !c.following;
                     o.ghost = (c.ghostUntil || 0) > performance.now() / 1000 && !!c.ghosts;
                     o.egg = !!achState().eggs['发电机'];
-                    await sl(1500); o.screen = CATPOWER.glowA > 0.01 && CATPOWER.glowA <= 0.2 && parseFloat(document.getElementById('hub-glow').style.opacity) > 0;
+                    { let tw = performance.now(); while (CATPOWER.glowA <= 0.01 && performance.now() - tw < 30000) await sl(100); } o.screen = CATPOWER.glowA > 0.01 && CATPOWER.glowA <= 0.2 && parseFloat(document.getElementById('hub-glow').style.opacity) > 0;
                     // 联机字段
                     let nf = catPowerNetFields(); o.net = !!nf && nf.length === 3 && nf[2] > 0 && NET_PROTO === 26;
                     // 关亮度
-                    catGlowToggle(); await sl(3500); o.off = CATPOWER.glowA < 0.03; catGlowToggle();
+                    catGlowToggle(); { let tw = performance.now(); while (CATPOWER.glowA >= 0.03 && performance.now() - tw < 30000) await sl(100); } o.off = CATPOWER.glowA < 0.03; catGlowToggle();
                     // 停手慢慢暗
-                    let pwA = c.pw; await sl(1500); let pwB = c.pw; await sl(4500); o.dim = pwB < pwA && pwB > 0.0 && c.pw < 0.15;
+                    let pwA = c.pw; await sl(1500); let pwB = c.pw; { let tw = performance.now(); while (c.pw >= 0.15 && performance.now() - tw < 60000) await sl(100); } o.dim = pwB < pwA && pwB > 0.0 && c.pw < 0.15;
                     // 别的真人在附近发电：我的屏幕也亮
                     let before = CATPOWER.glowA; catPowerOnPeer('zz', [Math.round(hub.p.x), Math.round(hub.p.z), 100]);
                     for (let i = 0; i < 6; i++) { catPowerOnPeer('zz', [Math.round(hub.p.x), Math.round(hub.p.z), 100]); await sl(450); } o.peer = CATPOWER.glowA > before + 0.02 && !!CATPOWER.orbs.zz; catPowerOnPeer('zz', null); await sl(100); o.peerGone = !CATPOWER.orbs.zz;
@@ -18980,7 +18981,8 @@ async function enterExit(tab, key) {
                     let c2 = R.cats[1] || R.cats[0]; c2.swatCd = 0; c2.swatT = 0; c2.swatPend = 0; n.meow = 0; n.hit = 0; hub.knock = null; hub.p.set(c2.g.position.x + 80, 0, c2.g.position.z + 80);
                     let q = { id: 'x1', x: c2.g.position.x, y: (c2.g.position.y || 0) + 8, z: c2.g.position.z };
                     R.o.others = function () { return [q]; };
-                    await new Promise(function (r) { setTimeout(r, 100); }); q.y -= 4; await new Promise(function (r) { setTimeout(r, 100); });
+                    // 每等到一帧就往下掉一点：不看真实帧率，CI 一秒才几帧也一样
+                    for (let k = 0; k < 120 && !(c2.swatT > 0); k++) { await new Promise(function (r) { requestAnimationFrame(r); }); if (k > 0) q.y -= 0.8; }
                     o.other = c2.swatT > 0 && n.meow === 1 && c2.swatWho === 'other';
                     let w4 = 0; while (!n.hit && w4++ < 100) await new Promise(function (r) { setTimeout(r, 30); });
                     o.otherHit = n.hit === 1 && !hub.knock;

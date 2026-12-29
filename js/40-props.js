@@ -319,7 +319,7 @@
             if (P.eq === 'shoes') {   // 走起来自己一蹦一蹦
                 P.hop -= dt;
                 if (ground && P.hop < 0.42) P.autoHop = false;
-                if (ground && hub.spd > 6 && P.hop <= 0 && !hub.bounce && !hub.tele && !(performance.now() - (hub.lastJumpPressAt || -9999) <= 180)) { hub.vy = 30; P.hop = 0.5; P.autoHop = true; try { sfxPlay([420, 520], 0.07, 0.03, 'sine'); } catch (e) { } }
+                if (ground && hub.spd > 6 && P.hop <= 0 && !hub.bounce && !hub.tele && !((hub.gt || 0) - (hub.lastJumpPressAt || -9999) <= 180)) { hub.vy = 30; P.hop = 0.5; P.autoHop = true; try { sfxPlay([420, 520], 0.07, 0.03, 'sine'); } catch (e) { } }
                 if (P.vis) P.vis.scale.y = ground ? 1 : 1.35;
             }
             if (P.eq === 'hat') {

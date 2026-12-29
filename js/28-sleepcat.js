@@ -423,7 +423,8 @@
                 let top = 3.2 * c.scale, rad = 2.6 * c.scale;
                 let dx = p.x - c.g.position.x, dz = p.z - c.g.position.z, d = Math.hypot(dx, dz);
                 let air = (R.o.air ? R.o.air() : null) || { up: p.y - (c.g.position.y || 0), vy: 0 };
-                let hit = d < rad && air.up > 0.8 && air.up < top + 3 && air.vy <= 0;
+                let pu = c.pd !== undefined && c.pd < rad + 8 ? c.pu : undefined; c.pu = air.up; c.pd = d;   // 上一帧的高度：帧很慢时一帧掉很远，跨过了判定段也算踩中
+                let hit = d < rad && (air.up > 0.8 || (pu !== undefined && pu > 0.8)) && air.up < top + 3 && air.vy <= 0;
                 if (!hit || c.swatCd > 0) return;
                 if (c.bugTo && hub && (hub.bounce || hub.tele)) return;
                 sleepCatSwatStart(R, c, 'me');

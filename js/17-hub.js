@@ -397,7 +397,8 @@
             // 变成边缘按跳没反应，得往回退一步才跳得动，助跑跳完全跳不起来。
             let curGroundY = hubGroundYAt(hub.p.x, hub.p.z, hub.p.y);
             let onGround = hub.p.y <= curGroundY + 0.5;
-            let now = performance.now();
+            hub.gt = (hub.gt || 0) + dt * 1000;   // 跳跃缓冲和土狼时间按游戏里走过的时间算，不按真实时间：帧很慢时一帧就超过 180 毫秒，真实时间会让缓冲提前过期
+            let now = hub.gt;
             if (onGround) hub.lastGroundedAt = now;
             if (keys[' '] || touchBtn.jump) hub.lastJumpPressAt = now;
             keys[' '] = false; touchBtn.jump = false;
@@ -988,6 +989,13 @@ keyRegister('hub', 'hubReset', 'r', '回出生点，也让跟着的猫回去睡'
             for (let i = 0; i < n; i++) { hub.skipRender = i < n - 1; hubTick(total / n); if (!hub) return; }
             hub.skipRender = false;
             hub.raf = requestAnimationFrame(hubLoop);
+        }
+        // 测试用步进（只有冒烟调）：不等真实帧率，固定 dt 连走 n 步，CI 再卡结果也一样
+        function hubTestStep(n, dt) {
+            if (!hub) return;
+            dt = dt || 1 / 60;
+            for (let i = 0; i < (n || 1); i++) { hub.skipRender = i < n - 1; hubTick(dt); if (!hub) return; }
+            hub.skipRender = false;
         }
         function hubTouchUI(on) {
             ['blaze-skill1-btn', 'blaze-skill2-btn', 'blaze-card-btn', 'blaze-atk-btn',
