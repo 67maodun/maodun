@@ -18088,6 +18088,26 @@ async function enterExit(tab, key) {
             report('TL1 邀请链接：朋友打开链接、点开始玩就进你的队，口令不对照旧问', bad.length === 0, bad.join(' / '));
         }
 
+        if (want('MG3')) {
+            // MG3 小游戏玩的时候后面的目录不能被 Tab、回车碰到（inert），退出就恢复；每个小游戏页面的标题跟登记的名字一样
+            const bad = [];
+            const N = await openTab(chrome, url);
+            await N.eval(`${HIDE} nav('screen-lobby'); mgEnter(); true;`);
+            if (!(await until(N, `!!mgRoot && document.querySelectorAll('#mg-root .mg-c').length >= 5`, 8000))) bad.push('进不去小游戏');
+            else {
+                await N.eval(`mgApi.play('n_life'); true;`);
+                if (!(await until(N, `!!mgRoot.querySelector('iframe')`, 5000))) bad.push('游戏页没开');
+                let st = JSON.parse(await N.eval(`JSON.stringify({ lInert: mgRoot.querySelector('#mg-l').hasAttribute('inert'), tInert: mgRoot.querySelector('#mg-t').hasAttribute('inert'), inList: !!document.activeElement.closest('#mg-l') })`));
+                if (!st.lInert || !st.tInert || st.inList) bad.push('玩的时候目录没锁住 ' + JSON.stringify(st));
+                await N.eval(`mgApi.quit(); true;`);
+                if (await N.eval(`mgRoot.querySelector('#mg-l').hasAttribute('inert')`)) bad.push('退出后目录还锁着');
+                let t = JSON.parse(await N.eval(`(async function () { let out = []; for (const g of MG.games) { if (!g.frame || g.frame.charAt(0) === '<') continue; try { let h = await (await fetch(g.frame)).text(); let m = /<title>([^<]*)/.exec(h); if (!m || m[1] !== g.name) out.push(g.id + ':' + (m ? m[1] : '没标题')); } catch (e) { out.push(g.id + ':读不到'); } } return JSON.stringify(out); })()`));
+                if (t.length) bad.push('网页标题跟名字不一样：' + t.join('、'));
+            }
+            await N.close();
+            report('MG3 小游戏目录玩时锁住不抢键盘、网页标题对', bad.length === 0, bad.join(' / '));
+        }
+
         if (want('MG2')) {
             // MG2 小游戏里 Esc 一次退一层：教程卡、规则页回列表、列表页回大厅
             const bad = [];

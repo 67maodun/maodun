@@ -51,7 +51,7 @@ button.on{border-color:var(--g);background:#3a2f0c}
 <div id="top"><b>生命游戏</b><span id="st"></span><button id="hb" style="font-size:12px;padding:3px 9px">怎么玩</button></div>
 <div id="msg"></div>
 <div id="wrap"><canvas id="c"></canvas><div id="help"></div></div>
-<div class="row"><button id="play" class="y">开始</button><button id="one">走一步</button><button id="spd">速度 中</button><button id="rand">随机</button><button id="clr">清空</button><button id="list">发现</button></div>
+<div class="row"><button id="play" class="y">开始</button><button id="one">走一步</button><button id="spd">速度 中</button><button id="rand">随机</button><button id="clr">清空</button><button id="zin">放大</button><button id="zout">缩小</button><button id="list">发现</button></div>
 <div class="row"><select id="pat"></select><select id="rule"></select></div>
 <script>
 var PAT={'自己画':null,
@@ -69,11 +69,12 @@ var PAT={'自己画':null,
 var RULES={'生命 B3/S23':[[3],[2,3]],'高命 B36/S23':[[3,6],[2,3]],'种子 B2/S':[[2],[]],'昼夜 B3678/S34678':[[3,6,7,8],[3,4,6,7,8]],'复制 B1357/S1357':[[1,3,5,7],[1,3,5,7]],'迷宫 B3/S12345':[[3],[1,2,3,4,5]]};
 var DISC={still:'第一次停下来，变成不会动的样子',osc:'第一次来回闪，变成振荡器',ship:'第一次造出会自己走的东西',p3:'找到周期 3 以上的振荡器',p15:'找到周期 15 的振荡器',dead:'全部死光了',k1:'活过 1000 代',pop:'同时活着的超过 1000 个',meth:'画不到 10 个格子，活过 200 代',gun:'滑翔机越来越多',rule:'换了一种规则'};
 var found=LS.get('life',{}),best=LS.get('lifeb',0);
-var cv=document.getElementById('c'),cx=cv.getContext('2d'),CS=7,W,H,A,B,AGE,GL,gen=0,run=false,speed=1,acc=0,curPat='自己画',rule=RULES['生命 B3/S23'],ruleName='生命 B3/S23';
+var cv=document.getElementById('c'),cx=cv.getContext('2d'),CS=11,W,H,A,B,AGE,GL,gen=0,run=false,speed=1,acc=0,curPat='自己画',rule=RULES['生命 B3/S23'],ruleName='生命 B3/S23';
 var hist=new Map(),shp=new Map(),seed=0,seedGen=0,drawnSinceGen0=0,stable=false,lastShip=0,popHist=[];
 function $(i){return document.getElementById(i)}
 function disc(k){if(found[k])return;found[k]=1;LS.set('life',found);toast('新发现：'+DISC[k],2600);S.tone(784,.15,'triangle',.08);S.tone(1046,.2,'triangle',.08,.1)}
 function setup(){var r=cv.getBoundingClientRect();cv.width=r.width*devicePixelRatio;cv.height=r.height*devicePixelRatio;W=Math.floor(r.width/CS);H=Math.floor(r.height/CS);A=new Uint8Array(W*H);B=new Uint8Array(W*H);AGE=new Uint16Array(W*H);GL=new Uint8Array(W*H)}
+function zoom(f){var n=Math.max(4,Math.min(28,Math.round(CS*f)));if(n===CS)return;var oA=A,oAGE=AGE,oW=W,oH=H;CS=n;setup();var ox=Math.floor((oW-W)/2),oy=Math.floor((oH-H)/2);for(var y=0;y<H;y++)for(var x=0;x<W;x++){var sx=x+ox,sy=y+oy;if(sx>=0&&sy>=0&&sx<oW&&sy<oH){var i=sy*oW+sx,j=y*W+x;A[j]=oA[i];AGE[j]=oAGE[i]}}}
 function reset0(){gen=0;hist.clear();shp.clear();stable=false;seed=pop();seedGen=0;popHist=[];msg('')}
 function pop(){var n=0;for(var i=0;i<A.length;i++)n+=A[i];return n}
 function msg(t,c){$('msg').textContent=t;$('msg').style.color=c||'var(--ok)'}
@@ -109,6 +110,7 @@ cv.onpointerup=cv.onpointercancel=function(){down=false;seed=pop()};
 $('play').onclick=function(){run=!run;this.textContent=run?'暂停':'开始';if(run&&gen===0){seed=pop();msg('看着它长。')}};
 $('one').onclick=function(){if(gen===0)seed=pop();step()};
 var SP=[[.25,'慢'],[1,'中'],[4,'快'],[12,'飞快']],spi=1;$('spd').onclick=function(){spi=(spi+1)%SP.length;speed=SP[spi][0];this.textContent='速度 '+SP[spi][1]};
+$('zin').onclick=function(){zoom(1.35)};$('zout').onclick=function(){zoom(1/1.35)};
 $('rand').onclick=function(){for(var i=0;i<A.length;i++){A[i]=Math.random()<.22?1:0;AGE[i]=0}curPatUsed='';reset0();seed=0};
 $('clr').onclick=function(){A.fill(0);GL.fill(0);reset0();run=false;$('play').textContent='开始'};
 var ps=$('pat');Object.keys(PAT).forEach(function(k){var o=document.createElement('option');o.textContent=k==='自己画'?'画笔：自己画':'放一个：'+k;o.value=k;ps.appendChild(o)});
