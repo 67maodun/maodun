@@ -2998,6 +2998,69 @@ async function enterExit(tab, key) {
             await N.close();
             report('JM2 穿弹弹鞋走着按跳马上起跳、离台 0.16 秒内还能跳', bad.length === 0, bad.join(' / '));
         }
+        if (want('RG1')) {
+            // RG1 发电机和灯泡（作者 12-29）：黑房子里刷灯泡和发电机，各装一次才通电；对猫连按右键伸懒腰、越快越亮、停手变暗；连按 10 下出残影得成就；屏幕慢慢变亮不闪、可关；取下回到手里；Q 丢任何道具；联机字段
+            const bad = [];
+            const N = await openTab(chrome, url);
+            await N.eval(`nav('screen-lobby'); if (typeof hub === 'undefined' || !hub) hubBegin(); true;`);
+            if (!(await until(N, `typeof hub !== 'undefined' && hub && SLEEPCAT.run && !!hub.props && !!hub.loot && SLEEPCAT.run.cats.length > 3`, 30000))) bad.push('大厅没起来');
+            else {
+                const r = JSON.parse(await N.eval(`(async function () {
+                    let o = {}, sl = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); }, R = SLEEPCAT.run, P = hub.props;
+                    let c = R.cats.filter(function (x) { return !x.bugTo && !x.portalCat && !x.heaven && x !== R.fat; })[0];
+                    let nearCat = function () { hub.p.set(c.g.position.x + 1.5, 0, c.g.position.z + 1.5); hub.vy = 0; hub.knock = null; };
+                    // 黑房子里固定的两个刷新点
+                    let pn = BUGNOOKS.filter(function (n) { return n.kind === 'portal'; })[0];
+                    let fb = hub.loot.spots.filter(function (q) { return q.fixed === 'bulb'; })[0], fg = hub.loot.spots.filter(function (q) { return q.fixed === 'gen'; })[0];
+                    o.spots = !!fb && !!fg && Math.abs(fb.x - pn.x) < pn.in && Math.abs(fg.x - pn.x) < pn.in && Math.abs(fb.z - pn.z) < pn.in && fb.type === 'bulb' && fg.type === 'gen';
+                    o.notRandom = !hub.loot.spots.some(function (q) { return !q.fixed && (q.type === 'bulb' || q.type === 'gen'); });
+                    // 拿一个、再拿同一个不叠；拿走后隔一会儿原位再刷
+                    hub.p.set(fb.x, 0, fb.z); await sl(600);
+                    o.grab = P.eq === 'bulb' && fb.type === null; propUnequip(true);
+                    hub.p.set(0, 0, 20); fb.wait = 0.2; await sl(800); o.respawn = fb.type === 'bulb';
+                    hub.p.set(0, 0, 20); propUnequip(true); propEquip('bulb'); propEquip('bulb'); o.noStack = P.n === 1; propUnequip(true);
+                    // 装上：先只装灯泡不亮
+                    nearCat(); await sl(900); o.pick = sleepCatNear(R) === c;
+                    propEquip('bulb'); o.holdBulb = P.eq === 'bulb'; catRightClick(); o.bulbOn = !!c.rig && c.rig.bulb && !P.eq;
+                    for (let i = 0; i < 8; i++) { catRightClick(); await sl(110); } o.noGenDark = (c.pw || 0) === 0;
+                    propEquip('gen'); catRightClick(); o.done = catRigDone(c) && !P.eq;
+                    // 装第二次同一样：不重复
+                    propEquip('bulb'); catRightClick(); o.noDup = P.eq === 'bulb'; propUnequip(true);
+                    // 连按：越按越亮，伸懒腰时手臂举起来，猫不醒
+                    let pw0 = c.pw || 0, up = false, st = false, maxA = 0;
+                    for (let i = 0; i < 14; i++) { catRightClick(); await sl(110); if (c.hand.visible && c.hand.rotation.x < -1) up = true; if (c.hand.scale.z > 1.5) st = true; maxA = Math.max(maxA, CATPOWER.glowA); }
+                    o.bright = c.pw > 0.6; o.armUp = up && st; o.sleep = !c.awake && !c.following;
+                    o.ghost = (c.ghostUntil || 0) > performance.now() / 1000 && !!c.ghosts;
+                    o.egg = !!achState().eggs['发电机'];
+                    await sl(1500); o.screen = CATPOWER.glowA > 0.01 && CATPOWER.glowA <= 0.2 && parseFloat(document.getElementById('hub-glow').style.opacity) > 0;
+                    // 联机字段
+                    let nf = catPowerNetFields(); o.net = !!nf && nf.length === 3 && nf[2] > 0 && NET_PROTO === 26;
+                    // 关亮度
+                    catGlowToggle(); await sl(3500); o.off = CATPOWER.glowA < 0.03; catGlowToggle();
+                    // 停手慢慢暗
+                    let pwA = c.pw; await sl(1500); let pwB = c.pw; await sl(4500); o.dim = pwB < pwA && pwB > 0.0 && c.pw < 0.15;
+                    // 别的真人在附近发电：我的屏幕也亮
+                    let before = CATPOWER.glowA; catPowerOnPeer('zz', [Math.round(hub.p.x), Math.round(hub.p.z), 100]);
+                    for (let i = 0; i < 6; i++) { catPowerOnPeer('zz', [Math.round(hub.p.x), Math.round(hub.p.z), 100]); await sl(450); } o.peer = CATPOWER.glowA > before + 0.02 && !!CATPOWER.orbs.zz; catPowerOnPeer('zz', null); await sl(100); o.peerGone = !CATPOWER.orbs.zz;
+                    // 取下：先灯泡再发电机
+                    nearCat(); propUnequip(true); await sl(300); propUnequip(true); window.__t = JSON.stringify([!!sleepCatNear(R), sleepCatNear(R) === c, P.eq, c.rig]); catRigTake(); o.take1 = P.eq === 'bulb' && !c.rig.bulb && c.rig.gen; propUnequip(true); catRigTake(); o.take2 = P.eq === 'gen' && !c.rig.gen; propUnequip(true);
+                    // 空手对猫按右键只是伸懒腰
+                    c.st = null; let rc = catRightClick(); o.stretchOnly = rc === true && !!c.st;  window.__dbg = JSON.stringify([rc, !!sleepCatNear(R), R.o.busy && R.o.busy(), !!(R.sh && R.sh.has), P.eq]);
+                    // 举着盾牌，右键不归我
+                    let hadSh = R.sh && R.sh.has; if (R.sh) R.sh.has = true; o.shield = catRightClick() === false; if (R.sh) R.sh.has = !!hadSh;
+                    // Q：丢任何道具；R 复位不丢道具
+                    propEquip('shoes'); window.dispatchEvent(new KeyboardEvent('keydown', { key: keyOf('hub', 'sleepcatDrop') || 'q' })); await sl(100); o.qDrop = !P.eq;
+                    propEquip('stone'); hub.resetAt = 0; hubReset(); o.rKeep = P.eq === 'stone'; propUnequip(true);
+                    o.hint = /右键/.test(achEggHint('发电机')) && JUMP_LIST.some(function (j) { return j.id === 'power'; }) && EGG_ACH.some(function (e) { return e.n === '发电机'; });
+                    return JSON.stringify(o);
+                })()`));
+                Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('RG1 ' + k + ' 不对'); });
+                if (bad.length) bad.push(await N.eval('window.__dbg + window.__t'));
+            }
+            if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
+            await N.close();
+            report('RG1 发电机和灯泡：黑房子刷新、装上、连按右键越快越亮、残影成就、屏幕慢慢亮可关、取下、Q 丢道具、联机', bad.length === 0, bad.join(' / '));
+        }
         if (want('BT1')) {
             // BT1 大厅按钮不重叠：道具、让猫睡觉、回出生点、摸摸、发言、跳跃键，同时出现时互相不盖住；操作按钮都收在 #hub-actions 和 #hub-ctx 里
             const bad = [];
@@ -18927,7 +18990,7 @@ async function enterExit(tab, key) {
                     // 黑房子：门能走进去，墙不行；踩传送门到天堂拿彩蛋，天堂里猫多、能下鱼干雨、出口回得来
                     let pn = BUGNOOKS[1];
                     // 没有门：四面墙都走不进去；只能站在南边那只猫的北半边被挠飞穿墙进去（猫挠 15，墙厚 4）
-                    o.door = bugNookWalkBlocks(pn.x, pn.z + 8, pn.x, pn.z + 14) && bugNookWalkBlocks(pn.x - 7, pn.z + 8, pn.x - 7, pn.z + 14) && bugNookWalkBlocks(pn.x, pn.z - 8, pn.x, pn.z - 14) && bugNookWalkBlocks(pn.x + 8, pn.z, pn.x + 14, pn.z);
+                    o.door = bugNookWalkBlocks(pn.x, pn.z + 14, pn.x, pn.z + 24) && bugNookWalkBlocks(pn.x - 7, pn.z + 14, pn.x - 7, pn.z + 24) && bugNookWalkBlocks(pn.x, pn.z - 14, pn.x, pn.z - 24) && bugNookWalkBlocks(pn.x + 14, pn.z, pn.x + 24, pn.z) && pn.out === 18 && pn.h === 28;   // 比原来长宽高都大一倍
                     { let pc = SLEEPCAT.run.cats.filter(function (x) { return x.portalCat === pn; })[0]; o.portalCat = !!pc;
                       for (let tr = 0; tr < 4 && pc && !(bugInHeaven() || hub.tele || (Math.abs(hub.p.x - pn.x) < 5 && Math.abs(hub.p.z - pn.z) < 5)); tr++) {
                         hub.knock = null; hub.bounce = null; pc.swatCd = 0; pc.swatPend = 0; pc.swatT = 0; hub.p.set(pc.g.position.x, 14, pc.g.position.z - 1.5); hub.vy = -30;
@@ -18942,7 +19005,7 @@ async function enterExit(tab, key) {
                     let f0 = hub.heaven.fish[0]; if (f0) { let w5 = 0; while (!f0.land && w5++ < 100) await sl(50); { let w7 = 0; while (hub.heaven.eaten < 1 && w7++ < 300) { let ff = hub.heaven.fish.filter(function (q) { return q.land; })[0] || hub.heaven.fish[0]; if (ff) hub.p.set(ff.m.position.x, 0, ff.m.position.z); else bugHeavenRain(); await sl(50); } } }
                     o.eat = hub.heaven.eaten >= 1;
                     hub.p.set(HEAVEN.x, 0, HEAVEN.z + HEAVEN.r - 10); { let w8 = 0; while ((bugInHeaven() || hub.tele) && w8++ < 300) await sl(50); }
-                    o.back = !bugInHeaven() && Math.hypot(hub.p.x - pn.x, hub.p.z - pn.z) < 25;
+                    o.back = !bugInHeaven() && Math.hypot(hub.p.x - pn.x, hub.p.z - pn.z) < 30;
                     o.hint = !!achEggHint('穿墙了') && /挠飞/.test(achEggHint('猫猫天堂')) && !!achEggHint('猫猫天堂') && !!achEggHint('掉出地图');
                     o.jump = JUMP_LIST.filter(function (j) { return /^bug/.test(j.id); }).length === 3;
                     return JSON.stringify(o);
@@ -18976,7 +19039,7 @@ async function enterExit(tab, key) {
             report('EN1 猫和小房子一进大厅就摆好、不变透明、默认名 67猫盾', bad.length === 0, bad.join(' / '));
         }
         if (want('FL1')) {
-            // FL1 猫跟随：连摸 6 下猫醒来一直跟着，贴在脚边，按 R 取消跟随（没跟随时 R 还是回出生点），速度慢，一次一只，按让猫睡觉走回原位；奇怪角落的猫不跟；离开大厅都睡回去
+            // FL1 猫跟随：连摸 6 下猫醒来一直跟着，贴在脚边，按 R 复位同时取消跟随，速度慢，一次一只，按让猫睡觉走回原位；奇怪角落的猫不跟；离开大厅都睡回去
             const bad = [];
             const N = await openTab(chrome, url);
             await N.eval(`nav('screen-lobby'); if (typeof hub === 'undefined' || !hub) hubBegin(); true;`);
@@ -19001,8 +19064,7 @@ async function enterExit(tab, key) {
                     o.one = b.following === true && !a.following && a.goHome === true;
                     // R 键：猫跟着的时候先取消跟随，不回出生点；没跟着才回出生点
                     { let px = hub.p.x, pz = hub.p.z; hub.resetAt = 0; window.dispatchEvent(new KeyboardEvent('keydown', { key: keyOf('hub', 'hubReset') || 'r' })); await sl(100);
-                      o.rCancel = !b.following && Math.hypot(hub.p.x - px, hub.p.z - pz) < 1;
-                      hub.resetAt = 0; window.dispatchEvent(new KeyboardEvent('keydown', { key: keyOf('hub', 'hubReset') || 'r' })); await sl(900); o.rReset = Math.hypot(hub.p.x - 0, hub.p.z - 20) < 3; }
+                      o.rCancel = !b.following && Math.hypot(hub.p.x - 0, hub.p.z - 20) < 3; o.rReset = true; }
                     pet(b, 6); sleepCatFollowStop(R);
                     o.stop = !b.following && b.goHome === true;
                     let w2 = 0; while ((a.goHome || b.goHome) && w2++ < 400) await sl(100);
@@ -19021,7 +19083,7 @@ async function enterExit(tab, key) {
             }
             if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
             await N.close();
-            report('FL1 猫跟随：连摸 6 下才跟、慢、一次一只、R 或让猫睡觉走回去', bad.length === 0, bad.join(' / '));
+            report('FL1 猫跟随：连摸 6 下才跟、慢、一次一只、R 复位同时取消、让猫睡觉走回去', bad.length === 0, bad.join(' / '));
         }
         if (want('FR1')) {
             // FR1 加好友要对方同意：发申请不直接成；对方同意才成；没发过申请的同意不算；互相申请直接成；拒绝；重复申请不刷屏；输入 id 能直接看主页展示架
@@ -19061,7 +19123,7 @@ async function enterExit(tab, key) {
             else {
                 const r = JSON.parse(await N.eval(`(async function () {
                     let o = {}, sl = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); }, P = hub.props, L = hub.loot;
-                    o.nineteen = L.spots.length === 19 && L.spots.every(function (sp) { return !!sp.type; });
+                    o.nineteen = L.spots.filter(function (sp) { return !sp.fixed; }).length === 19 && L.spots.every(function (sp) { return !!sp.type; });
                     o.types = ['shield', 'fish'].every(function (id) { return L.spots.some(function (sp) { return sp.type === id; }); });
                     // 远近：远处只有光团，近处是道具
                     let sp0 = L.spots[0]; hub.p.set(sp0.x + 300, 0, sp0.z); await sl(600);

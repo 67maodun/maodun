@@ -116,6 +116,7 @@
             SLEEPCAT.run = null;
             if (R.raf) cancelAnimationFrame(R.raf);
             if (typeof EGGX !== 'undefined') { EGGX.win = null; if (EGGX.clockBtn && EGGX.clockBtn.parentNode) EGGX.clockBtn.parentNode.removeChild(EGGX.clockBtn); EGGX.clockBtn = null; if (EGGX.xh && EGGX.xh.parentNode) EGGX.xh.parentNode.removeChild(EGGX.xh); EGGX.xh = null; }
+            if (typeof catPowerStop === 'function') catPowerStop();
             R.cats.forEach(function (c) { if (c.g.parent) c.g.parent.remove(c.g); if (c.arm && c.arm.parent) c.arm.parent.remove(c.arm); });
             if (R.hint && R.hint.parentNode) R.hint.parentNode.removeChild(R.hint);
             if (R.sh) { if (R.sh.item && R.sh.item.parent) R.sh.item.parent.remove(R.sh.item); if (R.sh.mesh && R.sh.mesh.parent) R.sh.mesh.parent.remove(R.sh.mesh); if (R.sh.btn && R.sh.btn.parentNode) R.sh.btn.parentNode.removeChild(R.sh.btn); if (R.sh.dbtn && R.sh.dbtn.parentNode) R.sh.dbtn.parentNode.removeChild(R.sh.dbtn); if (R.sh.plat && R.sh.plat.parent) R.sh.plat.parent.remove(R.sh.plat); if (R.sh.cdEl && R.sh.cdEl.parentNode) R.sh.cdEl.parentNode.removeChild(R.sh.cdEl); }
@@ -157,6 +158,7 @@
             R.hint.style.display = show ? 'block' : 'none';
             if (R.o.follow && p) sleepCatFollowTick(R, dt, now / 1000, p);
             R.cats.forEach(function (c) { sleepCatAnim(c, dt, now / 1000); });
+            if (typeof catPowerTick === 'function' && typeof hub !== 'undefined' && hub && R.o.follow) catPowerTick(R, dt, now / 1000);
             if (R.ghostT > 0) R.ghostT -= dt;
             if (p) R.cats.forEach(function (c) { let dd = Math.hypot(c.g.position.x - p.x, c.g.position.z - p.z); c.g.visible = dd < 60 || !!c.following; c.far = c.following ? false : dd > 30; c.farz = c.following ? true : dd > 55; c.sh.visible = !c.far; c.tail.visible = !c.far; c.eyes.forEach(function (e) { e.visible = !c.far; }); });
             if (p) {
@@ -358,7 +360,7 @@
         }
         keyRegister('all', 'sleepcat', 'v', '摸猫、喂猫', null);
         keyRegister('hub', 'catSleep', 'x', '让猫睡觉', function (e) { if (SLEEPCAT.run && SLEEPCAT.run.cats.some(function (c) { return c.following; })) { sleepCatFollowStop(SLEEPCAT.run); if (e && e.preventDefault) e.preventDefault(); } });
-        keyRegister('hub', 'sleepcatDrop', 'q', '丢盾', function (e) { if (sleepCatShieldDrop() && e && e.preventDefault) e.preventDefault(); });
+        keyRegister('hub', 'sleepcatDrop', 'q', '丢盾和丢手里的道具', function (e) { if ((sleepCatShieldDrop() || (typeof propDrop === 'function' && propDrop())) && e && e.preventDefault) e.preventDefault(); });
         (function () {
             let k = keyEntry('all', 'sleepcat');
             if (k) k.def = 'v';   // 猫盾工业那份先登记了回车，这里改成全游戏没人用的 V，跟聊天不抢

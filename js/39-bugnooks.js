@@ -2,7 +2,7 @@
         //    平时走路进不去，只能被打进去；里面能站能走，穿墙出来；掉进软垫会弹回来。主游戏其他墙照旧推不进（hubKnockOk 不管这里）。
         const BUGNOOKS = [
             { id: 'wall', kind: 'room', x: -170, z: -40, cat: [-170, -18], wall: 0x8d8a82, floor: 0xffe082, egg: '穿墙了', jump: '大厅西边：怪墙' },
-            { id: 'portal', kind: 'portal', x: -170, z: 60, catSpot: [-170, 72], wall: 0x141418, floor: 0x1b1b22, egg: '猫猫天堂', jump: '大厅西边：黑房子' },
+            { id: 'portal', kind: 'portal', x: -170, z: 60, in: 10, out: 18, h: 28, catSpot: [-170, 81], wall: 0x141418, floor: 0x1b1b22, egg: '猫猫天堂', jump: '大厅西边：黑房子' },
             { id: 'pad', kind: 'pad', x: -225, z: 10, cat: [-203, 10], wall: 0x4fc3f7, floor: 0x81d4fa, egg: '掉出地图', jump: '大厅西边：圆软垫' }
         ];
         const BUG_IN = 5, BUG_OUT = 9, BUG_PAD = 7, BUG_FENCE = 10;
@@ -12,7 +12,7 @@
                 let n = BUGNOOKS[i], dx = Math.abs(x - n.x), dz = Math.abs(z - n.z);
                 if (n.kind === 'room') { if (dx < BUG_IN && dz < BUG_IN) return 'in'; if (dx < BUG_OUT && dz < BUG_OUT) return 'ring'; }
                 else if (n.kind === 'portal') {   // 黑房子：四面都是墙没有门，走不进去，只能被南边那只猫挠飞穿墙进去（作者 12-29）
-                    if (dx < BUG_OUT && dz < BUG_OUT && !(dx < BUG_IN && dz < BUG_IN)) return 'ring';
+                    if (dx < n.out && dz < n.out && !(dx < n.in && dz < n.in)) return 'ring';
                 } else { let d = Math.hypot(x - n.x, z - n.z); if (d < BUG_PAD) return 'in'; if (d < BUG_FENCE) return 'ring'; }
             }
             return null;
@@ -98,13 +98,13 @@
             if (cb) setTimeout(cb, on ? 380 : 0);
         }
         function bugPortalBuild(n) {
-            let h = 14, t = BUG_OUT - BUG_IN, parts = [];
-            parts.push({ geo: new THREE.BoxGeometry(BUG_OUT * 2, 0.4, BUG_OUT * 2), col: n.floor, y: 0.2 });
-            parts.push({ geo: new THREE.BoxGeometry(BUG_OUT * 2, h, t), col: n.wall, y: h / 2, z: -(BUG_OUT + BUG_IN) / 2 });
-            parts.push({ geo: new THREE.BoxGeometry(t, h, BUG_IN * 2), col: n.wall, y: h / 2, x: -(BUG_OUT + BUG_IN) / 2 });
-            parts.push({ geo: new THREE.BoxGeometry(t, h, BUG_IN * 2), col: n.wall, y: h / 2, x: (BUG_OUT + BUG_IN) / 2 });
-            parts.push({ geo: new THREE.BoxGeometry(BUG_OUT * 2, h, t), col: n.wall, y: h / 2, z: (BUG_OUT + BUG_IN) / 2 });   // 南墙：整面，没有门
-            parts.push({ geo: new THREE.BoxGeometry(BUG_OUT * 2 + 1, 1.2, BUG_OUT * 2 + 1), col: 0x0c0c10, y: h + 0.6 });   // 屋顶
+            let h = n.h, BO = n.out, BI = n.in, t = BO - BI, parts = [];
+            parts.push({ geo: new THREE.BoxGeometry(BO * 2, 0.4, BO * 2), col: n.floor, y: 0.2 });
+            parts.push({ geo: new THREE.BoxGeometry(BO * 2, h, t), col: n.wall, y: h / 2, z: -(BO + BI) / 2 });
+            parts.push({ geo: new THREE.BoxGeometry(t, h, BI * 2), col: n.wall, y: h / 2, x: -(BO + BI) / 2 });
+            parts.push({ geo: new THREE.BoxGeometry(t, h, BI * 2), col: n.wall, y: h / 2, x: (BO + BI) / 2 });
+            parts.push({ geo: new THREE.BoxGeometry(BO * 2, h, t), col: n.wall, y: h / 2, z: (BO + BI) / 2 });   // 南墙：整面，没有门
+            parts.push({ geo: new THREE.BoxGeometry(BO * 2 + 1, 1.2, BO * 2 + 1), col: 0x0c0c10, y: h + 0.6 });   // 屋顶
             let m = sleepCatMerge(parts); m.position.set(n.x, 0, n.z); m.frustumCulled = false; scene.add(m); (hub.bugMeshes = hub.bugMeshes || []).push(m);
             // 地上转着的传送门：自己亮（不受光），转着转着变色
             let sw2 = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 0.3, 20), new THREE.MeshBasicMaterial({ color: 0xff80ab }));
@@ -172,7 +172,7 @@
             if (H.rainCd > 0) H.rainCd -= dt;
             if (!inH) { H.fish.forEach(function (f) { f.m.visible = false; }); return; }
             if (!hub.tele && Math.hypot(hub.p.x - (HEAVEN.x), hub.p.z - (HEAVEN.z + HEAVEN.r - 10)) < 3.4 && hub.p.y < 4) {
-                let pn = n; bugTeleport(pn.x, pn.z + BUG_OUT + 5, function () { blazeFlash('回大厅了'); });
+                let pn = n; bugTeleport(pn.x, pn.z + pn.out + 5, function () { blazeFlash('回大厅了'); });
             }
             // 下雨：每秒 5 条，从天上掉下来
             if (H.rain > 0) {

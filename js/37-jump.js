@@ -11,6 +11,7 @@
             { id: 'bug0', name: '大厅西边：怪墙', tip: '跳到猫身上，猫会把你打进去，黑房子是走进去', go: function () { nav('screen-lobby'); bugJump(0); } },
             { id: 'bug1', name: '大厅西边：黑房子', tip: '黑房子没有门，跳到南边那只猫的北半边，被挠穿墙进去', go: function () { nav('screen-lobby'); bugJump(1); } },
             { id: 'bug2', name: '大厅西边：圆软垫', tip: '跳到猫身上，猫会把你打进去，黑房子是走进去', go: function () { nav('screen-lobby'); bugJump(2); } },
+            { id: 'power', name: '大厅：发电机和灯泡', tip: '已经给身边的猫装好了，站近对着猫使劲连按右键，屏幕会慢慢变亮', go: function () { nav('screen-lobby'); setTimeout(function () { if (!hub || !SLEEPCAT.run) return; let c = SLEEPCAT.run.cats.filter(function (x) { return !x.bugTo && !x.portalCat && !x.heaven; })[0]; if (!c) return; c.rig = { gen: true, bulb: true }; catRigShow(c); hub.p.set(c.g.position.x + 4, 0, c.g.position.z + 5); }, 1500); } },
             { id: 'catsink', name: '大厅：陷进猫里掉出地图', tip: '拿着盾踩猫的头，陷下去掉进云下面的小房间，绿弹簧弹回来', go: function () { nav('screen-lobby'); setTimeout(function () { if (!hub) return; bugSecretGo('head'); }, 1500); } },
             { id: 'proto', name: '打开测试页 proto/', tip: '还没做完的试玩放那里', go: function () { location.href = 'proto/'; } },
             { id: 'egg', name: '大厅：成就页彩蛋提示', tip: '没拿到的彩蛋有一句提示', go: function () { openAchievements('ach'); } }

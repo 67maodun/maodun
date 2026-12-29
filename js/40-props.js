@@ -9,7 +9,9 @@
             { id: 'stone', name: '大石头', tip: '拿着变重，踩猫打得更远，自己走慢一点也不容易被打飞', col: 0xcfd8dc },
             { id: 'chicken', name: '鸡腿', tip: '挥一下把路人打开，也可以吃掉，吃的时候自己往后退一小步', col: 0xffb74d },
             { id: 'fish', name: '小鱼干', tip: '拿去喂头上有小鱼干气泡的猫', col: 0xffe082 },
-            { id: 'shield', name: '盾牌', tip: '举起来挡猫的一爪', col: 0xffd54f }
+            { id: 'shield', name: '盾牌', tip: '举起来挡猫的一爪', col: 0xffd54f },
+            { id: 'bulb', name: '灯泡', tip: '对睡觉的猫按右键装上，要和发电机一起才亮', col: 0xfff176, fixed: true },
+            { id: 'gen', name: '发电机', tip: '对睡觉的猫按右键装上，要和灯泡一起才发电', col: 0xffa726, fixed: true }
         ];
         const LOOT_SPOTS = [[-20, -30], [-45, -45], [-72, -18], [-98, 12], [-62, 42], [-32, 72], [2, 98], [34, 112], [72, 92], [98, 62], [102, 26], [86, -22], [62, -48], [-104, -48], [-124, 36], [-88, 84], [-12, -78], [12, 52], [-132, -12]];
         const PROP_STACK_MAX = 3;   // 同种道具最多叠 3 个
@@ -53,6 +55,26 @@
                 parts.push({ geo: new THREE.CylinderGeometry(0.4, 0.55, 3.2, 8), col: 0xfff3e0, y: 1.0, x: -0.6, rz: 0.3 });
                 parts.push({ geo: new THREE.SphereGeometry(0.7, 8, 6), col: 0xfff3e0, y: -0.5, x: -1.0 });
                 parts.push({ geo: new THREE.SphereGeometry(0.7, 8, 6), col: 0xfff3e0, y: -0.2, x: -1.6 });
+            } else if (id === 'bulb') {   // 灯泡：灰灯头、螺纹、大玻璃球、里面一圈灯丝
+                parts.push({ geo: new THREE.CylinderGeometry(0.9, 0.9, 0.5, 10), col: 0x757575, y: 0.5 });
+                parts.push({ geo: new THREE.CylinderGeometry(1.1, 1.1, 0.3, 10), col: 0x9e9e9e, y: 1.0 });
+                parts.push({ geo: new THREE.CylinderGeometry(1.2, 1.0, 0.9, 10), col: 0xbdbdbd, y: 1.6 });
+                parts.push({ geo: new THREE.SphereGeometry(2.0, 14, 12), col: 0xfff59d, y: 3.9 });
+                parts.push({ geo: new THREE.TorusGeometry(0.6, 0.12, 5, 12), col: 0xff9800, y: 3.7 });
+                parts.push({ geo: new THREE.CylinderGeometry(0.1, 0.1, 1.6, 5), col: 0x8d6e63, y: 2.6, x: -0.35 });
+                parts.push({ geo: new THREE.CylinderGeometry(0.1, 0.1, 1.6, 5), col: 0x8d6e63, y: 2.6, x: 0.35 });
+            } else if (id === 'gen') {   // 发电机：橙色方盒、侧面转轮和摇把、正面黄色闪电牌、顶上一排散热条
+                parts.push({ geo: new THREE.BoxGeometry(3.6, 2.6, 2.8), col: 0xff9800, y: 1.7 });
+                parts.push({ geo: new THREE.BoxGeometry(3.8, 0.4, 3.0), col: 0xe65100, y: 3.1 });
+                for (let k = 0; k < 3; k++) parts.push({ geo: new THREE.BoxGeometry(2.6, 0.16, 0.3), col: 0x5d4037, y: 3.4, z: -0.8 + k * 0.8 });
+                parts.push({ geo: new THREE.BoxGeometry(1.5, 1.5, 0.2), col: 0xffeb3b, y: 1.8, z: 1.5 });
+                let b1 = new THREE.BoxGeometry(0.35, 1.0, 0.1); b1.rotateZ(0.5); parts.push({ geo: b1, col: 0x37474f, y: 2.0, z: 1.62, x: 0.15 });
+                let b2 = new THREE.BoxGeometry(0.35, 0.8, 0.1); b2.rotateZ(-0.5); parts.push({ geo: b2, col: 0x37474f, y: 1.45, z: 1.62, x: -0.1 });
+                let wl = new THREE.CylinderGeometry(1.2, 1.2, 0.4, 12); wl.rotateZ(Math.PI / 2); parts.push({ geo: wl, col: 0x78909c, y: 1.9, x: -2.0 });
+                parts.push({ geo: new THREE.BoxGeometry(0.3, 0.3, 1.6), col: 0x37474f, y: 1.9, x: -2.3, z: 0.7 });
+                parts.push({ geo: new THREE.SphereGeometry(0.35, 6, 5), col: 0xd32f2f, y: 1.9, x: -2.3, z: 1.5 });
+                parts.push({ geo: new THREE.BoxGeometry(0.7, 0.4, 0.7), col: 0x424242, y: 0.2, x: -1.3, z: -0.9 });
+                parts.push({ geo: new THREE.BoxGeometry(0.7, 0.4, 0.7), col: 0x424242, y: 0.2, x: 1.3, z: 0.9 });
             } else if (id === 'fish') {   // 小鱼干：竖着立的干鱼，扁身子、分叉的尾巴、眼睛、几道纹
                 let body = new THREE.SphereGeometry(1, 12, 10); body.scale(1.1, 2.3, 0.55);
                 parts.push({ geo: body, col: 0xd9a35c, y: 4.2 });
@@ -93,7 +115,7 @@
         function lootRoll(forceNeed) {
             let L = hub.loot, have = {}; L.spots.forEach(function (sp) { if (sp.type) have[sp.type] = 1; });
             if (forceNeed) { if (!have.shield && lootTypeOk('shield')) return 'shield'; if (!have.fish && lootTypeOk('fish')) return 'fish'; }
-            let pool = PROPS.filter(function (d) { return lootTypeOk(d.id); });
+            let pool = PROPS.filter(function (d) { return !d.fixed && lootTypeOk(d.id); });
             return pool[Math.floor(Math.random() * pool.length)].id;
         }
         function lootSetType(sp, type) {
@@ -106,12 +128,18 @@
             let L = hub.loot = { spots: [], pts: null, t: 0 };
             LOOT_SPOTS.forEach(function (q) { if (typeof bugNookPart === 'function' && (bugNookPart(q[0], q[1]) || bugNookPart(q[0] + 8, q[1]) || bugNookPart(q[0] - 8, q[1]) || bugNookPart(q[0], q[1] + 8) || bugNookPart(q[0], q[1] - 8))) return;   // 彩蛋圈里和圈边上不刷
                 L.spots.push({ x: q[0], z: q[1], type: null, g: null, a: 0, orb: 0, wait: 0 }); });
+            // 黑房子里固定刷灯泡和发电机，拿走隔一会儿原位再刷
+            (typeof BUGNOOKS !== 'undefined' ? BUGNOOKS : []).forEach(function (n) {
+                if (n.kind !== 'portal') return;
+                L.spots.push({ x: n.x - 6, z: n.z - 6, type: null, g: null, a: 0, orb: 0, wait: 0, fixed: 'bulb' });
+                L.spots.push({ x: n.x + 6, z: n.z - 6, type: null, g: null, a: 0, orb: 0, wait: 0, fixed: 'gen' });
+            });
             let geo = new THREE.BufferGeometry(), pos = new Float32Array(L.spots.length * 3), col = new Float32Array(L.spots.length * 3);
             L.spots.forEach(function (sp, i) { pos[i * 3] = sp.x; pos[i * 3 + 1] = 5; pos[i * 3 + 2] = sp.z; });
             geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
             L.pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 13, map: lootGlowTex(), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true }));
             L.pts.frustumCulled = false; scene.add(L.pts); (hub.bugMeshes = hub.bugMeshes || []).push(L.pts);
-            L.spots.forEach(function (sp) { lootSetType(sp, lootRoll(false)); });
+            L.spots.forEach(function (sp) { lootSetType(sp, sp.fixed || lootRoll(false)); });
             // 一开始就保证有盾和鱼干（要是今天还能喂）
             lootEnsure();
         }
@@ -119,7 +147,7 @@
             let L = hub.loot, have = {}; L.spots.forEach(function (sp) { if (sp.type) have[sp.type] = 1; });
             ['shield', 'fish'].forEach(function (id) {
                 if (have[id] || !lootTypeOk(id)) return;
-                let sp = L.spots.filter(function (x) { return x.type && x.type !== 'shield' && x.type !== 'fish'; })[0] || L.spots.filter(function (x) { return !x.type; })[0];
+                let sp = L.spots.filter(function (x) { return !x.fixed && x.type && x.type !== 'shield' && x.type !== 'fish'; })[0] || L.spots.filter(function (x) { return !x.fixed && !x.type; })[0];
                 if (sp) lootSetType(sp, id);
             });
         }
@@ -142,7 +170,7 @@
                 let d = Math.hypot(hub.p.x - sp.x, hub.p.z - sp.z);
                 if (!sp.type) {
                     sp.wait -= dt;
-                    if (sp.wait <= 0) lootSetType(sp, lootRoll(true));
+                    if (sp.wait <= 0) lootSetType(sp, sp.fixed || lootRoll(true));
                     pa[i * 3] = pa[i * 3 + 1] = pa[i * 3 + 2] = 0; return;
                 }
                 let def = PROPS.filter(function (x) { return x.id === sp.type; })[0];
@@ -155,9 +183,9 @@
                     lootSetAlpha(sp.g, sp.a); sp.g.position.y = 4 + Math.sin(t * 2 + i) * 0.5; sp.g.rotation.y = t * 1.1 + i;
                     if (sp.g.userData.bl) sp.g.userData.bl.rotation.y = t * 5;
                 }
-                if (d < 5 && hub.p.y < 8 && !hub.tele && !hub.bounce && lootTypeOk(sp.type) && !(sp.type !== 'fish' && sp.type !== 'shield' && P && P.eq === sp.type && P.n >= PROP_STACK_MAX)) {
+                if (d < 5 && hub.p.y < 8 && !hub.tele && !hub.bounce && lootTypeOk(sp.type) && !(sp.type !== 'fish' && sp.type !== 'shield' && P && P.eq === sp.type && (P.n >= PROP_STACK_MAX || sp.fixed))) {
                     let id = sp.type;
-                    if (lootGrab(id)) { lootSetType(sp, null); sp.wait = 22 + Math.random() * 20; pa[i * 3] = pa[i * 3 + 1] = pa[i * 3 + 2] = 0; }
+                    if (lootGrab(id)) { lootSetType(sp, null); sp.wait = sp.fixed ? 12 : 22 + Math.random() * 20; pa[i * 3] = pa[i * 3 + 1] = pa[i * 3 + 2] = 0; }
                 }
             });
             L.pts.geometry.attributes.color.needsUpdate = true;
@@ -194,7 +222,7 @@
         function propEquip(id) {
             let P = hub.props, dn = PROPS.filter(function (x) { return x.id === id; })[0];
             if (P.eq === id) {   // 同种：叠一个
-                if (P.n >= PROP_STACK_MAX) return;
+                if (P.n >= PROP_STACK_MAX || dn.fixed) return;   // 灯泡和发电机不叠
                 P.n++; if (id === 'chicken') P.uses += 3; if (id === 'hat') P.fuel = propFlyMax();
                 try { blazeFlash('又拿了一个' + dn.name + '，现在 ' + P.n + ' 个'); sfxPlay([660, 880, 1100], 0.14, 0.07, 'sine'); } catch (e) { }
                 propHud(); return;
@@ -204,6 +232,8 @@
             if (id === 'shoes') { g = new THREE.Group(); let m = propModel('shoes'); m.scale.setScalar(0.25); g.add(m); g.position.y = 0.4; }
             else if (id === 'hat') { g = new THREE.Group(); let cap = propModel('hat'); cap.scale.setScalar(0.5); g.add(cap); let bl = propBlades(); bl.scale.setScalar(0.6); bl.position.y = 2.6; g.add(bl); g.userData.bl = bl; g.position.y = propBodyTop() - 0.4; }
             else if (id === 'stone') { g = new THREE.Group(); let m = propModel('stone'); m.scale.setScalar(0.45); g.add(m); g.position.set(0, 2.6, 3.4); }
+            else if (id === 'bulb') { g = new THREE.Group(); let m = propModel('bulb'); m.scale.setScalar(0.38); g.add(m); g.position.set(3.2, 2.0, 1.4); }
+            else if (id === 'gen') { g = new THREE.Group(); let m = propModel('gen'); m.scale.setScalar(0.34); g.add(m); g.position.set(0, 2.2, 3.6); }
             else if (id === 'chicken') { g = new THREE.Group(); let m = propModel('chicken'); m.scale.setScalar(0.4); m.rotation.z = -0.4; g.add(m); g.position.set(3.2, 2.2, 1.4); P.chick = g; }
             if (g) { hub.mesh.add(g); P.vis = g; }
             let d = PROPS.filter(function (x) { return x.id === id; })[0];
@@ -215,6 +245,11 @@
             if (P.vis && P.vis.parent) P.vis.parent.remove(P.vis); P.vis = null; P.eq = null; P.n = 0; P.chick = null;
             if (!silent) { try { blazeFlash('放下了'); } catch (e) { } }
             propHud();
+        }
+        // Q：丢掉手里的道具（盾牌走自己的丢法）。灯泡和发电机丢了会回原来的刷新点再刷
+        function propDrop() {
+            let P = hub && hub.props; if (!P || !P.eq) return false;
+            propUnequip(); return true;
         }
         function propUse() {
             let P = hub && hub.props; if (!P || !P.eq) return false;

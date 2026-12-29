@@ -647,7 +647,8 @@
             bc.postMessage({
                 type: 'HUB_ME', target: '*', sender: gState.id,
                 x: Math.round(hub.p.x), y: +hub.p.y.toFixed(1), z: Math.round(hub.p.z),
-                fx: +hub.faceDir.x.toFixed(2), fz: +hub.faceDir.z.toFixed(2), hid: (typeof bugHidden === 'function' && bugHidden()) ? 1 : 0
+                fx: +hub.faceDir.x.toFixed(2), fz: +hub.faceDir.z.toFixed(2), hid: (typeof bugHidden === 'function' && bugHidden()) ? 1 : 0,
+                gl: (typeof catPowerNetFields === 'function' ? catPowerNetFields() : null) || undefined
             });
         }
         // C7：房间里重名的情况变了，大厅里别的真人头顶的名字重画一遍
@@ -676,6 +677,7 @@
                     faceDir: { x: m.fx || 0, z: m.fz || 1 }, animT: 0, spd: 0
                 };
             }
+            if (typeof catPowerOnPeer === 'function') catPowerOnPeer(m.sender, m.gl);
             if (!!w.hid !== !!m.hid) w.p.set(m.x, m.y || 0, m.z);   // 钻进隐藏房间、出来：不从半个广场滑过去，直接到位
             w.hid = !!m.hid;
             w.target = { x: m.x, y: m.y || 0, z: m.z };
@@ -870,17 +872,19 @@
             let b = document.getElementById('hub-reset-btn'); if (b) { b.style.opacity = '0.45'; setTimeout(function () { if (b) b.style.opacity = '1'; }, 6000); }
             return true;
         }
+        // 复位同时让跟着的猫回去睡（作者 12-29：R 就是复位键，不是单独的取消键）
+        function hubUnfollowCats() { if (typeof SLEEPCAT !== 'undefined' && SLEEPCAT.run && SLEEPCAT.run.cats.some(function (c) { return c.following; })) sleepCatFollowStop(SLEEPCAT.run); }
         function hubResetBtnMake() {
             if (document.getElementById('hub-reset-btn')) return;
             let b = document.createElement('button'); b.id = 'hub-reset-btn'; b.type = 'button';
             b.style.cssText = 'position:fixed; right:14px; bottom:210px; z-index:40; padding:8px 12px; border:2px solid #fff; border-radius:18px; background:#26a69a; color:#fff; font:bold 14px system-ui,sans-serif; box-shadow:0 2px 6px rgba(0,0,0,.35); cursor:pointer;';
             b.innerText = '回出生点 ' + String(keyOf('hub', 'hubReset') || 'r').toUpperCase();
-            b.onclick = function () { if (typeof SLEEPCAT !== 'undefined' && SLEEPCAT.run && SLEEPCAT.run.cats.some(function (c) { return c.following; })) sleepCatFollowStop(SLEEPCAT.run); else hubReset(); };
+            b.onclick = function () { hubUnfollowCats(); hubReset(); };
             document.body.appendChild(b);
         }
         // 猫在跟着你的时候，这个键先取消跟随；没有猫跟着才回出生点
-keyRegister('hub', 'hubReset', 'r', '回出生点，猫跟着时先让猫回去睡', function (e) {
-            if (typeof SLEEPCAT !== 'undefined' && SLEEPCAT.run && SLEEPCAT.run.cats.some(function (c) { return c.following; })) { sleepCatFollowStop(SLEEPCAT.run); if (e && e.preventDefault) e.preventDefault(); return; }
+keyRegister('hub', 'hubReset', 'r', '回出生点，也让跟着的猫回去睡', function (e) {
+            hubUnfollowCats();
             if (hub && hubReset() && e && e.preventDefault) e.preventDefault();
         });
         // 大厅的操作按钮收进两个固定区域（作者 12-28：按钮别重复、别互相盖住）：
