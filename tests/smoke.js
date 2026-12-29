@@ -2837,6 +2837,9 @@ async function enterExit(tab, key) {
                 // 每个台子：从四边的侧面外 1.5 处、脚在顶面下 1 的高度往台子里走，要上得去
                 const n = await N.eval(`hub.platforms.length`);
                 for (let i = 0; i < n; i++) for (const side of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+                    // 起点离别的台子侧墙太近（路线是随机的，两块台子可以挨得很近）就跳过这一边：那是被邻居的墙挡住，不是这块台子的问题
+                    const blocked = await N.eval(`(function () { let p = hub.platforms[${i}], x = p.x + ${side[0]} * (p.half + 1.5), z = p.z + ${side[1]} * (p.half + 1.5); return hub.platforms.some(function (q, k) { return k !== ${i} && q.y > p.y - 1 && Math.abs(x - q.x) < q.half + HUB_PLAT_PAD + 0.6 && Math.abs(z - q.z) < q.half + HUB_PLAT_PAD + 0.6; }); })()`);
+                    if (blocked) continue;
                     await N.eval(`(function () { let p = hub.platforms[${i}]; hub.knock = null; hub.bounce = null; hub.tele = null; hub.vy = 0;
                         hub.p.set(p.x + ${side[0]} * (p.half + 1.5), p.y - 1, p.z + ${side[1]} * (p.half + 1.5));
                         window.__pkTarget = p; window.__pkDir = [${-side[0]}, ${-side[1]}];
