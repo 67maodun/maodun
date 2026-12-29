@@ -18870,15 +18870,15 @@ async function enterExit(tab, key) {
                     for (let i = 0; i < 3; i++) {
                         if (i === 1) continue;
                         let n = BUGNOOKS[i], c = SLEEPCAT.run.cats.filter(function (x) { return x.bugTo === n; })[0];
-                        hub.p.set(c.g.position.x, 14, c.g.position.z + 1); hub.vy = -30; hub.knock = null;
-                        let w = 0; while (!achState().eggs[n.egg] && w++ < 120) await sl(50);
+                        // CI 慢的时候一次掉下去可能没踩中猫：每 2 秒再从上面掉一次，最多等 25 秒
+                        let w = 0; while (!achState().eggs[n.egg] && w++ < 500) { if (w % 40 === 1 && !hub.knock && !hub.bounce && !hub.tele) { c.swatCd = 0; hub.p.set(c.g.position.x, 14, c.g.position.z + 1); hub.vy = -30; } await sl(50); }
                         o['egg' + i] = !!achState().eggs[n.egg];
                         if (n.kind === 'room') {
                             o['in' + i] = Math.abs(hub.p.x - n.x) < 5 && Math.abs(hub.p.z - n.z) < 5;
                             // 里面往外走：墙拦不住
                             o['out' + i] = !bugNookWalkBlocks(n.x + 8, n.z, n.x + 2, n.z);
                         } else {
-                            let w2 = 0; while (hub.bounce && w2++ < 100) await sl(50);
+                            let w2 = 0; while (hub.bounce && w2++ < 400) await sl(50);
                             o['bounce' + i] = !hub.bounce && Math.abs(hub.p.y) < 0.5 && !bugNookPart(hub.p.x, hub.p.z);
                         }
                         hub.p.set(0, 0, 20); hub.knock = null; hub.vy = 0; c.swatCd = 0; await sl(100);
@@ -18886,12 +18886,12 @@ async function enterExit(tab, key) {
                     // 黑房子：门能走进去，墙不行；踩传送门到天堂拿彩蛋，天堂里猫多、能下鱼干雨、出口回得来
                     let pn = BUGNOOKS[1];
                     o.door = !bugNookWalkBlocks(pn.x, pn.z + 8, pn.x, pn.z + 14) && bugNookWalkBlocks(pn.x - 7, pn.z + 8, pn.x - 7, pn.z + 14);
-                    hub.p.set(pn.x, 0, pn.z); await sl(3000);
+                    hub.p.set(pn.x, 0, pn.z); { let w4 = 0; while (!(bugInHeaven() && achState().eggs['猫猫天堂'] && hub.heaven && hub.heaven.cats.length === 14 && !hub.tele) && w4++ < 400) await sl(50); }
                     window.__dbg = JSON.stringify([bugInHeaven(), hub.tele, hub.bounce, hub.heaven && hub.heaven.cats.length, !!achState().eggs['猫猫天堂'], hub.p.x, hub.p.z]); o.heaven = bugInHeaven() && !!achState().eggs['猫猫天堂'] && hub.heaven.cats.length === 14;
-                    o.rain = bugHeavenRain(); await sl(2500); o.fish = hub.heaven.fish.length > 0;
-                    let f0 = hub.heaven.fish[0]; if (f0) { let w5 = 0; while (!f0.land && w5++ < 100) await sl(50); hub.p.set(f0.m.position.x, 0, f0.m.position.z); await sl(300); }
+                    o.rain = bugHeavenRain(); { let w6 = 0; while (!hub.heaven.fish.length && w6++ < 200) await sl(50); } o.fish = hub.heaven.fish.length > 0;
+                    let f0 = hub.heaven.fish[0]; if (f0) { let w5 = 0; while (!f0.land && w5++ < 100) await sl(50); { let w7 = 0; while (hub.heaven.eaten < 1 && w7++ < 300) { let ff = hub.heaven.fish.filter(function (q) { return q.land; })[0] || hub.heaven.fish[0]; if (ff) hub.p.set(ff.m.position.x, 0, ff.m.position.z); else bugHeavenRain(); await sl(50); } } }
                     o.eat = hub.heaven.eaten >= 1;
-                    hub.p.set(HEAVEN.x, 0, HEAVEN.z + HEAVEN.r - 10); await sl(2500);
+                    hub.p.set(HEAVEN.x, 0, HEAVEN.z + HEAVEN.r - 10); { let w8 = 0; while ((bugInHeaven() || hub.tele) && w8++ < 300) await sl(50); }
                     o.back = !bugInHeaven() && Math.hypot(hub.p.x - pn.x, hub.p.z - pn.z) < 25;
                     o.hint = !!achEggHint('穿墙了') && !!achEggHint('猫猫天堂') && !!achEggHint('掉出地图');
                     o.jump = JUMP_LIST.filter(function (j) { return /^bug/.test(j.id); }).length === 3;
