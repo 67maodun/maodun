@@ -69,6 +69,7 @@
         function catLifeTick(nowMs) {
             let now = nowMs || performance.now(), dt = (now - CATLIFE.last) / 1000; CATLIFE.last = now;
             if (!(dt > 0)) return;
+            if (typeof introHolds === 'function' && introHolds()) return;   // 单人局提示卡片开着整局静止（R1）：呼吸、眨眼、耳朵也停
             dt = Math.min(dt, 0.1);
             let t = now / 1000, cam = (typeof camera !== 'undefined' && camera) ? camera.position : null, q = 3;
             try { q = graphicsQuality(); } catch (e) { }

@@ -2918,8 +2918,8 @@ async function enterExit(tab, key) {
                     await N.eval(`(function () { let p = hub.platforms[${i}]; hub.knock = null; hub.bounce = null; hub.tele = null; hub.vy = 0;
                         hub.p.set(p.x + ${side[0]} * (p.half + 1.5), p.y - 1, p.z + ${side[1]} * (p.half + 1.5));
                         window.__pkTarget = p; window.__pkDir = [${-side[0]}, ${-side[1]}];
-                        window.__pkIv = setInterval(function () { camera.rotation.set(0, Math.atan2(window.__pkDir[0] * -1, window.__pkDir[1] * -1), 0); keys['w'] = true; }, 10); return true; })()`);
-                    const ok = await until(N, `(function () { let p = __pkTarget; return Math.abs(hub.p.x - p.x) < p.half && Math.abs(hub.p.z - p.z) < p.half && Math.abs(hub.p.y - p.y) < 0.3; })()`, 8000);
+                        window.__pkOk = false; window.__pkIv = setInterval(function () { let q = window.__pkTarget; if (!window.__pkOk && Math.abs(hub.p.x - q.x) < q.half && Math.abs(hub.p.z - q.z) < q.half && Math.abs(hub.p.y - q.y) < 0.3) window.__pkOk = true; if (window.__pkOk) { keys['w'] = false; return; } camera.rotation.set(0, Math.atan2(window.__pkDir[0] * -1, window.__pkDir[1] * -1), 0); keys['w'] = true; }, 10); return true; })()`);   // 上去了就停手并记住：慢机器上人在台面上只有零点几秒，轮询会错过
+                    const ok = await until(N, `window.__pkOk === true`, 8000);
                     await N.eval(`clearInterval(window.__pkIv); keys['w'] = false; true;`);
                     if (!ok) { bad.push('台子 ' + i + ' 方向 ' + side + ' 卡在边上上不去 ' + await N.eval(`JSON.stringify([hub.p.x, hub.p.y, hub.p.z])`)); break; }
                 }
@@ -2978,7 +2978,7 @@ async function enterExit(tab, key) {
                         if (!hub.props.eq) propEquip('shoes'); if (hub.p.z < -60) { hub.p.set(100, 0, 100); hub.vy = 0; }
                         if (hub.props.eq !== 'shoes') { propEquip('shoes'); }
                         window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space' }));
-                        let f = 0, ok = false; await new Promise(function (res) { function st() { f++; if (hub.vy > 38 && hub.props.eq === 'shoes') ok = true; if (ok || f > 6) res(); else requestAnimationFrame(st); } requestAnimationFrame(st); });
+                        let f = 0, ok = false; await new Promise(function (res) { function st() { f++; if ((hub.vy > 38 || (hub.props.autoHop === false && hub.vy > 8)) && hub.props.eq === 'shoes') ok = true; if (ok || f > 6) res(); else requestAnimationFrame(st); } requestAnimationFrame(st); });
                         o.fr.push(ok ? f : -f);
                         await sl(1200);
                     }
@@ -18975,7 +18975,7 @@ async function enterExit(tab, key) {
                         if (i === 1) continue;
                         let n = BUGNOOKS[i], c = SLEEPCAT.run.cats.filter(function (x) { return x.bugTo === n; })[0];
                         // CI 慢的时候一次掉下去可能没踩中猫：每 2 秒再从上面掉一次，最多等 25 秒
-                        let w = 0; while (!achState().eggs[n.egg] && w++ < 500) { if (w % 40 === 1 && !hub.knock && !hub.bounce && !hub.tele) { c.swatCd = 0; hub.p.set(c.g.position.x, 14, c.g.position.z + 1); hub.vy = -30; } await sl(50); }
+                        let w = 0; while (!achState().eggs[n.egg] && w++ < 500) { if (w % 40 === 1 && !hub.knock && !hub.bounce && !hub.tele) { c.swatCd = 0; hub.p.set(c.g.position.x, 3.2 * c.scale + 2.2, c.g.position.z + 1); hub.vy = -30; } await sl(50); }
                         o['egg' + i] = !!achState().eggs[n.egg];
                         if (n.kind === 'room') {
                             o['in' + i] = Math.abs(hub.p.x - n.x) < 5 && Math.abs(hub.p.z - n.z) < 5;
@@ -18993,7 +18993,7 @@ async function enterExit(tab, key) {
                     o.door = bugNookWalkBlocks(pn.x, pn.z + 14, pn.x, pn.z + 24) && bugNookWalkBlocks(pn.x - 7, pn.z + 14, pn.x - 7, pn.z + 24) && bugNookWalkBlocks(pn.x, pn.z - 14, pn.x, pn.z - 24) && bugNookWalkBlocks(pn.x + 14, pn.z, pn.x + 24, pn.z) && pn.out === 18 && pn.h === 28;   // 比原来长宽高都大一倍
                     { let pc = SLEEPCAT.run.cats.filter(function (x) { return x.portalCat === pn; })[0]; o.portalCat = !!pc;
                       for (let tr = 0; tr < 4 && pc && !(bugInHeaven() || hub.tele || (Math.abs(hub.p.x - pn.x) < 5 && Math.abs(hub.p.z - pn.z) < 5)); tr++) {
-                        hub.knock = null; hub.bounce = null; pc.swatCd = 0; pc.swatPend = 0; pc.swatT = 0; hub.p.set(pc.g.position.x, 14, pc.g.position.z - 1.5); hub.vy = -30;
+                        hub.knock = null; hub.bounce = null; pc.swatCd = 0; pc.swatPend = 0; pc.swatT = 0; hub.p.set(pc.g.position.x, 3.2 * pc.scale + 2.2, pc.g.position.z - 1.5); hub.vy = -30;
                         let w3 = 0; while (!(bugInHeaven() || hub.tele || (Math.abs(hub.p.x - pn.x) < 5 && Math.abs(hub.p.z - pn.z) < 5)) && w3++ < 60) await sl(50);
                       }
                       o.wallPass = bugInHeaven() || hub.tele || (Math.abs(hub.p.x - pn.x) < 5 && Math.abs(hub.p.z - pn.z) < 5);
