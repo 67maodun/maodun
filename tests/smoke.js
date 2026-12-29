@@ -2831,7 +2831,7 @@ async function enterExit(tab, key) {
                     // 站着 7 秒：呼吸、眨眼、抖耳朵
                     let minS = 9, maxS = 0, blinks = 0, wasB = false, ear = 0, ez = a.userData.ears[0].rotation.z, ez1 = a.userData.ears[1].rotation.z, blinkGaps = [], lastB = null;
                     for (let i = 0; i < 440; i++) { T += 16; catLifeTick(T); let sy = a.userData.body.scale.y; minS = Math.min(minS, sy); maxS = Math.max(maxS, sy);
-                        let cl = La.face && La.face.scale.y < 0.5; if (cl && !wasB) { blinks++; if (lastB !== null) blinkGaps.push((T - lastB) / 1000); lastB = T; } wasB = cl;
+                        let cl = La.face && La.bu && La.bu.value > 0.5 && La.face.scale.y === 1; if (cl && !wasB) { blinks++; if (lastB !== null) blinkGaps.push((T - lastB) / 1000); lastB = T; } wasB = cl;
                         if (Math.abs(a.userData.ears[0].rotation.z - ez) > 0.05 || Math.abs(a.userData.ears[1].rotation.z - ez1) > 0.05) ear++; }
                     o.breath = (maxS - minS) / 2 >= 0.01 && (maxS - minS) / 2 <= 0.022;
                     o.blink = blinks >= 1 && blinks <= 4 && blinkGaps.every(function (x) { return x >= 1.9 && x <= 6.5; });

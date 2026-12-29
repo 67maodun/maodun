@@ -16,6 +16,17 @@
             L.ears.forEach(function (e) { if (e.out) e.out.rotation.z = e.out.rotation.z; e.oz0 = e.out ? e.out.rotation.z : 0; });
             L.bodyOut && (L.outK = L.bodyOut.scale.x / body.scale.x);
             // 尾巴：一小截细圆锥，挂在身体后面，跟身体共用颜色材质，所以队伍换色时一起变
+            // 眨眼只动眼睛：改脸贴图的取样，眼睛那一带（上面约 40%）往眼睛中线压扁，嘴巴不动
+            if (L.face && L.face.material) {
+                let fm = L.face.material; L.bu = { value: 0 };
+                fm.onBeforeCompile = function (sh) {
+                    sh.uniforms.uBlink = L.bu;
+                    sh.fragmentShader = 'uniform float uBlink;\n' + sh.fragmentShader.replace('#include <map_fragment>',
+                        '#ifdef USE_MAP\n vec2 uvB = vUv; if (uvB.y > 0.62) uvB.y = 0.70 + (uvB.y - 0.70) / max(0.1, 1.0 - uBlink);\n vec4 texelColor = texture2D( map, uvB ); texelColor = mapTexelToLinear( texelColor ); diffuseColor *= texelColor;\n#endif');
+                };
+                fm.customProgramCacheKey = function () { return 'catblink'; };
+                fm.needsUpdate = true;
+            }
             let pivot = new THREE.Group(); pivot.position.set(0, 3.4, -2.9);
             let tail = new THREE.Mesh(catColorGeometry(new THREE.CylinderGeometry(0.45, 0.85, 5.2, 6)), body.material);
             tail.position.y = 2.4; pivot.add(tail); pivot.rotation.x = -0.55; g.add(pivot); L.tail = pivot;
@@ -47,7 +58,7 @@
             // 眨眼：隔 2 到 6 秒，闭 0.14 秒
             if (L.face) {
                 if (L.blinkT < 0 && t > L.t0 + L.blinkAt) { L.blinkT = 0; }
-                if (L.blinkT >= 0) { L.blinkT += dt; let u = L.blinkT / 0.14; L.face.scale.y = u >= 1 ? 1 : 1 - 0.85 * Math.sin(u * Math.PI); if (u >= 1) { L.blinkT = -1; L.blinkAt = (t - L.t0) + 2 + Math.random() * 4; } }
+                if (L.blinkT >= 0) { L.blinkT += dt; let u = L.blinkT / 0.14; if (L.bu) L.bu.value = u >= 1 ? 0 : 0.88 * Math.sin(u * Math.PI); else L.face.scale.y = u >= 1 ? 1 : 1 - 0.85 * Math.sin(u * Math.PI); if (u >= 1) { L.blinkT = -1; L.blinkAt = (t - L.t0) + 2 + Math.random() * 4; } }
             }
             // 耳朵：偶尔抖一下
             if (L.earT < 0 && t > L.t0 + L.earAt) { L.earT = 0; L.earSide = Math.random() < 0.5 ? 0 : 1; }
