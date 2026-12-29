@@ -644,7 +644,7 @@
         function refreshRankUI() {
             let el = document.getElementById('lobby-rank'); if (!el) return;
             let m = gState.gameMode;
-            if (!RANK_MODES[m]) { el.innerText = '这个模式没有排位'; return; }
+            if (!RANK_MODES[m]) { el.innerText = '这个模式不排位，玩就行'; return; }
             if (m === 'blaze' && typeof ladderOf === 'function') {
                 let l = ladderOf();
                 el.innerText = '段位：' + LADDER_TIERS[l.t].name + ' ' + l.s + '/' + LADDER_STARS + ' 星　 · AI 强度跟着你的水平走';
@@ -2431,7 +2431,7 @@
             lab: '在实验室里做实验。', industry: '造机器、搬材料、扩工厂。',
             night: '逃生者修矿机跑出门，追捕者把人挂上椅子。', blaze: '2v2 打到对面全灭，或者 16 人乱斗。', race: '16 人跑障碍赛，一轮轮淘汰。',
             jail: '5v5 抓人、救人、抢东西。', dodge: '两队隔着中线扔球，被砸中就出局。', sumo: '8 个人站圆台上互相撞，掉下去就输。', cake: '不分队，谁都能抓人，最后剩一个赢。',
-            brawl: '近身对打，打赢拿分。', park: '玩别人用积木做的小游戏，也能自己做。', minigames: '一堆小游戏，进去再选。', auction: '和三只 AI 猫一起拍黑箱子。', crazy: '一堆更疯的玩法。'
+            brawl: '8 只猫在悬空台子上打，血越少飞得越远，3 条命，最后活着的赢。', park: '玩别人用积木做的小游戏，也能自己做。', minigames: '好多小游戏，进去挑着玩。', auction: '和三只 AI 猫一起拍黑箱子。', crazy: '推推乐和竞速的疯狂版，力气和速度拉满，不算奖励。'
         };
         function modeGroupsBuild() {
             let grid = document.getElementById('game-mode-select'); if (!grid || grid.dataset.grouped) return;

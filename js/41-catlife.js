@@ -71,7 +71,7 @@
                 if (!L.g.parent) { if (++L.gone > 200) CATLIFE.list.splice(i, 1); continue; }
                 L.gone = 0;
                 if (!L.g.visible) continue;
-                if (cam) { let ex = L.g.position.x - cam.x, ez = L.g.position.z - cam.z; if (ex * ex + ez * ez > lim2) continue; }
+                if (cam) { let ex = L.g.position.x - cam.x, ez = L.g.position.z - cam.z, d2 = ex * ex + ez * ez; L.tail.visible = d2 < 110 * 110; if (d2 > lim2) continue; }   // 尾巴只给近处的猫画，省绘制次数
                 catLifeApply(L, dt, t, true);
             }
         }

@@ -130,6 +130,13 @@
         body:not(.pad-ui) #lobby-tl { width: min(228px, 46vw); display: grid; grid-template-columns: 1fr 1fr; gap: 6px; align-content: start; }
         #lobby-tl > button { margin: 0 !important; font-size: 12px !important; padding: 9px 4px !important; line-height: 1.25; border-radius: 10px !important; min-width: 0;
             background-image: linear-gradient(rgba(255,255,255,.28), rgba(255,255,255,0) 60%) !important; box-shadow: 0 3px 0 rgba(0,0,0,.35); text-shadow: 0 1px 1px rgba(0,0,0,.3); transition: transform .12s, filter .12s; }
+        /* 界面统一（docs/ui-style.md）：一套色板，按钮不再各配各的色、不叠渐变、不加文字发光 */
+        :root { --ui-btn: #3d566b; --ui-main: #24744e; --ui-reward: #3f8f5b; --ui-shop: #d98a1f; --ui-danger: #c0392b; }
+        #lobby-tl > button { background: var(--ui-btn) !important; background-image: none !important; text-shadow: none; box-shadow: 0 3px 0 rgba(0,0,0,.4); }
+        #lobby-tl > button[onclick^="openShop"] { background: var(--ui-shop) !important; font-size: 14px !important; padding: 12px 4px !important; }
+        #lobby-tl > button[onclick^="openQuests"], #lobby-tl > button[onclick^="openCheckin"] { background: var(--ui-reward) !important; }
+        #game-mode-select > button#btn-mode-crazy:not(.mode-on) { background: #fff !important; color: #333 !important; }
+        #mode-bar-current ~ button[onclick^="openRules"] { background: var(--ui-btn) !important; }
         #lobby-tl > button:hover { transform: translateY(-2px); filter: brightness(1.12); }
         #lobby-tl > button:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,.35); }
         body:not(.pad-ui) #lobby-tl > button:first-child { grid-column: 1 / -1; font-size: 14px !important; padding: 11px 4px !important; }
@@ -1970,7 +1977,7 @@
 
     <script>
         // B4：版本号。每次发版手动加一（同一天多次发版就把最后的 -N 加一）。B5 拆文件后，脚本地址也带这个版本号。
-        const GAME_VERSION = '2026.11.5-435';
+        const GAME_VERSION = '2026.11.5-436';
         // B5：脚本拆到 js/ 下面，按这个顺序执行（顺序不能乱，后面的文件要用前面定义的东西）。
         // 地址后面带 ?v=版本号，发新版时浏览器一定拿新文件，不会一半新一半旧。
         // L1：所有文件同时下载（异步），页面上显示"加载中 n/17"；全部到齐、页面也解析完以后再执行。
