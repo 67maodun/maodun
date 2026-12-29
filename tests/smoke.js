@@ -18926,15 +18926,24 @@ async function enterExit(tab, key) {
                     }
                     // 黑房子：门能走进去，墙不行；踩传送门到天堂拿彩蛋，天堂里猫多、能下鱼干雨、出口回得来
                     let pn = BUGNOOKS[1];
-                    o.door = !bugNookWalkBlocks(pn.x, pn.z + 8, pn.x, pn.z + 14) && bugNookWalkBlocks(pn.x - 7, pn.z + 8, pn.x - 7, pn.z + 14);
-                    hub.p.set(pn.x, 0, pn.z); { let w4 = 0; while (!(bugInHeaven() && achState().eggs['猫猫天堂'] && hub.heaven && hub.heaven.cats.length === 14 && !hub.tele) && w4++ < 400) await sl(50); }
+                    // 没有门：四面墙都走不进去；只能站在南边那只猫的北半边被挠飞穿墙进去（猫挠 15，墙厚 4）
+                    o.door = bugNookWalkBlocks(pn.x, pn.z + 8, pn.x, pn.z + 14) && bugNookWalkBlocks(pn.x - 7, pn.z + 8, pn.x - 7, pn.z + 14) && bugNookWalkBlocks(pn.x, pn.z - 8, pn.x, pn.z - 14) && bugNookWalkBlocks(pn.x + 8, pn.z, pn.x + 14, pn.z);
+                    { let pc = SLEEPCAT.run.cats.filter(function (x) { return x.portalCat === pn; })[0]; o.portalCat = !!pc;
+                      for (let tr = 0; tr < 4 && pc && !(bugInHeaven() || hub.tele || (Math.abs(hub.p.x - pn.x) < 5 && Math.abs(hub.p.z - pn.z) < 5)); tr++) {
+                        hub.knock = null; hub.bounce = null; pc.swatCd = 0; pc.swatPend = 0; pc.swatT = 0; hub.p.set(pc.g.position.x, 14, pc.g.position.z - 1.5); hub.vy = -30;
+                        let w3 = 0; while (!(bugInHeaven() || hub.tele || (Math.abs(hub.p.x - pn.x) < 5 && Math.abs(hub.p.z - pn.z) < 5)) && w3++ < 60) await sl(50);
+                      }
+                      o.wallPass = bugInHeaven() || hub.tele || (Math.abs(hub.p.x - pn.x) < 5 && Math.abs(hub.p.z - pn.z) < 5);
+                    }
+                    if (!bugInHeaven() && !hub.tele) hub.p.set(pn.x, 0, pn.z);
+                    { let w4 = 0; while (!(bugInHeaven() && achState().eggs['猫猫天堂'] && hub.heaven && hub.heaven.cats.length === 14 && !hub.tele) && w4++ < 400) await sl(50); }
                     window.__dbg = JSON.stringify([bugInHeaven(), hub.tele, hub.bounce, hub.heaven && hub.heaven.cats.length, !!achState().eggs['猫猫天堂'], hub.p.x, hub.p.z]); o.heaven = bugInHeaven() && !!achState().eggs['猫猫天堂'] && hub.heaven.cats.length === 14;
                     o.rain = bugHeavenRain(); { let w6 = 0; while (!hub.heaven.fish.length && w6++ < 200) await sl(50); } o.fish = hub.heaven.fish.length > 0;
                     let f0 = hub.heaven.fish[0]; if (f0) { let w5 = 0; while (!f0.land && w5++ < 100) await sl(50); { let w7 = 0; while (hub.heaven.eaten < 1 && w7++ < 300) { let ff = hub.heaven.fish.filter(function (q) { return q.land; })[0] || hub.heaven.fish[0]; if (ff) hub.p.set(ff.m.position.x, 0, ff.m.position.z); else bugHeavenRain(); await sl(50); } } }
                     o.eat = hub.heaven.eaten >= 1;
                     hub.p.set(HEAVEN.x, 0, HEAVEN.z + HEAVEN.r - 10); { let w8 = 0; while ((bugInHeaven() || hub.tele) && w8++ < 300) await sl(50); }
                     o.back = !bugInHeaven() && Math.hypot(hub.p.x - pn.x, hub.p.z - pn.z) < 25;
-                    o.hint = !!achEggHint('穿墙了') && !!achEggHint('猫猫天堂') && !!achEggHint('掉出地图');
+                    o.hint = !!achEggHint('穿墙了') && /挠飞/.test(achEggHint('猫猫天堂')) && !!achEggHint('猫猫天堂') && !!achEggHint('掉出地图');
                     o.jump = JUMP_LIST.filter(function (j) { return /^bug/.test(j.id); }).length === 3;
                     return JSON.stringify(o);
                 })()`));
@@ -18967,7 +18976,7 @@ async function enterExit(tab, key) {
             report('EN1 猫和小房子一进大厅就摆好、不变透明、默认名 67猫盾', bad.length === 0, bad.join(' / '));
         }
         if (want('FL1')) {
-            // FL1 猫跟随：摸完猫醒来一直跟着，速度慢，一次一只，按让猫睡觉走回原位；奇怪角落的猫不跟；离开大厅都睡回去
+            // FL1 猫跟随：连摸 6 下猫醒来一直跟着，贴在脚边，按 R 取消跟随（没跟随时 R 还是回出生点），速度慢，一次一只，按让猫睡觉走回原位；奇怪角落的猫不跟；离开大厅都睡回去
             const bad = [];
             const N = await openTab(chrome, url);
             await N.eval(`nav('screen-lobby'); if (typeof hub === 'undefined' || !hub) hubBegin(); true;`);
@@ -18975,9 +18984,10 @@ async function enterExit(tab, key) {
             else {
                 const r = JSON.parse(await N.eval(`(async function () {
                     let o = {}, sl = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); }, R = SLEEPCAT.run;
+                    let pet = function (c, k) { for (let i = 0; i < k; i++) { c.petT = 0; c.petAt = 0; sleepCatPet(c); } };
                     let cs = R.cats.filter(function (c) { return !c.bugTo && !eggsHouseBlocks(c.g.position.x, c.g.position.z, true) && c !== R.fat; });
                     let a = cs[0], b = cs[1];
-                    hub.p.set(a.g.position.x + 5, 0, a.g.position.z + 5); a.petT = 0; a.petAt = 0; sleepCatPet(a);
+                    hub.p.set(a.g.position.x + 5, 0, a.g.position.z + 5); a.petT = 0; a.petAt = 0; pet(a, 5); o.five = !a.following; pet(a, 1);
                     o.follow = a.following === true;
                     // 走开 40，看它是不是慢慢跟过来
                     let hx = a.home.x, hz = a.home.z; hub.p.set(a.g.position.x + 40, 0, a.g.position.z); hub.vy = 0;
@@ -18987,17 +18997,21 @@ async function enterExit(tab, key) {
                     let w = 0; while (Math.hypot(hub.p.x - a.g.position.x, hub.p.z - a.g.position.z) > 12 && w++ < 100) await sl(100);
                     o.arrive = Math.hypot(hub.p.x - a.g.position.x, hub.p.z - a.g.position.z) <= 12;
                     // 换一只：前一只回去
-                    hub.p.set(b.g.position.x + 5, 0, b.g.position.z + 5); b.petT = 0; b.petAt = 0; sleepCatPet(b);
+                    hub.p.set(b.g.position.x + 5, 0, b.g.position.z + 5); pet(b, 6);
                     o.one = b.following === true && !a.following && a.goHome === true;
-                    sleepCatFollowStop(R);
+                    // R 键：猫跟着的时候先取消跟随，不回出生点；没跟着才回出生点
+                    { let px = hub.p.x, pz = hub.p.z; hub.resetAt = 0; window.dispatchEvent(new KeyboardEvent('keydown', { key: keyOf('hub', 'hubReset') || 'r' })); await sl(100);
+                      o.rCancel = !b.following && Math.hypot(hub.p.x - px, hub.p.z - pz) < 1;
+                      hub.resetAt = 0; window.dispatchEvent(new KeyboardEvent('keydown', { key: keyOf('hub', 'hubReset') || 'r' })); await sl(900); o.rReset = Math.hypot(hub.p.x - 0, hub.p.z - 20) < 3; }
+                    pet(b, 6); sleepCatFollowStop(R);
                     o.stop = !b.following && b.goHome === true;
                     let w2 = 0; while ((a.goHome || b.goHome) && w2++ < 400) await sl(100);
                     o.home = Math.hypot(a.g.position.x - hx, a.g.position.z - hz) < 1 && !b.goHome;
                     // 怪角落的猫不跟
-                    let bc = R.cats.filter(function (c) { return c.bugTo; })[0]; hub.p.set(bc.g.position.x + 5, 0, bc.g.position.z + 5); bc.petT = 0; bc.petAt = 0; sleepCatPet(bc);
+                    let bc = R.cats.filter(function (c) { return c.bugTo; })[0]; hub.p.set(bc.g.position.x + 5, 0, bc.g.position.z + 5); pet(bc, 6);
                     o.bugNo = !bc.following;
                     // 隔很远（复位之后）蹦到旁边
-                    hub.p.set(a.g.position.x + 5, 0, a.g.position.z + 5); a.petT = 0; a.petAt = 0; sleepCatPet(a); a.petT = 0; hub.p.set(a.g.position.x + 300, 0, a.g.position.z);
+                    hub.p.set(a.g.position.x + 5, 0, a.g.position.z + 5); pet(a, 6); a.petT = 0; hub.p.set(a.g.position.x + 300, 0, a.g.position.z);
                     await sl(400); o.warp = Math.hypot(hub.p.x - a.g.position.x, hub.p.z - a.g.position.z) < 30;
                     return JSON.stringify(o);
                 })()`));
@@ -19007,7 +19021,7 @@ async function enterExit(tab, key) {
             }
             if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
             await N.close();
-            report('FL1 猫跟随：摸完一直跟、慢、一次一只、让猫睡觉走回去', bad.length === 0, bad.join(' / '));
+            report('FL1 猫跟随：连摸 6 下才跟、慢、一次一只、R 或让猫睡觉走回去', bad.length === 0, bad.join(' / '));
         }
         if (want('FR1')) {
             // FR1 加好友要对方同意：发申请不直接成；对方同意才成；没发过申请的同意不算；互相申请直接成；拒绝；重复申请不刷屏；输入 id 能直接看主页展示架
@@ -19105,6 +19119,11 @@ async function enterExit(tab, key) {
                     // 在原来墙圈的位置左右、前后各走一段：不能有看不见的墙拦着
                     { let ok = true; for (const kk of ['w', 'a', 's', 'd']) { hub.p.set(23, 0, -172); hub.vy = 0; hub.knock = null; let x0 = hub.p.x, z0 = hub.p.z; keys[kk] = true; await sl(900); keys[kk] = false; if (Math.hypot(hub.p.x - x0, hub.p.z - z0) < 20) ok = false; } o.airWall = ok; }
                     o.zoneEmpty = hub.wanderers.every(function (w) { return !hubParkZone(w.p.x, w.p.z); }) && R.cats.every(function (c) { return !hubParkZone(c.g.position.x, c.g.position.z); });
+                    // 被猫挠飞撞到薄墙会穿过去（作者 12-29 要的趣味 bug）：从小房子后墙外被打向屋里，落在墙里面，不卡在墙里
+                    { let W = EGGX.win && EGGX.win.g.parent ? EGGX.win : { x: 42, z: 54, rot: Math.PI }, cs = Math.cos(W.rot), sn = Math.sin(W.rot), at = function (lx, lz) { return { x: W.x + (lx * cs + lz * sn) * 1.8, z: W.z + (-lx * sn + lz * cs) * 1.8 }; };
+                      let st = at(0, -19); hub.p.set(st.x, 0, st.z); hub.vy = 0; hub.knock = { x: sn * 60, z: cs * 60, t: 0.5 }; await sl(900);
+                      let dx = hub.p.x - W.x, dz = hub.p.z - W.z, lz2 = (dx * sn + dz * cs) / 1.8;
+                      o.wallThru = lz2 > -14.2 && !eggsHouseBlocks(hub.p.x, hub.p.z); hub.p.set(0, 0, 20); hub.knock = null; }
                     o.noEgg = !achEggHint('飞檐走壁') && !JUMP_LIST.some(function (j) { return j.id === 'wallfly'; }) && !EGG_ACH.some(function (e) { return e.n === '飞檐走壁'; });
                     bugSecretGo('head'); let w9 = 0; while (!bugHidden() && w9++ < 60) await sl(50); o.in = bugHidden() && !!hub.secret;
                     hub.p.set(SECRET.x, 0, SECRET.z + SECRET.r - 8); w9 = 0; while (bugHidden() && w9++ < 60) await sl(50); o.spring = !bugHidden() && Math.hypot(hub.p.x - HUB_PK_START.x, hub.p.z - HUB_PK_START.z) < 40;

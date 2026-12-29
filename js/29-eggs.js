@@ -97,7 +97,7 @@
             if (!(lx > -11.5 && lx < 12.5 && lz > -17 && lz < 1.8)) return false;
             if (ai) return true;
             if (lx > -8.7 && lx < 8.7 && lz > -13.9 && lz < -1.3) return lz < -9.4;   // 屋里：后面一排柜台和柜子挡着
-            if (lx > -7.4 && lx < -4.0 && lz >= -1.3) return false;   // 门洞
+            if (lx > -7.9 && lx < -3.5 && lz >= -1.3) return false;   // 门洞
             return true;
         }
         // 会走的猫能不能站到 (x, z)：山、小房子（整座都算障碍）、比地面高的台子、围墙外都不行

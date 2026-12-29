@@ -303,7 +303,7 @@
                 let B = P.ball; B.t -= dt; B.m.rotation.y += dt * 2; B.m.position.y = Math.abs(Math.sin(t * 3)) * 0.4;
                 let R = SLEEPCAT.run;
                 if (R) R.cats.forEach(function (c) {
-                    if (c.bugTo || c.heaven || c.following || c.petT > 0) return;
+                    if (c.bugTo || c.portalCat || c.heaven || c.following || c.petT > 0) return;
                     let d = Math.hypot(c.g.position.x - B.x, c.g.position.z - B.z);
                     if (!c.nip && d < 70 && B.t > 1 && !(typeof eggsHouseBlocks === 'function' && eggsHouseBlocks(c.g.position.x, c.g.position.z, true))) {
                         c.nip = true; c.awake = true; if (!c.home) c.home = { x: c.g.position.x, z: c.g.position.z, rot: c.g.rotation.y };

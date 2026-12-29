@@ -841,6 +841,16 @@
             }
             return true;
         }
+        // 这一点是不是在房子墙或小屋墙里（山和平台边不算，那些不能穿）
+        function hubWallAt(x, z) { return (typeof eggsHouseBlocks === 'function' && eggsHouseBlocks(x, z)) || (typeof bugNookPart === 'function' && bugNookPart(x, z) === 'ring'); }
+        function hubWallPass(nx, nz, kn) {
+            let sp = Math.hypot(kn.x, kn.z) || 1, ux = kn.x / sp, uz = kn.z / sp;
+            for (let d = 2; d <= 14; d += 2) {
+                let tx = nx + ux * d, tz = nz + uz * d;
+                if (hubKnockOk(tx, tz)) { hub.p.x = tx; hub.p.z = tz; return true; }
+            }
+            return false;
+        }
         // 万一已经卡在墙里（被推、传送、别的原因）：往四周一圈圈找最近能站的地方，挪过去
         function hubUnstick() {
             if (hubKnockOk(hub.p.x, hub.p.z, true)) return;
@@ -865,10 +875,14 @@
             let b = document.createElement('button'); b.id = 'hub-reset-btn'; b.type = 'button';
             b.style.cssText = 'position:fixed; right:14px; bottom:210px; z-index:40; padding:8px 12px; border:2px solid #fff; border-radius:18px; background:#26a69a; color:#fff; font:bold 14px system-ui,sans-serif; box-shadow:0 2px 6px rgba(0,0,0,.35); cursor:pointer;';
             b.innerText = '回出生点 ' + String(keyOf('hub', 'hubReset') || 'r').toUpperCase();
-            b.onclick = function () { hubReset(); };
+            b.onclick = function () { if (typeof SLEEPCAT !== 'undefined' && SLEEPCAT.run && SLEEPCAT.run.cats.some(function (c) { return c.following; })) sleepCatFollowStop(SLEEPCAT.run); else hubReset(); };
             document.body.appendChild(b);
         }
-        keyRegister('hub', 'hubReset', 'r', '回出生点', function (e) { if (hub && hubReset() && e && e.preventDefault) e.preventDefault(); });
+        // 猫在跟着你的时候，这个键先取消跟随；没有猫跟着才回出生点
+keyRegister('hub', 'hubReset', 'r', '回出生点，猫跟着时先让猫回去睡', function (e) {
+            if (typeof SLEEPCAT !== 'undefined' && SLEEPCAT.run && SLEEPCAT.run.cats.some(function (c) { return c.following; })) { sleepCatFollowStop(SLEEPCAT.run); if (e && e.preventDefault) e.preventDefault(); return; }
+            if (hub && hubReset() && e && e.preventDefault) e.preventDefault();
+        });
         // 大厅的操作按钮收进两个固定区域（作者 12-28：按钮别重复、别互相盖住）：
         //  右边一列 #hub-actions：道具、盾、丢盾、让猫睡觉、回出生点，只显示当下能用的，没事的时候不占地方；
         //  中间一排 #hub-ctx：摸摸、喂猫，走到猫旁边才出现。位置躲开发言按钮和触屏的跳跃键。
@@ -905,7 +919,9 @@
                 let kn = hub.knock, step = Math.min(dt, kn.t), nx = hub.p.x + kn.x * step, nz = hub.p.z + kn.z * step;
                 if (kn.bug) { hub.p.x = nx; hub.p.z = nz; kn.t -= dt; if (kn.t <= 0) hub.knock = null; } else {
                 // 被推的这一步也要过墙、山、平台边：走不过去就顺着墙滑，滑不了就不推了
+                // 被猫挠飞撞到薄墙（房子、小屋的墙，厚度 14 以内）会穿过去落在另一边，这是作者要的趣味 bug（12-29）；不会卡死：落点永远是能站的地方，万一出了问题还有复位键
                 if (hubKnockOk(nx, nz)) { hub.p.x = nx; hub.p.z = nz; }
+                else if (hubWallAt(nx, nz) && hubWallPass(nx, nz, kn)) { }
                 else if (hubKnockOk(nx, hub.p.z)) hub.p.x = nx;
                 else if (hubKnockOk(hub.p.x, nz)) hub.p.z = nz;
                 else hub.knock = null;
@@ -1076,6 +1092,11 @@
                 });
             })();
             if (typeof BUGNOOKS !== 'undefined' && SLEEPCAT.run) BUGNOOKS.forEach(function (n) {
+                if (n.catSpot) {   // 黑房子南墙外一只普通睡觉猫：站在它北边（房子那边）被挠，会被打穿墙进去
+                    let qq = SLEEPCAT.run.o.spots, sp = { x: n.catSpot[0], z: n.catSpot[1], rot: Math.atan2(n.x - n.catSpot[0], n.z - n.catSpot[1]), sc: 4 };
+                    qq.push(sp); let c0 = sleepCatAddCat(SLEEPCAT.run, sp); if (c0) c0.portalCat = n;
+                    return;
+                }
                 if (!n.cat) return;
                 let q = SLEEPCAT.run.o.spots; q.push({ x: n.cat[0], z: n.cat[1], rot: Math.atan2(n.x - n.cat[0], n.z - n.cat[1]), sc: 4 });
                 let c = sleepCatAddCat(SLEEPCAT.run, q[q.length - 1]); if (c) { c.bugTo = n; }

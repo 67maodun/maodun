@@ -9,7 +9,7 @@
             { id: 'feed', name: '大厅：喂馋猫', tip: '捡小鱼干，拿去喂头上有小鱼干气泡的猫', go: function () { nav('screen-lobby'); } },
             { id: 'rubber', name: '大厅：摸猫往后走', tip: '按 V 摸猫，摸的时候往后走开', go: function () { nav('screen-lobby'); let R = SLEEPCAT.run; if (R && R.cats && R.cats[0] && typeof hub !== 'undefined' && hub) { let g = R.cats[0].g.position; hub.p.set(g.x + 8, g.y || 0, g.z + 8); } } },
             { id: 'bug0', name: '大厅西边：怪墙', tip: '跳到猫身上，猫会把你打进去，黑房子是走进去', go: function () { nav('screen-lobby'); bugJump(0); } },
-            { id: 'bug1', name: '大厅西边：黑房子', tip: '跳到猫身上，猫会把你打进去，黑房子是走进去', go: function () { nav('screen-lobby'); bugJump(1); } },
+            { id: 'bug1', name: '大厅西边：黑房子', tip: '黑房子没有门，跳到南边那只猫的北半边，被挠穿墙进去', go: function () { nav('screen-lobby'); bugJump(1); } },
             { id: 'bug2', name: '大厅西边：圆软垫', tip: '跳到猫身上，猫会把你打进去，黑房子是走进去', go: function () { nav('screen-lobby'); bugJump(2); } },
             { id: 'catsink', name: '大厅：陷进猫里掉出地图', tip: '拿着盾踩猫的头，陷下去掉进云下面的小房间，绿弹簧弹回来', go: function () { nav('screen-lobby'); setTimeout(function () { if (!hub) return; bugSecretGo('head'); }, 1500); } },
             { id: 'proto', name: '打开测试页 proto/', tip: '还没做完的试玩放那里', go: function () { location.href = 'proto/'; } },
@@ -36,4 +36,4 @@
             };
         })();
 
-        function bugJump(i) { setTimeout(function () { if (!hub || !SLEEPCAT.run) return; let n = BUGNOOKS[i], c = SLEEPCAT.run.cats.filter(function (x) { return x.bugTo === n; })[0]; if (!c) { hub.p.set(n.x, 0, n.z + 22); return; } hub.p.set(c.g.position.x, 14, c.g.position.z); hub.vy = -30; }, 1500); }
+        function bugJump(i) { setTimeout(function () { if (!hub || !SLEEPCAT.run) return; let n = BUGNOOKS[i], c = SLEEPCAT.run.cats.filter(function (x) { return x.bugTo === n || x.portalCat === n; })[0]; if (!c) { hub.p.set(n.x, 0, n.z + 22); return; } hub.p.set(c.g.position.x, 14, c.g.position.z - (c.portalCat ? 1.5 : 0)); hub.vy = -30; }, 1500); }

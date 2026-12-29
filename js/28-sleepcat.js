@@ -90,7 +90,7 @@
             if (o.follow) {
                 let fb = document.createElement('button'); fb.id = 'sleepcat-follow-btn'; fb.type = 'button';
                 fb.style.cssText = 'position:fixed; right:14px; bottom:260px; z-index:40; display:none; padding:8px 12px; border:2px solid #fff; border-radius:18px; background:#7e57c2; color:#fff; font:bold 14px system-ui,sans-serif; box-shadow:0 2px 6px rgba(0,0,0,.35); cursor:pointer;';
-                fb.innerText = (gState.control === 'pad' ? '让猫睡觉' : '让猫睡觉 ' + String(keyOf('hub', 'catSleep') || 'x').toUpperCase());
+                fb.innerText = (gState.control === 'pad' ? '让猫睡觉' : '让猫睡觉 ' + String(keyOf('hub', 'catSleep') || 'x').toUpperCase() + ' 或 ' + String(keyOf('hub', 'hubReset') || 'r').toUpperCase());
                 fb.onclick = function () { sleepCatFollowStop(R); };
                 document.body.appendChild(fb); R.followBtn = fb;
             }
@@ -191,7 +191,7 @@
         const SLEEPCAT_FOLLOW_V = 14;
         const SWAT_PUSH = 15;   // 猫拍一下把人推开的基础距离（作者 12-29：被击飞不够远，原来 9 现在 15；弹弹鞋高处踩的系数见 js/39 的 KNOCK_K，封顶 45 不变）
         function sleepCatFollowSet(R, c) {
-            if (c.bugTo || c.following || c.heaven) return;
+            if (c.bugTo || c.portalCat || c.following || c.heaven) return;
             if (typeof eggsHouseBlocks === 'function' && eggsHouseBlocks(c.g.position.x, c.g.position.z, true)) return;   // 屋里的猫不跟
             R.cats.forEach(function (x) { if (x.following) { x.following = false; x.goHome = true; } });
             if (!c.home) c.home = { x: c.g.position.x, z: c.g.position.z, rot: c.g.rotation.y };
@@ -201,6 +201,7 @@
         function sleepCatFollowStop(R) {
             R = R || SLEEPCAT.run; if (!R) return;
             R.cats.forEach(function (c) { if (c.following) { c.following = false; c.goHome = true; } });
+            SLEEPCAT.pets.n = 0;   // 取消之后重新数
             try { blazeFlash('猫回去睡觉了'); } catch (e) { }
         }
         function sleepCatCanStand(x, z) {
@@ -231,7 +232,7 @@
                         for (let k = 0; k < 12; k++) { let a = k / 12 * 6.283, x = p.x + Math.cos(a) * 10, z = p.z + Math.sin(a) * 10; if (sleepCatCanStand(x, z)) { c.g.position.x = x; c.g.position.z = z; break; } }
                         c.stuck = 0; return;
                     }
-                    if (d > 8) {
+                    if (d > 4.5) {   // 贴在脚边跟着
                         let r = sleepCatStep(c, p.x, p.z, SLEEPCAT_FOLLOW_V, dt);
                         if (r > 0) { c.walkT = 0.2; c.stuck = 0; } else { c.stuck = (c.stuck || 0) + dt; if (c.stuck > 4 && d < 40) { for (let k = 0; k < 12; k++) { let a = k / 12 * 6.283, x = p.x + Math.cos(a) * 9, z = p.z + Math.sin(a) * 9; if (sleepCatCanStand(x, z)) { c.g.position.x = x; c.g.position.z = z; c.stuck = 0; break; } } } }
                     } else { let dx = p.x - c.g.position.x, dz = p.z - c.g.position.z, ty = Math.atan2(dx, dz), rr = c.g.rotation.y; c.g.rotation.y = rr + Math.atan2(Math.sin(ty - rr), Math.cos(ty - rr)) * Math.min(1, dt * 4); }
@@ -340,9 +341,9 @@
             let P = SLEEPCAT.pets, now = performance.now();
             if (c.petT > 0 && now - (c.petAt || 0) < 350) return;   // 连点太快不算
             c.petAt = now;
-            if (SLEEPCAT.run && SLEEPCAT.run.o.follow) sleepCatFollowSet(SLEEPCAT.run, c);
             if (P.cat !== c || now - P.t > 3000) P.n = 0;
             P.cat = c; P.t = now; P.n++;
+            if (P.n === 6 && SLEEPCAT.run && SLEEPCAT.run.o.follow) sleepCatFollowSet(SLEEPCAT.run, c);   // 连着摸 6 下才跟着走，按 R 或让猫睡觉键取消（作者 12-29）
             // 一下摸 6.7 秒；摸的时候再按，继续摸、照样数一下（连摸十下的成就不用等十个 6.7 秒）
             if (c.petT > 0) { if (c.petT < SLEEPCAT_PET_LEN * 0.2) c.petT = SLEEPCAT_PET_LEN * 0.2; } else c.petT = SLEEPCAT_PET_LEN;
             c.petK++;

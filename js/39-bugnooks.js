@@ -2,7 +2,7 @@
         //    平时走路进不去，只能被打进去；里面能站能走，穿墙出来；掉进软垫会弹回来。主游戏其他墙照旧推不进（hubKnockOk 不管这里）。
         const BUGNOOKS = [
             { id: 'wall', kind: 'room', x: -170, z: -40, cat: [-170, -18], wall: 0x8d8a82, floor: 0xffe082, egg: '穿墙了', jump: '大厅西边：怪墙' },
-            { id: 'portal', kind: 'portal', x: -170, z: 60, door: 2.6, wall: 0x141418, floor: 0x1b1b22, egg: '猫猫天堂', jump: '大厅西边：黑房子' },
+            { id: 'portal', kind: 'portal', x: -170, z: 60, catSpot: [-170, 72], wall: 0x141418, floor: 0x1b1b22, egg: '猫猫天堂', jump: '大厅西边：黑房子' },
             { id: 'pad', kind: 'pad', x: -225, z: 10, cat: [-203, 10], wall: 0x4fc3f7, floor: 0x81d4fa, egg: '掉出地图', jump: '大厅西边：圆软垫' }
         ];
         const BUG_IN = 5, BUG_OUT = 9, BUG_PAD = 7, BUG_FENCE = 10;
@@ -11,8 +11,8 @@
             for (let i = 0; i < BUGNOOKS.length; i++) {
                 let n = BUGNOOKS[i], dx = Math.abs(x - n.x), dz = Math.abs(z - n.z);
                 if (n.kind === 'room') { if (dx < BUG_IN && dz < BUG_IN) return 'in'; if (dx < BUG_OUT && dz < BUG_OUT) return 'ring'; }
-                else if (n.kind === 'portal') {   // 黑房子：墙挡着，朝南（z 大的那边）开了个门，里面能走
-                    if (dx < BUG_OUT && dz < BUG_OUT && !(dx < BUG_IN && dz < BUG_IN) && !(z - n.z > 0 && dx < n.door)) return 'ring';
+                else if (n.kind === 'portal') {   // 黑房子：四面都是墙没有门，走不进去，只能被南边那只猫挠飞穿墙进去（作者 12-29）
+                    if (dx < BUG_OUT && dz < BUG_OUT && !(dx < BUG_IN && dz < BUG_IN)) return 'ring';
                 } else { let d = Math.hypot(x - n.x, z - n.z); if (d < BUG_PAD) return 'in'; if (d < BUG_FENCE) return 'ring'; }
             }
             return null;
@@ -103,13 +103,8 @@
             parts.push({ geo: new THREE.BoxGeometry(BUG_OUT * 2, h, t), col: n.wall, y: h / 2, z: -(BUG_OUT + BUG_IN) / 2 });
             parts.push({ geo: new THREE.BoxGeometry(t, h, BUG_IN * 2), col: n.wall, y: h / 2, x: -(BUG_OUT + BUG_IN) / 2 });
             parts.push({ geo: new THREE.BoxGeometry(t, h, BUG_IN * 2), col: n.wall, y: h / 2, x: (BUG_OUT + BUG_IN) / 2 });
-            let sw = BUG_OUT - n.door;   // 南墙：门两边各一段
-            parts.push({ geo: new THREE.BoxGeometry(sw, h, t), col: n.wall, y: h / 2, z: (BUG_OUT + BUG_IN) / 2, x: -(BUG_OUT + n.door) / 2 });
-            parts.push({ geo: new THREE.BoxGeometry(sw, h, t), col: n.wall, y: h / 2, z: (BUG_OUT + BUG_IN) / 2, x: (BUG_OUT + n.door) / 2 });
-            parts.push({ geo: new THREE.BoxGeometry(n.door * 2, h - 8, t), col: n.wall, y: h - (h - 8) / 2, z: (BUG_OUT + BUG_IN) / 2 });   // 门上面
+            parts.push({ geo: new THREE.BoxGeometry(BUG_OUT * 2, h, t), col: n.wall, y: h / 2, z: (BUG_OUT + BUG_IN) / 2 });   // 南墙：整面，没有门
             parts.push({ geo: new THREE.BoxGeometry(BUG_OUT * 2 + 1, 1.2, BUG_OUT * 2 + 1), col: 0x0c0c10, y: h + 0.6 });   // 屋顶
-            parts.push({ geo: new THREE.BoxGeometry(6, 1.6, 0.5), col: 0xffffff, y: 9.6, z: BUG_OUT + 0.4, x: 0 });   // 门楣上一块白牌子
-            parts.push({ geo: new THREE.BoxGeometry(1, 0.9, 0.5), col: 0x141418, y: 9.6, z: BUG_OUT + 0.7, x: -1.6 });
             let m = sleepCatMerge(parts); m.position.set(n.x, 0, n.z); m.frustumCulled = false; scene.add(m); (hub.bugMeshes = hub.bugMeshes || []).push(m);
             // 地上转着的传送门：自己亮（不受光），转着转着变色
             let sw2 = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 0.3, 20), new THREE.MeshBasicMaterial({ color: 0xff80ab }));
