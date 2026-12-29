@@ -2825,7 +2825,8 @@ async function enterExit(tab, key) {
                 const r = JSON.parse(await N.eval(`(function () {
                     let o = {}, mk = function (x) { let g = raceMakeBody(0xff7043, 0, true, null, null); g.position.set(camera.position.x + x, 0, camera.position.z + 30); scene.add(g); return g; };
                     let a = mk(0), b = mk(6), La = a.userData.life, Lb = b.userData.life;
-                    o.tail = !La.tail && !a.children.some(function (c) { return c.children && c.children.length === 1 && c.children[0].geometry && c.children[0].geometry.type === 'CylinderGeometry' && c.position.z < -2; });   // 尾巴先下架（作者 12-29）
+                    // 尾巴：4 节粗到细、带弯、末端圆球，后面的节摆动比前面的晚一拍（作者 12-29）
+                    o.tail = !!La.tail && !!La.segs && La.segs.length === 4 && La.tail.children.length === 1 && (function () { let t = La.segs[3].children, tip = t.filter(function (c) { return c.geometry && c.geometry.type === 'SphereGeometry'; })[0], rs = La.segs.map(function (sg) { return sg.children[0].geometry.parameters.radiusBottom; }); return !!tip && rs[0] > rs[1] && rs[1] > rs[2] && rs[2] > rs[3] && La.curl[1] > 0.2; })();
                     o.phase = Math.abs(La.ph - Lb.ph) > 0.01;
                     let T = performance.now() + 1000; CATLIFE.last = T; let step = function (n, f) { for (let i = 0; i < n; i++) { T += 16; if (f) f(i); catLifeTick(T); } };
                     // 站着 7 秒：呼吸、眨眼、抖耳朵

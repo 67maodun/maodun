@@ -64,7 +64,8 @@
             let zs = [0, 1, 2].map(function () { let s = sleepCatSprite('z', 0.4); g.add(s); return s; });
             let hs = [0, 1, 2, 3, 4].map(function () { let s = sleepCatSprite('h', 0.4); g.add(s); return { s: s, t: 0, vx: 0 }; });
             let bub = sleepCatSprite('bang', 1.1); bub.position.set(0, 1.9, 0.3); g.add(bub);
-            let hand = new THREE.Group(); sleepCatBox(0.3, 0.2, 0.5, 0xf2c9a0, 0, 0, 0, hand); hand.visible = false; g.add(hand);
+            // 前爪：肩膀在身体侧前方，一根胳膊加一个爪垫，绕肩膀转（抬起来再往下拍），不是飘在脸旁边的一小块
+            let hand = new THREE.Group(); sleepCatBox(0.2, 0.2, 0.62, col, 0, 0, 0.3, hand); sleepCatBox(0.27, 0.21, 0.24, 0xf2c9a0, 0, -0.01, 0.68, hand); hand.position.set(0.5, 0.18, 0.4); hand.visible = false; g.add(hand);
             g.scale.setScalar(sc || 1);
             return { g: g, sh: sh, body: body, head: head, tail: tail, eyes: eyes, zs: zs, hs: hs, bub: bub, hand: hand, ph: Math.random() * 6, petT: 0, petK: 0, flip: 0, hi: 0, scale: sc || 1, col: col };
         }
@@ -277,14 +278,16 @@
             if (c.swatT > 0) {
                 c.swatT = Math.max(0, c.swatT - dt); let u2 = 1 - c.swatT / 1.1, s2 = Math.sin(Math.min(1, u2) * Math.PI);
                 c.eyes.forEach(function (e) { e.scale.y = 1 + s2 * 3.5; });
-                c.hand.visible = true; c.hand.position.set(0.7 - Math.max(0, (u2 - 0.55) / 0.45) * 1.4, 0.7 + (u2 < 0.55 ? u2 / 0.55 * 0.6 : 0.6 - (u2 - 0.55) * 0.5), 1.1); c.hand.rotation.z = (Math.max(0, u2 - 0.55) / 0.45 - 0.5) * 1.8;
+                // 前摇：胳膊绕肩膀往上抬过头顶（身子也往后一缩），然后狠狠往前下方拍下去，再收回
+                let up = u2 < 0.55 ? u2 / 0.55 : Math.max(0, 1 - (u2 - 0.55) / 0.12), hit = u2 < 0.55 ? 0 : u2 < 0.67 ? (u2 - 0.55) / 0.12 : Math.max(0, 1 - (u2 - 0.67) / 0.33);
+                c.hand.visible = true; c.hand.position.set(0.5, 0.18, 0.4); c.hand.rotation.x = -2.5 * up * (1 - hit) + 0.55 * hit; c.hand.rotation.z = -0.25 * up;
                 c.head.rotation.x = -0.25 * s2;
                 let pf = u2 < 0.75 ? Math.min(1, u2 / 0.15) : Math.max(0, (1 - u2) / 0.25);   // 炸毛：很快鼓起来，爪子打完慢慢消
                 c.pulse = 1 + 0.08 * s2 + 0.24 * pf * (1 + 0.06 * Math.sin(t * 55));
                 c.tail.scale.setScalar(1 + 0.9 * pf);
                 if (!c.fur) sleepCatFurMake(c);
                 c.fur.visible = pf > 0.05; c.fur.scale.setScalar(0.4 + 0.6 * pf);
-            } else { c.pulse = 1; if (!pet) c.hand.rotation.z = 0; if (c.fur && c.fur.visible) { c.fur.visible = false; c.tail.scale.setScalar(1); } }
+            } else { c.pulse = 1; if (!pet) { c.hand.rotation.z = 0; c.hand.rotation.x = 0; } if (c.fur && c.fur.visible) { c.fur.visible = false; c.tail.scale.setScalar(1); } }
             if (c.dazeT > 0) { c.dazeT = Math.max(0, c.dazeT - dt); c.head.rotation.z = Math.sin(t * 9) * 0.22 * Math.min(1, c.dazeT * 2); }
             if (c.eatT > 0) { c.eatT = Math.max(0, c.eatT - dt); let u3 = 1 - c.eatT / 1.4; c.g.rotation.y = c.baseRot + u3 * Math.PI * 4; c.g.position.y = c.baseY + Math.abs(Math.sin(u3 * Math.PI * 3)) * 0.8 * c.scale; if (c.eatT === 0) { c.g.rotation.y = c.baseRot; c.g.position.y = c.baseY; } }
             sleepCatFitScale(c);
