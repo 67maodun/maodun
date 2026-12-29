@@ -127,7 +127,7 @@
             let now = performance.now(), all = mine.slice();
             Object.keys(CATPOWER.peers).forEach(function (id) {
                 let q = CATPOWER.peers[id]; if (!q) return;
-                if (now - q.at > 2500) { catPowerOrb(id, null); delete CATPOWER.peers[id]; return; }
+                if (now - q.at > 6000) { catPowerOrb(id, null); delete CATPOWER.peers[id]; return; }
                 all.push(q); catPowerOrb(id, q);
             });
             let best = 0;

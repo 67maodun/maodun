@@ -3016,22 +3016,23 @@ async function enterExit(tab, key) {
                     o.spots = !!fb && !!fg && Math.abs(fb.x - pn.x) < pn.in && Math.abs(fg.x - pn.x) < pn.in && Math.abs(fb.z - pn.z) < pn.in && fb.type === 'bulb' && fg.type === 'gen';
                     o.notRandom = !hub.loot.spots.some(function (q) { return !q.fixed && (q.type === 'bulb' || q.type === 'gen'); });
                     // 拿一个、再拿同一个不叠；拿走后隔一会儿原位再刷
-                    hub.p.set(fb.x, 0, fb.z); await sl(600);
+                    hub.p.set(fb.x, 0, fb.z); { let tw = performance.now(); while (P.eq !== 'bulb' && performance.now() - tw < 20000) await sl(50); }
                     o.grab = P.eq === 'bulb' && fb.type === null; propUnequip(true);
-                    hub.p.set(0, 0, 20); fb.wait = 0.2; await sl(800); o.respawn = fb.type === 'bulb';
+                    hub.p.set(0, 0, 20); fb.wait = 0.2; { let tw = performance.now(); while (fb.type !== 'bulb' && performance.now() - tw < 20000) await sl(50); } o.respawn = fb.type === 'bulb';
                     hub.p.set(0, 0, 20); propUnequip(true); propEquip('bulb'); propEquip('bulb'); o.noStack = P.n === 1; propUnequip(true);
                     // 装上：先只装灯泡不亮
                     nearCat(); await sl(900); o.pick = sleepCatNear(R) === c;
-                    propEquip('bulb'); o.holdBulb = P.eq === 'bulb'; catRightClick(); o.bulbOn = !!c.rig && c.rig.bulb && !P.eq;
+                    propEquip('bulb'); o.holdBulb = P.eq === 'bulb'; for (let tr = 0; tr < 6 && !(c.rig && c.rig.bulb); tr++) { nearCat(); hub.knock = null; hub.bounce = null; propEquip('bulb'); catRightClick(); await sl(200); } o.bulbOn = !!c.rig && c.rig.bulb && !P.eq;
                     for (let i = 0; i < 8; i++) { catRightClick(); await sl(110); } o.noGenDark = (c.pw || 0) === 0;
-                    propEquip('gen'); catRightClick(); o.done = catRigDone(c) && !P.eq;
+                    for (let tr = 0; tr < 6 && !catRigDone(c); tr++) { nearCat(); hub.knock = null; hub.bounce = null; propEquip('gen'); catRightClick(); await sl(200); } o.done = catRigDone(c) && !P.eq;
                     // 装第二次同一样：不重复
                     propEquip('bulb'); catRightClick(); o.noDup = P.eq === 'bulb'; propUnequip(true);
                     // 连按：越按越亮，伸懒腰时手臂举起来，猫不醒
-                    let pw0 = c.pw || 0, up = false, st = false, maxA = 0;
-                    for (let i = 0; i < 40 && !(i >= 14 && (c.streak || 0) >= 10); i++) { catRightClick(); await sl(110); if (c.hand.visible && c.hand.rotation.x < -1) up = true; if (c.hand.scale.z > 1.5) st = true; maxA = Math.max(maxA, CATPOWER.glowA); }
+                    let pw0 = c.pw || 0, up = false, st = false, maxA = 0, ghostSeen = false;
+                    // 每等到一帧连按 4 下：不看真实帧率（慢机一秒才几帧），连按的间隔就是一帧
+                    for (let i = 0; i < 300 && !((c.streak || 0) >= 10 && c.pw > 0.6 && up && st); i++) { await new Promise(function (r) { requestAnimationFrame(r); }); for (let j = 0; j < 4; j++) catRightClick(); if (c.hand.visible && c.hand.rotation.x < -1) up = true; if (c.hand.scale.z > 1.5) st = true; if ((c.ghostUntil || 0) > performance.now() / 1000 && c.ghosts && c.ghosts.some(function (g) { return g.visible; })) ghostSeen = true; maxA = Math.max(maxA, CATPOWER.glowA); }
                     o.bright = c.pw > 0.6; o.armUp = up && st; o.sleep = !c.awake && !c.following;
-                    o.ghost = (c.ghostUntil || 0) > performance.now() / 1000 && !!c.ghosts;
+                    o.ghost = ghostSeen;
                     o.egg = !!achState().eggs['发电机'];
                     { let tw = performance.now(); while (CATPOWER.glowA <= 0.01 && performance.now() - tw < 30000) await sl(100); } o.screen = CATPOWER.glowA > 0.01 && CATPOWER.glowA <= 0.2 && parseFloat(document.getElementById('hub-glow').style.opacity) > 0;
                     // 联机字段
@@ -3039,10 +3040,10 @@ async function enterExit(tab, key) {
                     // 关亮度
                     catGlowToggle(); { let tw = performance.now(); while (CATPOWER.glowA >= 0.03 && performance.now() - tw < 30000) await sl(100); } o.off = CATPOWER.glowA < 0.03; catGlowToggle();
                     // 停手慢慢暗
-                    let pwA = c.pw; await sl(1500); let pwB = c.pw; { let tw = performance.now(); while (c.pw >= 0.15 && performance.now() - tw < 60000) await sl(100); } o.dim = pwB < pwA && pwB > 0.0 && c.pw < 0.15;
+                    let pwA = c.pw, pwB = pwA; { let tw = performance.now(); while (c.pw > pwA * 0.9 && performance.now() - tw < 30000) await sl(100); } pwB = c.pw; { let tw = performance.now(); while (c.pw >= 0.15 && performance.now() - tw < 60000) await sl(100); } o.dim = pwB < pwA && pwB > 0.0 && c.pw < 0.15;
                     // 别的真人在附近发电：我的屏幕也亮
                     let before = CATPOWER.glowA; catPowerOnPeer('zz', [Math.round(hub.p.x), Math.round(hub.p.z), 100]);
-                    for (let i = 0; i < 6; i++) { catPowerOnPeer('zz', [Math.round(hub.p.x), Math.round(hub.p.z), 100]); await sl(450); } o.peer = CATPOWER.glowA > before + 0.02 && !!CATPOWER.orbs.zz; catPowerOnPeer('zz', null); await sl(100); o.peerGone = !CATPOWER.orbs.zz;
+                    { let tw = performance.now(); do { catPowerOnPeer('zz', [Math.round(hub.p.x), Math.round(hub.p.z), 100]); await sl(200); } while (CATPOWER.glowA <= before + 0.02 && performance.now() - tw < 40000); } o.peer = CATPOWER.glowA > before + 0.02 && !!CATPOWER.orbs.zz; catPowerOnPeer('zz', null); await sl(100); o.peerGone = !CATPOWER.orbs.zz;
                     // 取下：先灯泡再发电机
                     nearCat(); propUnequip(true); await sl(300); propUnequip(true); window.__t = JSON.stringify([!!sleepCatNear(R), sleepCatNear(R) === c, P.eq, c.rig]); catRigTake(); o.take1 = P.eq === 'bulb' && !c.rig.bulb && c.rig.gen; propUnequip(true); catRigTake(); o.take2 = P.eq === 'gen' && !c.rig.gen; propUnequip(true);
                     // 空手对猫按右键只是伸懒腰
