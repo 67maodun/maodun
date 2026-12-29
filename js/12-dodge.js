@@ -953,12 +953,15 @@
 
         function dodgeLoop() {
             if (!dodge) return;
-            let now = performance.now();
-            let dt = Math.min(0.05, (now - dodge.last) / 1000);
-            dodge.last = now;
-            if (introFrozen()) { dodge.raf = requestAnimationFrame(dodgeLoop); return; }   // R1：单人局，卡片开着整局静止
-            if (!dodge.over) dodgeTick(dt);
-            dodge.raf = requestAnimationFrame(dodgeLoop);
+            if (introFrozen()) { dodge.last = performance.now(); dodge.raf = requestAnimationFrame(dodgeLoop); return; }   // R1：单人局，卡片开着整局静止
+            // 低帧率拆小步，计时按真实时间走（见 js/01-core.js lfRun）
+            lfRun(dodge, function () {
+                if (!dodge) return;
+                let now = performance.now(), dt = Math.min(0.05, (now - dodge.last) / 1000);
+                dodge.last = now;
+                if (!dodge.over) dodgeTick(dt);
+            });
+            if (dodge) dodge.raf = requestAnimationFrame(dodgeLoop);
         }
 
         function dodgeTouchUI(on) {

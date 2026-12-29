@@ -3231,6 +3231,58 @@ async function enterExit(tab, key) {
             await N.close();
             report('LF1 大厅低帧率拆小步走、只画一次', bad.length === 0, bad.join(' / '));
         }
+        if (want('LF2')) {
+            // LF2 低帧率下各模式的计时走真实时间：一帧隔 0.2 秒连跑 20 帧，模式时钟要走够 4 秒（误差 5% 内），一帧只画一次
+            const bad = [];
+            for (const m of ['jail', 'dodge', 'cake', 'sumo', 'tower']) {
+                const N = await openTab(chrome, url);
+                await N.eval(`nav('screen-lobby'); ${HIDE} true;`);
+                await N.eval(`${MODES[m].start}; true;`);
+                const g = { jail: 'jail', dodge: 'dodge', cake: 'cake', sumo: 'nm', tower: 'nm' }[m], lp = { jail: 'jailLoop', dodge: 'dodgeLoop', cake: 'cakeLoop', sumo: 'nmLoop', tower: 'nmLoop' }[m];
+                if (!(await until(N, `typeof ${g} !== 'undefined' && ${g} && ${g}.actors && ${g}.actors.length > 0`, 25000))) { bad.push(m + ' 没进模式'); await N.close(); continue; }
+                const r = JSON.parse(await N.eval(`(function () {
+                    ${HIDE} let M = ${g}; cancelAnimationFrame(M.raf); M.over = false; if (typeof introOpen !== 'undefined') introOpen = false;
+                    let c0 = M.clock, calls = 0, rf = renderer.render; renderer.render = function () { calls++; return rf.apply(this, arguments); };
+                    let t0 = performance.now(), fr = 20;
+                    for (let i = 0; i < fr; i++) { M.last = performance.now() - 200; ${lp}(); cancelAnimationFrame(M.raf); }
+                    renderer.render = rf;
+                    return JSON.stringify({ adv: M.clock - c0, calls: calls });
+                })()`));
+                if (!(r.adv >= 3.8 && r.adv <= 4.2)) bad.push(m + ' 20 帧隔 0.2 秒，模式时钟只走了 ' + r.adv.toFixed(2) + ' 秒，应该约 4 秒');
+                if (r.calls > 20 * 2) bad.push(m + ' 一帧画了不止一两次 ' + r.calls);
+                if (N.errors && N.errors.length) bad.push(m + ' ' + N.errors.slice(0, 1).join());
+                await N.close();
+            }
+            report('LF2 低帧率各模式计时走真实时间：躲避球、监狱、松饼、推推乐、爬塔', bad.length === 0, bad.join(' / '));
+        }
+        if (want('AR1')) {
+            // AR1 方向键跟 WASD 一样（作者 12-29）：所有模式读的都是 keys 的 w/a/s/d，方向键按下要映射过去；两个键同按松开一个不算松开；大厅里方向键真能走
+            const bad = [];
+            const N = await openTab(chrome, url);
+            await N.eval(`nav('screen-lobby'); hubBegin(); true;`);
+            if (!(await until(N, `typeof hub !== 'undefined' && hub && hub.p`, 30000))) bad.push('大厅没起来');
+            else {
+                const r = JSON.parse(await N.eval(`(async function () {
+                    let o = {}, sl = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+                    let map = { ArrowUp: 'w', ArrowDown: 's', ArrowLeft: 'a', ArrowRight: 'd' };
+                    o.map = Object.keys(map).every(function (k) {
+                        window.dispatchEvent(new KeyboardEvent('keydown', { key: k, code: k })); let on = keys[map[k]] === true;
+                        window.dispatchEvent(new KeyboardEvent('keyup', { key: k, code: k })); return on && !keys[map[k]];
+                    });
+                    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'w' })); window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', code: 'ArrowUp' }));
+                    window.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowUp', code: 'ArrowUp' })); o.both = keys['w'] === true;
+                    window.dispatchEvent(new KeyboardEvent('keyup', { key: 'w' })); o.bothOff = !keys['w'];
+                    hub.p.set(100, 0, 100); hub.vy = 0; hub.knock = null; hub.bounce = null; await sl(200);
+                    let x0 = hub.p.x; window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', code: 'ArrowRight' })); await sl(600);
+                    window.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowRight', code: 'ArrowRight' })); o.walk = Math.hypot(hub.p.x - x0, hub.p.z - 100) > 3;
+                    return JSON.stringify(o);
+                })()`));
+                Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('AR1 ' + k + ' 不对'); });
+            }
+            if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
+            await N.close();
+            report('AR1 方向键和 WASD 一样：映射、两个键同按、大厅里真能走', bad.length === 0, bad.join(' / '));
+        }
         if (want('JP1')) {
             // JP1 一键测试跳转：?t=list 进大厅后弹清单，每条一个按钮；?t=daily 直接进竞速今日赛道；proto 页有入口链接
             const bad = [];
@@ -19603,19 +19655,20 @@ async function enterExit(tab, key) {
             // KT1 寻宝带上次的：没记录不动；仓库里有的挪进背包；缺的按价买；钱不够一样都不动
             const N = await openTab(chrome, url);
             const r = JSON.parse(await N.eval(`(function () {
-                let o = {}; showSysModal = function () { };
+                let o = {}; window.__m = null; showSysModal = function (t, b, btns) { window.__m = btns; };
                 gState.inv = gState.inv.map(function () { return null; });
                 gState.garage = gState.garage.map(function () { return null; });
                 gState.garage[0] = { ...shopItems['鱼骨棒'], isShop: true };
                 gState.lastKit = ['鱼骨棒', '回家哨'];
                 gState.money = 0; kitLast(); o.poor = gState.inv.every(function (x) { return !x; }) && !!gState.garage[0] && gState.money === 0;
-                gState.money = 5000000; var m0 = gState.money; kitLast();
+                gState.money = 5000000; var m0 = gState.money; window.__m = null; kitLast();
+                o.ask = !!window.__m && window.__m.length === 2 && gState.money === m0 && gState.inv.every(function (x) { return !x; }); window.__m[1].onClick === undefined; window.__m[0].onClick();
                 let names = gState.inv.filter(Boolean).map(function (x) { return x.n; }).sort();
                 o.got = names.join() === ['回家哨', '鱼骨棒'].sort().join() && !gState.garage[0] && gState.money === m0 - (shopItems['回家哨'].price || shopItems['回家哨'].v);
                 let n1 = gState.inv.filter(Boolean).length, mm = gState.money; kitLast(); o.again = gState.inv.filter(Boolean).length === n1 && gState.money === mm;
                 return JSON.stringify(o);
             })()`));
-            report('KT1 寻宝带上次的', r.poor && r.got && r.again, JSON.stringify(r));
+            report('KT1 寻宝带上次的：要花钱先问，点了才买', r.poor && r.ask && r.got && r.again, JSON.stringify(r));
             await N.close();
         }
         if (want('HR1')) {

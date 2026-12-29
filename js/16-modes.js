@@ -316,12 +316,15 @@
         // ── 主循环 ──
         function nmLoop() {
             if (!nm) return;
-            let now = performance.now();
-            let dt = Math.min(0.05, (now - nm.last) / 1000);
-            nm.last = now;
-            if (introFrozen()) { nm.raf = requestAnimationFrame(nmLoop); return; }   // R1：单人局，卡片开着整局静止
-            if (!nm.over) nmTick(dt);
-            nm.raf = requestAnimationFrame(nmLoop);
+            if (introFrozen()) { nm.last = performance.now(); nm.raf = requestAnimationFrame(nmLoop); return; }   // R1：单人局，卡片开着整局静止
+            // 低帧率拆小步，计时按真实时间走（见 js/01-core.js lfRun）
+            lfRun(nm, function () {
+                if (!nm) return;
+                let now = performance.now(), dt = Math.min(0.05, (now - nm.last) / 1000);
+                nm.last = now;
+                if (!nm.over) nmTick(dt);
+            });
+            if (nm) nm.raf = requestAnimationFrame(nmLoop);
         }
         function nmTick(dt) {
             let def = nm.def;

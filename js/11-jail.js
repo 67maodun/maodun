@@ -635,12 +635,15 @@
 
         function jailLoop() {
             if (!jail) return;
-            let now = performance.now();
-            let dt = Math.min(0.05, (now - jail.last) / 1000);
-            jail.last = now;
-            if (introFrozen()) { jail.raf = requestAnimationFrame(jailLoop); return; }   // R1：单人局，卡片开着整局静止
-            if (!jail.over) jailTick(dt);
-            jail.raf = requestAnimationFrame(jailLoop);
+            if (introFrozen()) { jail.last = performance.now(); jail.raf = requestAnimationFrame(jailLoop); return; }   // R1：单人局，卡片开着整局静止
+            // 低帧率拆小步，计时按真实时间走（见 js/01-core.js lfRun）
+            lfRun(jail, function () {
+                if (!jail) return;
+                let now = performance.now(), dt = Math.min(0.05, (now - jail.last) / 1000);
+                jail.last = now;
+                if (!jail.over) jailTick(dt);
+            });
+            if (jail) jail.raf = requestAnimationFrame(jailLoop);
         }
 
         // 10 个位置：0~4 是队伍0，5~9 是队伍1。真人一律坐队伍0（跟组队的人是队友，

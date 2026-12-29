@@ -2084,7 +2084,7 @@
             buySetFly(lack, window.event && window.event.target && window.event.target.closest ? window.event.target.closest('.shop-item') : null);
         }
         // 带上次的：把上回出发带的东西装进背包。仓库里有的直接挪，缺的按商店价买，钱不够一样都不买
-        function kitLast() {
+        function kitLast(confirmed) {
             let want = gState.lastKit || [];
             if (!want.length) { showSysModal('带上次的', '还没有上次的记录，出发一回就有了。', [{ label: '知道了' }]); return; }
             let inv = gState.inv, have = {};
@@ -2100,6 +2100,11 @@
             let slots = []; inv.forEach(function (it, i) { if (!it) slots.push(i); });
             if (slots.length < need.length) { showSysModal('背包放不下', '上次带的还缺 ' + need.length + ' 样，背包只剩 ' + slots.length + ' 格。', [{ label: '知道了' }]); return; }
             if (!HUNT_TEST_MONEY && gState.money < cost) { showSysModal('钱不够', '缺的要买，还差 $' + (cost - gState.money).toLocaleString() + '，一样都没动。', [{ label: '知道了' }]); return; }
+            if (cost > 0 && !confirmed) {   // 缺的要花钱：先说清花多少，点了才买
+                showSysModal('带上次的', '仓库里没有的要现买，一共 $' + cost.toLocaleString() + '，现在有 $' + gState.money.toLocaleString() + '。', [
+                    { label: '买并带上', color: '#00897b', onClick: function () { kitLast(true); } }, { label: '算了' }]);
+                return;
+            }
             let si = 0;
             Object.keys(gUse).forEach(function (gi) { inv[slots[si++]] = gState.garage[gi]; gState.garage[gi] = null; });
             buy.forEach(function (n) { inv[slots[si++]] = { ...shopItems[n], isShop: true }; });

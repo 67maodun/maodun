@@ -505,12 +505,15 @@
         }
         function cakeLoop() {
             if (!cake) return;
-            let now = performance.now();
-            let dt = Math.min(0.05, (now - cake.last) / 1000);
-            cake.last = now;
-            if (introFrozen()) { cake.raf = requestAnimationFrame(cakeLoop); return; }   // R1：单人局，卡片开着整局静止
-            if (!cake.over) cakeTick(dt);
-            cake.raf = requestAnimationFrame(cakeLoop);
+            if (introFrozen()) { cake.last = performance.now(); cake.raf = requestAnimationFrame(cakeLoop); return; }   // R1：单人局，卡片开着整局静止
+            // 低帧率拆小步，计时按真实时间走（见 js/01-core.js lfRun）
+            lfRun(cake, function () {
+                if (!cake) return;
+                let now = performance.now(), dt = Math.min(0.05, (now - cake.last) / 1000);
+                cake.last = now;
+                if (!cake.over) cakeTick(dt);
+            });
+            if (cake) cake.raf = requestAnimationFrame(cakeLoop);
         }
         // 出生点：以前是挤在地图正中间那一小块，8 个人贴脸站。改成沿一个大圈
         // 均匀摆开，每个人对应圈上一个角度，再各自吸到最近的空地格（复用

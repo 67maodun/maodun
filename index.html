@@ -1547,7 +1547,7 @@
                 <div style="display:flex; gap:4px;">
                     <input id="net-room" placeholder="房间号" style="flex:1; min-width:0; font-size:12px; padding:5px 6px; border:1px solid #bbb; border-radius:4px;">
                     <button onclick="netJoinFromUI()" style="margin:0; font-size:12px; padding:5px 10px; background:#5cb85c; color:#fff; border:none;">进入</button>
-                    <button onclick="netLeaveRoom()" style="margin:0; font-size:12px; padding:5px 8px; background:#999; color:#fff; border:none;">退出</button>
+                    <button onclick="netLeaveRoom()" style="margin:0; font-size:12px; padding:5px 8px; background:#999; color:#fff; border:none;">退出房间</button>
                 </div>
                 <ul id="room-list" style="text-align:left; font-size:12px; color:#333; margin:6px 0 0; padding-left:16px; max-height:80px; overflow-y:auto;"></ul>
             </div>
@@ -1913,7 +1913,7 @@
              overflow-y:auto; pointer-events:auto; background:rgba(16,10,22,.93); border-radius:10px; padding:12px 14px;
              color:#fff; font-size:12px; line-height:1.75;"></div>
         <button id="blaze-stats-btn" onclick="blazeToggleStats()" style="position:absolute; top:10px; right:70px; pointer-events:auto; margin:0; background:rgba(0,0,0,.45); color:#fff; border:none; font-size:13px; padding:5px 12px;">面板</button>
-        <button id="blaze-exit-btn" onclick="blazeExit()" style="position:absolute; top:10px; right:12px; pointer-events:auto; margin:0; background:rgba(0,0,0,.45); color:#fff; border:none; font-size:13px; padding:5px 12px;">退出</button>
+        <button id="blaze-exit-btn" onclick="blazeExit()" style="position:absolute; top:10px; right:12px; pointer-events:auto; margin:0; background:rgba(0,0,0,.45); color:#fff; border:none; font-size:13px; padding:5px 12px;">退出本局</button>
     </div>
 
     <div id="touch-stick" style="display:none; position:fixed; z-index:150; width:120px; height:120px;
@@ -1977,7 +1977,7 @@
 
     <script>
         // B4：版本号。每次发版手动加一（同一天多次发版就把最后的 -N 加一）。B5 拆文件后，脚本地址也带这个版本号。
-        const GAME_VERSION = '2026.11.5-445';
+        const GAME_VERSION = '2026.11.5-446';
         // B5：脚本拆到 js/ 下面，按这个顺序执行（顺序不能乱，后面的文件要用前面定义的东西）。
         // 地址后面带 ?v=版本号，发新版时浏览器一定拿新文件，不会一半新一半旧。
         // L1：所有文件同时下载（异步），页面上显示"加载中 n/17"；全部到齐、页面也解析完以后再执行。
