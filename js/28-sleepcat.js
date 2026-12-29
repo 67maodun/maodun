@@ -190,7 +190,7 @@
         // 复位：猫留在原地，慢慢走过来，隔得太远（超过 90）就直接蹦到你旁边。进房子：猫进不去，在门外等。离开大厅（进模式）：猫都睡回原位，回来重新摸。
         const SLEEPCAT_FOLLOW_V = 14;
         function sleepCatFollowSet(R, c) {
-            if (c.bugTo || c.wallCat || c.following || c.heaven) return;
+            if (c.bugTo || c.following || c.heaven) return;
             if (typeof eggsHouseBlocks === 'function' && eggsHouseBlocks(c.g.position.x, c.g.position.z, true)) return;   // 屋里的猫不跟
             R.cats.forEach(function (x) { if (x.following) { x.following = false; x.goHome = true; } });
             if (!c.home) c.home = { x: c.g.position.x, z: c.g.position.z, rot: c.g.rotation.y };
@@ -444,7 +444,6 @@
                 let k = d < 0.1 ? 0 : 1, nx = k ? dx / d : 1, nz = k ? dz / d : 0, f = c.knock || 1;   // 下面按峰值高度和重量重算
                 if (sleepCatShieldBlock(R, nx, nz)) { c.dazeT = 1.2; try { sfxPlay([1500, 2100], 0.25, 0.05, 'triangle'); } catch (e) { } if (typeof bugHeadSink === 'function' && d < 1.2 * c.scale) bugHeadSink(c); return; }
                 if (c.bugTo && typeof bugNookPush === 'function' && bugNookPush(c)) { sleepCatHitSfx(1); return; }
-                if (c.wallCat && typeof bugWallPush === 'function' && bugWallPush(c, nx, nz)) { sleepCatHitSfx(1); return; }
                 if (typeof bugKnockDist === 'function' && c.swatPeak) { f = bugKnockDist(c.swatPeak, c.swatW || 1, 9 * (c.knock || 1)) / 9; }
                 if (R.o.push) R.o.push(nx, nz, 9 * f);
                 sleepCatHitSfx(1);

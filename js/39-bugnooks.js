@@ -3,17 +3,14 @@
         const BUGNOOKS = [
             { id: 'wall', kind: 'room', x: -170, z: -40, cat: [-170, -18], wall: 0x8d8a82, floor: 0xffe082, egg: '穿墙了', jump: '大厅西边：怪墙' },
             { id: 'portal', kind: 'portal', x: -170, z: 60, door: 2.6, wall: 0x141418, floor: 0x1b1b22, egg: '猫猫天堂', jump: '大厅西边：黑房子' },
-            { id: 'pad', kind: 'pad', x: -225, z: 10, cat: [-203, 10], wall: 0x4fc3f7, floor: 0x81d4fa, egg: '掉出地图', jump: '大厅西边：圆软垫' },
-            { id: 'yard', kind: 'yard', x: 23, z: -172, cat: [23, -172], egg: '飞檐走壁', jump: '跑酷最高处' }
+            { id: 'pad', kind: 'pad', x: -225, z: 10, cat: [-203, 10], wall: 0x4fc3f7, floor: 0x81d4fa, egg: '掉出地图', jump: '大厅西边：圆软垫' }
         ];
-        const YARD_IN = 14, YARD_OUT = 20;   // 墙圈：里面半径 14，墙厚 6
         const BUG_IN = 5, BUG_OUT = 9, BUG_PAD = 7, BUG_FENCE = 10;
         // 这一点在哪一块：'in' 里面，'ring' 墙或围栏，null 外面
         function bugNookPart(x, z) {
             for (let i = 0; i < BUGNOOKS.length; i++) {
                 let n = BUGNOOKS[i], dx = Math.abs(x - n.x), dz = Math.abs(z - n.z);
                 if (n.kind === 'room') { if (dx < BUG_IN && dz < BUG_IN) return 'in'; if (dx < BUG_OUT && dz < BUG_OUT) return 'ring'; }
-                else if (n.kind === 'yard') { let d = Math.hypot(x - n.x, z - n.z); if (d < YARD_IN) return 'in'; if (d < YARD_OUT) return 'ring'; }
                 else if (n.kind === 'portal') {   // 黑房子：墙挡着，朝南（z 大的那边）开了个门，里面能走
                     if (dx < BUG_OUT && dz < BUG_OUT && !(dx < BUG_IN && dz < BUG_IN) && !(z - n.z > 0 && dx < n.door)) return 'ring';
                 } else { let d = Math.hypot(x - n.x, z - n.z); if (d < BUG_PAD) return 'in'; if (d < BUG_FENCE) return 'ring'; }
@@ -27,7 +24,6 @@
             BUGNOOKS.forEach(function (n) {
                 let parts = [];
                 if (n.kind === 'portal') { bugPortalBuild(n); return; }
-                if (n.kind === 'yard') { bugYardBuild(n); return; }
                 if (n.kind === 'room') {
                     let h = 12, t = BUG_OUT - BUG_IN;
                     parts.push({ geo: new THREE.BoxGeometry(BUG_OUT * 2, 0.4, BUG_OUT * 2), col: n.floor, y: 0.2 });
@@ -79,11 +75,6 @@
             if (bugSinkTick(dt)) return;
             bugHeavenTick(dt); bugSecretTick(dt);
             if (hub.tele) return;
-            if (hub.bugKnocked && hub.bugKnocked.kind === 'yard' && !hub.knock) {
-                let yn = hub.bugKnocked; hub.bugKnocked = null;
-                if (Math.hypot(hub.p.x - yn.x, hub.p.z - yn.z) > YARD_OUT + 1) { try { achEgg(yn.egg); } catch (e) { } bugSecretGo('wall'); }
-                return;
-            }
             if (!hub.bugKnocked || performance.now() - hub.bugKnockAt > 3000 || hub.knock) return;
             let n = hub.bugKnocked, inside = n.kind === 'room' ? (Math.abs(hub.p.x - n.x) < BUG_IN - 0.5 && Math.abs(hub.p.z - n.z) < BUG_IN - 0.5) : Math.hypot(hub.p.x - n.x, hub.p.z - n.z) < BUG_PAD - 0.5;
             if (!inside) return;
@@ -297,34 +288,8 @@
             if (hub && hub.bugMeshes) hub.bugMeshes.forEach(function (m) { scene.remove(m); });
         }
 
-        // ── 飞檐走壁（作者 12-28）：跑酷最高处旁边一圈厚墙，圈里一只猫。穿弹弹鞋从最高处跳下来踩这只猫，刚好被打出墙圈，落在圈外的空地。
-        //    普通走路和别的高度踩都出不去（墙厚 6，打不穿）。高度定死：顶台高 45。力度 = 0.0585 × 峰值² × 重量²，顶台穿鞋跳（峰值 63.5）236，拿石头跳（53.2，重量 1.2）238，够 215；下一台穿鞋跳（58.5）200，石头（48.2）196，顶台不穿不拿（53.2）166，都不够。
-        const WALLFLY_FORCE = 215;   // 力度 = K × 峰值高度² × 重量²，够 215 才打得出墙圈
-        function bugYardBuild(n) {
-            let parts = [], h = 12;
-            for (let k = 0; k < 24; k++) {   // 一圈厚墙：24 块方块围成圆
-                let a = k / 24 * 6.283, r = (YARD_IN + YARD_OUT) / 2;
-                parts.push({ geo: new THREE.BoxGeometry(YARD_OUT - YARD_IN, h, 2 * 3.14159 * YARD_OUT / 24 + 0.8), col: k % 2 ? 0xa1887f : 0x8d6e63, x: Math.cos(a) * r, z: Math.sin(a) * r, y: h / 2, ry: -a });
-            }
-            parts.push({ geo: new THREE.CylinderGeometry(YARD_IN, YARD_IN, 0.3, 24), col: 0xc8e6c9, y: 0.15 });
-            let m = sleepCatMerge(parts); m.position.set(n.x, 0, n.z); m.frustumCulled = false; scene.add(m); (hub.bugMeshes = hub.bugMeshes || []).push(m);
-        }
         // 弹弹鞋踩猫：打飞距离 = 峰值高度 × 力度平方 × 常数，平地踩不比原来近，封顶 45。返回距离
         // 打飞：力度 = 常数 × 峰值高度² × 重量²，飞的距离跟力度成正比（距离 = 力度）。平地普通踩不比原来近（至少 base），封顶 45
         const KNOCK_K = 0.0585, KNOCK_CAP = 45;
         function bugKnockForce(peak, w) { return KNOCK_K * peak * peak * w * w; }
         function bugKnockDist(peak, w, base) { return Math.min(KNOCK_CAP, Math.max(base, bugKnockForce(peak, w))); }
-        // 圈里那只猫：够高的鞋跳直接穿墙落在圈外 6 的地方，不够的在圈里。返回 true 表示处理了
-        function bugWallPush(c, nx, nz) {
-            if (!hub || !c.wallCat) return false;
-            let n = c.wallCat, force = bugKnockForce(c.swatPeak || 0, c.swatW || 1);
-            let rx = hub.p.x - n.x, rz = hub.p.z - n.z, r = Math.hypot(rx, rz);
-            let dx = r > 0.1 ? rx / r : nx, dz = r > 0.1 ? rz / r : nz;
-            if (force >= WALLFLY_FORCE && (c.swatBase || 0) >= 44 && r < YARD_IN) {   // 力度够，而且是从顶台（高 45）起跳的
-                let rd = YARD_OUT + 6, D = rd - r;
-                hub.knock = { x: dx * D / 0.45, z: dz * D / 0.45, t: 0.45, bug: n, wallfly: true };
-                hub.bugKnocked = n; hub.bugKnockAt = performance.now();
-                return true;
-            }
-            return false;
-        }

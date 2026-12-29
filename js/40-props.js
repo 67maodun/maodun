@@ -283,7 +283,8 @@
             });
             if (P.eq === 'shoes') {   // 走起来自己一蹦一蹦
                 P.hop -= dt;
-                if (ground && hub.spd > 6 && P.hop <= 0 && !hub.bounce && !hub.tele) { hub.vy = 30; P.hop = 0.5; try { sfxPlay([420, 520], 0.07, 0.03, 'sine'); } catch (e) { } }
+                if (ground && P.hop < 0.42) P.autoHop = false;
+                if (ground && hub.spd > 6 && P.hop <= 0 && !hub.bounce && !hub.tele && !(performance.now() - (hub.lastJumpPressAt || -9999) <= 180)) { hub.vy = 30; P.hop = 0.5; P.autoHop = true; try { sfxPlay([420, 520], 0.07, 0.03, 'sine'); } catch (e) { } }
                 if (P.vis) P.vis.scale.y = ground ? 1 : 1.35;
             }
             if (P.eq === 'hat') {
@@ -302,7 +303,7 @@
                 let B = P.ball; B.t -= dt; B.m.rotation.y += dt * 2; B.m.position.y = Math.abs(Math.sin(t * 3)) * 0.4;
                 let R = SLEEPCAT.run;
                 if (R) R.cats.forEach(function (c) {
-                    if (c.bugTo || c.wallCat || c.heaven || c.following || c.petT > 0) return;
+                    if (c.bugTo || c.heaven || c.following || c.petT > 0) return;
                     let d = Math.hypot(c.g.position.x - B.x, c.g.position.z - B.z);
                     if (!c.nip && d < 70 && B.t > 1 && !(typeof eggsHouseBlocks === 'function' && eggsHouseBlocks(c.g.position.x, c.g.position.z, true))) {
                         c.nip = true; c.awake = true; if (!c.home) c.home = { x: c.g.position.x, z: c.g.position.z, rot: c.g.rotation.y };

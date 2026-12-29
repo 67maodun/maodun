@@ -265,7 +265,7 @@
             // 每一步都跳得到，不用死记机关规律。台阶数从 7 块加到 9 块，course 更长一点，
             // 但每一步的宽度/间隔还是原来那套好跳的参数，不是"更长更难"。
             // 作者 12-28：降难度，普通玩家十来次能通关。台子放大、间隔缩小、左右晃的幅度小一点；最高那块（宽 6、x=23、高 45）不变，
-            // 总长也不变（最高台的位置跟飞檐走壁的墙圈对着），所以间隔 5.6。
+            // 总长也不变（最高台的位置固定），所以间隔 5.6。
             hub.route = hubParkourRoute(hub.routeSeed || (Date.now() ^ ((Math.random() * 1e9) | 0)));
             hub.platforms = [];
             hub.route.platforms.forEach(function (q, i) {
@@ -403,9 +403,13 @@
             keys[' '] = false; touchBtn.jump = false;
             // 土狼时间 + 跳跃缓冲：不用卡着刚好落地/离台那一帧按空格才跳得起来——
             // 边缘掉落后 120ms 内、或提前按了跳跃键 150ms 内落地，都算数，手感才不涩。
-            let canJump = (now - (hub.lastGroundedAt || -9999) <= 120) && (hub.vy || 0) <= 0;
-            let wantsJump = (now - (hub.lastJumpPressAt || -9999)) <= 150;
+            let canJump = (now - (hub.lastGroundedAt || -9999) <= 180) && (hub.vy || 0) <= 0;
+            let wantsJump = (now - (hub.lastJumpPressAt || -9999)) <= 180;
+            // 弹弹鞋走路会自己一蹦一蹦，人几乎一直在半空：这时按跳要马上算一次起跳（把自动蹦升级成整跳），不能等落地，更不能被自动蹦吃掉
+            let shoeHopJump = !canJump && wantsJump && hub.props && hub.props.eq === 'shoes' && hub.props.autoHop && !hub.bounce && !hub.tele;
+            if (shoeHopJump) { hub.props.autoHop = false; canJump = true; }
             if (canJump && wantsJump) {
+                if (hub.props) hub.props.autoHop = false;
                 hub.vy = HUB.jumpV * (typeof propJumpMul === 'function' ? propJumpMul() : 1); if (typeof eggsJumpCount === 'function') eggsJumpCount();
                 hub.lastJumpPressAt = -9999; hub.lastGroundedAt = -9999;
             }
@@ -484,7 +488,7 @@
                         blazeFlash('跑酷通关！+5 猫盾币' + '，按 ' + String(keyOf('hub', 'parkHome') || 't').toUpperCase() + ' 回起点再跑');
                     } else blazeFlash('通关了，奖励要隔一会儿才能再拿');
                 }
-                // 不再瞬移回起点：留在顶上，能从最高处往下跳（彩蛋飞檐走壁），下不来按复位键或者回起点键
+                // 不再瞬移回起点：留在顶上，能从最高处往下跳，下不来按复位键或者回起点键
             }
             let b = document.getElementById('hub-park-home-btn');
             if (hub.parkourDone && !hub.parkourArmed) {
@@ -1074,11 +1078,7 @@
             if (typeof BUGNOOKS !== 'undefined' && SLEEPCAT.run) BUGNOOKS.forEach(function (n) {
                 if (!n.cat) return;
                 let q = SLEEPCAT.run.o.spots; q.push({ x: n.cat[0], z: n.cat[1], rot: Math.atan2(n.x - n.cat[0], n.z - n.cat[1]), sc: 4 });
-                let c = sleepCatAddCat(SLEEPCAT.run, q[q.length - 1]); if (c) { if (n.kind === 'yard') c.wallCat = n; else c.bugTo = n; }
-                if (n.kind === 'yard') for (let k = 0; k < 3; k++) {   // 墙圈里多放几只，踩哪只都算
-                    let an = k / 3 * 6.283 + 0.5, sp = { x: n.x + Math.cos(an) * 8, z: n.z + Math.sin(an) * 8, rot: an + Math.PI, sc: 3 };
-                    q.push(sp); let c2 = sleepCatAddCat(SLEEPCAT.run, sp); if (c2) c2.wallCat = n;
-                }
+                let c = sleepCatAddCat(SLEEPCAT.run, q[q.length - 1]); if (c) { c.bugTo = n; }
             });
             hubSpawnWanderers();
             hubLodSetup();

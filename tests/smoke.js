@@ -2958,6 +2958,42 @@ async function enterExit(tab, key) {
             await N.close();
             report('JM1 大厅跳跃没延迟：站着走着几帧内离地、提前按记住、离台 0.1 秒内还能跳', bad.length === 0, bad.join(' / '));
         }
+        if (want('JM2')) {
+            // JM2 穿弹弹鞋走着按跳也马上起跳：鞋会自己一蹦一蹦，人大半时间在半空，按跳不能等落地；离台 0.16 秒内还能跳（作者 12-29）
+            const bad = [];
+            const N = await openTab(chrome, url);
+            await N.eval(`nav('screen-lobby'); hubBegin(); true;`);
+            if (!(await until(N, `typeof hub !== 'undefined' && hub && hub.platforms && hub.p && !!hub.props && typeof propEquip === 'function'`, 30000))) bad.push('大厅没起来');
+            else {
+                const r = JSON.parse(await N.eval(`(async function () {
+                    let o = { fr: [] }, sl = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+                    hub.p.set(100, 0, 100); hub.vy = 0; hub.knock = null; propEquip('shoes'); keys['w'] = true;
+                    // 走着，在一蹦的不同时刻按跳：几帧内 vy 要冲到整跳的力度
+                    for (let k = 0; k < 5; k++) {
+                        await sl(250 + k * 90);
+                        if (!hub.props.eq) propEquip('shoes'); if (hub.p.z < -60) { hub.p.set(100, 0, 100); hub.vy = 0; }
+                        if (hub.props.eq !== 'shoes') { propEquip('shoes'); }
+                        window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space' }));
+                        let f = 0, ok = false; await new Promise(function (res) { function st() { f++; if (hub.vy > 38 && hub.props.eq === 'shoes') ok = true; if (ok || f > 6) res(); else requestAnimationFrame(st); } requestAnimationFrame(st); });
+                        o.fr.push(ok ? f : -f);
+                        await sl(1200);
+                    }
+                    keys['w'] = false; propUnequip(true);
+                    // 离台 0.16 秒内还能跳
+                    let q = hub.platforms[0]; hub.p.set(q.x + q.half - 0.5, q.y, q.z); hub.vy = 0; await sl(200);
+                    hub.p.set(q.x + q.half + 4, q.y, q.z); hub.lastGroundedAt = performance.now() - 160; hub.vy = -2;
+                    window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space' }));
+                    for (let i = 0; i < 120 && !(hub.vy > 10 || hub.p.y > q.y + 0.3); i++) { hub.lastGroundedAt = performance.now() - 160; hub.p.y = Math.max(hub.p.y, q.y - 0.001); await sl(5); }
+                    o.coyote = hub.vy > 10 || hub.p.y > q.y + 0.3;
+                    return JSON.stringify(o);
+                })()`));
+                r.fr.forEach(function (f, i) { if (!(f > 0 && f <= 4)) bad.push('穿鞋走着第 ' + (i + 1) + ' 次按跳 ' + (f > 0 ? f + ' 帧才起跳' : '没起跳')); });
+                if (!r.coyote) bad.push('离台 0.16 秒按跳没跳起来');
+            }
+            if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
+            await N.close();
+            report('JM2 穿弹弹鞋走着按跳马上起跳、离台 0.16 秒内还能跳', bad.length === 0, bad.join(' / '));
+        }
         if (want('BT1')) {
             // BT1 大厅按钮不重叠：道具、让猫睡觉、回出生点、摸摸、发言、跳跃键，同时出现时互相不盖住；操作按钮都收在 #hub-actions 和 #hub-ctx 里
             const bad = [];
@@ -3099,7 +3135,7 @@ async function enterExit(tab, key) {
             }
             if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
             await N.close();
-            report('SK1 隐藏小房间：陷进猫里和飞出墙圈都掉进去，弹簧和复位键出得来，别人看不到', bad.length === 0, bad.join(' / '));
+            report('SK1 隐藏小房间：陷进猫里掉进去，弹簧和复位键出得来，别人看不到', bad.length === 0, bad.join(' / '));
         }
         if (want('LF1')) {
             // LF1 大厅低帧率不变慢动作：一帧隔 0.2 秒，下落的距离按 0.2 秒算，不是只算 0.05 秒
@@ -19052,43 +19088,33 @@ async function enterExit(tab, key) {
             report('PR1 大厅道具刷新点和七种道具', bad.length === 0, bad.join(' / '));
         }
         if (want('WF1')) {
-            // WF1 飞檐走壁：穿鞋从最高处跳下踩圈里的猫才穿出墙圈、落在圈外空地；不穿鞋、低一点的台、普通击退都出不去；顶台不再瞬移；有提示和一键测试
+            // WF1 跑酷旁边的墙圈和圈里的猫已经删了（作者 12-29）：那一带是空地、没有飞檐走壁彩蛋和提示；隐藏小房间还能进（踩猫头），里面的弹簧和复位键能出来；顶台不瞬移；弹弹鞋叠加和打飞封顶还在
             const bad = [];
             const N = await openTab(chrome, url);
             await N.eval(`nav('screen-lobby'); if (typeof hub === 'undefined' || !hub) hubBegin(); true;`);
-            if (!(await until(N, `typeof hub !== 'undefined' && hub && SLEEPCAT.run && !!hub.props && SLEEPCAT.run.cats.some(function (c) { return c.wallCat; })`, 30000))) bad.push('墙圈的猫没出来');
+            if (!(await until(N, `typeof hub !== 'undefined' && hub && SLEEPCAT.run && !!hub.props && SLEEPCAT.run.cats.length > 3`, 30000))) bad.push('大厅没起来');
             else {
                 const r = JSON.parse(await N.eval(`(async function () {
-                    let o = {}, sl = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); }, R = SLEEPCAT.run, P = hub.props, c = R.cats.filter(function (x) { return x.wallCat; })[0], n = c.wallCat;
-                    let tryHit = async function (eq, peak, rr, base) {
-                        hub.knock = null; hub.bounce = null; if (eq !== 'keep') { propUnequip(true); if (eq) { P.eq = null; propEquip(eq); } }
-                        c.swatCd = 0; c.swatPend = 0; c.swatT = 0; hub.p.set(n.x + rr, 16, n.z); hub.vy = -30; P.peak = peak; P.base = base;
-                        let w = 0; while (!(c.swatT > 0) && w++ < 60) { P.peak = peak; P.base = base; await sl(30); }
-                        let w2 = 0; while ((c.swatPend > 0 || hub.knock) && w2++ < 100) await sl(50);
-                        await sl(600); return Math.hypot(hub.p.x - n.x, hub.p.z - n.z);
-                    };
-                    let d1 = await tryHit('shoes', 63.5, 6, 45); let w9 = 0; while (!bugHidden() && w9++ < 60) await sl(50); o.out = bugHidden() && !!hub.secret; o.egg = !!achState().eggs['飞檐走壁'];
-                    o.spring = false; hub.p.set(SECRET.x, 0, SECRET.z + SECRET.r - 8); w9 = 0; while (bugHidden() && w9++ < 60) await sl(50); o.spring = !bugHidden() && Math.hypot(hub.p.x - HUB_PK_START.x, hub.p.z - HUB_PK_START.z) < 40;
-                    hub.p.set(SECRET.x, 0, SECRET.z); o.resetOk = hubReset() || true; hub.resetAt = 0; hub.p.set(0, 0, 20); hub.tele = false;
-                    let d2 = await tryHit(false, 53.2, 6, 45); o.noShoes = d2 < YARD_OUT;
-                    let d3 = await tryHit('shoes', 58.5, 6, 40); o.lower = d3 < YARD_OUT;
-                    let d5 = await tryHit('stone', 53.2, 6, 45); o.stoneTop = d5 > YARD_OUT + 3; let d6 = await tryHit('stone', 48.2, 6, 40); o.stoneLow = d6 < YARD_OUT;
-                    let d4 = await tryHit('shoes', 18.5, 3, 0); o.mid = d4 < YARD_OUT && bugKnockDist(18.5, 1, 9) >= 16 && bugKnockDist(18.5, 1, 9) <= 45;
+                    let o = {}, sl = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); }, R = SLEEPCAT.run, P = hub.props;
+                    o.noYard = !BUGNOOKS.some(function (n) { return n.kind === 'yard'; }) && !R.cats.some(function (x) { return x.wallCat; }) && bugNookPart(23, -172) === null && bugNookPart(23 + 17, -172) === null && typeof bugWallPush === 'undefined';
+                    o.walk = !bugNookWalkBlocks(23 + 17, -172, 23 + 25, -172) && !eggsHouseBlocks(23, -172, true);
+                    o.noEgg = !achEggHint('飞檐走壁') && !JUMP_LIST.some(function (j) { return j.id === 'wallfly'; }) && !EGG_ACH.some(function (e) { return e.n === '飞檐走壁'; });
+                    bugSecretGo('head'); let w9 = 0; while (!bugHidden() && w9++ < 60) await sl(50); o.in = bugHidden() && !!hub.secret;
+                    hub.p.set(SECRET.x, 0, SECRET.z + SECRET.r - 8); w9 = 0; while (bugHidden() && w9++ < 60) await sl(50); o.spring = !bugHidden() && Math.hypot(hub.p.x - HUB_PK_START.x, hub.p.z - HUB_PK_START.z) < 40;
+                    bugSecretGo('head'); w9 = 0; while (!bugHidden() && w9++ < 60) await sl(50); hub.resetAt = 0; hubReset(); w9 = 0; while (bugHidden() && w9++ < 60) await sl(50); o.reset = !bugHidden();
+                    hub.p.set(0, 0, 20); hub.tele = false; hub.vy = 0;
                     P.eq = null; propEquip('shoes'); propEquip('shoes'); propEquip('shoes'); o.stack3 = P.n === 3 && Math.abs(propJumpMul() - 1.7) < 0.01;
-                    let d7 = await tryHit('keep', 66.6, 6, 40); o.stackLow = d7 < YARD_OUT;   // 叠 3 个鞋从下一台起跳，力度够也不行，要从顶台起跳
-                    o.cats4 = R.cats.filter(function (x) { return x.wallCat; }).length >= 4;
                     o.cap = bugKnockDist(9999, 1, 9) <= 45 && bugKnockDist(0, 1, 9) === 9;
                     let t = hub.platforms[hub.platforms.length - 1]; hub.p.set(t.x, t.y, t.z); hub.vy = 0; await sl(500);
                     o.stay = Math.abs(hub.p.x - t.x) < 4 && hub.p.y > 40;
                     o.top = Math.abs(t.y - 45) < 0.01;
-                    o.hint = !!achEggHint('飞檐走壁') && JUMP_LIST.some(function (j) { return j.id === 'wallfly'; });
                     return JSON.stringify(o);
                 })()`));
                 Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('WF1 ' + k + ' 不对'); });
             }
             if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
             await N.close();
-            report('WF1 飞檐走壁', bad.length === 0, bad.join(' / '));
+            report('WF1 墙圈已删、隐藏小房间还在', bad.length === 0, bad.join(' / '));
         }
         if (want('SC3')) {
             // SC3 大厅盾牌：地上有盾，走过去捡起；正对着猫举盾挡住那一爪不被推并给成就无效！；背对或没举照常被推
