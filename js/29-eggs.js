@@ -87,7 +87,10 @@
             return { g: g, x: x, z: z, rot: rot, fx: fx, fz: fz, sky: shell, cats: cats, shell: shell, inner: innerMesh };
         }
         // 房子：墙是实心的，门洞开着，人能从门走进屋、在屋里走；柜台那一排挡着。把人的位置换到房子本地坐标判断。ai 为真时整座房子都挡（路人不进屋）
+        // 跑酷区（起点到顶台和路线左右）：猫、路人这些会走的不让进也不在里面刷（作者 12-29）。路线最大范围 x -22 到 71，z -144 到 -7，各留一圈
+        function hubParkZone(px, pz) { return px > -32 && px < 82 && pz > -152 && pz < 6; }
         function eggsHouseBlocks(px, pz, ai) {
+            if (ai && hubParkZone(px, pz)) return true;
             let W = EGGX.win && EGGX.win.g.parent ? EGGX.win : { x: 42, z: 54, rot: Math.PI };   // 房子还没盖出来时也按固定位置挡，路人出生就不会落在里面
             let dx = px - W.x, dz = pz - W.z, c = Math.cos(W.rot), s = Math.sin(W.rot);
             let lx = (dx * c - dz * s) / 1.8, lz = (dx * s + dz * c) / 1.8;

@@ -189,6 +189,7 @@
         // ── 猫跟随（作者 12-28，只在大厅 o.follow）：摸过的猫醒来，一直慢慢跟在你后面，一次一只；按"让猫睡觉"它走回原来的地方睡下 ──
         // 复位：猫留在原地，慢慢走过来，隔得太远（超过 90）就直接蹦到你旁边。进房子：猫进不去，在门外等。离开大厅（进模式）：猫都睡回原位，回来重新摸。
         const SLEEPCAT_FOLLOW_V = 14;
+        const SWAT_PUSH = 15;   // 猫拍一下把人推开的基础距离（作者 12-29：被击飞不够远，原来 9 现在 15；弹弹鞋高处踩的系数见 js/39 的 KNOCK_K，封顶 45 不变）
         function sleepCatFollowSet(R, c) {
             if (c.bugTo || c.following || c.heaven) return;
             if (typeof eggsHouseBlocks === 'function' && eggsHouseBlocks(c.g.position.x, c.g.position.z, true)) return;   // 屋里的猫不跟
@@ -444,8 +445,8 @@
                 let k = d < 0.1 ? 0 : 1, nx = k ? dx / d : 1, nz = k ? dz / d : 0, f = c.knock || 1;   // 下面按峰值高度和重量重算
                 if (sleepCatShieldBlock(R, nx, nz)) { c.dazeT = 1.2; try { sfxPlay([1500, 2100], 0.25, 0.05, 'triangle'); } catch (e) { } if (typeof bugHeadSink === 'function' && d < 1.2 * c.scale) bugHeadSink(c); return; }
                 if (c.bugTo && typeof bugNookPush === 'function' && bugNookPush(c)) { sleepCatHitSfx(1); return; }
-                if (typeof bugKnockDist === 'function' && c.swatPeak) { f = bugKnockDist(c.swatPeak, c.swatW || 1, 9 * (c.knock || 1)) / 9; }
-                if (R.o.push) R.o.push(nx, nz, 9 * f);
+                if (typeof bugKnockDist === 'function' && c.swatPeak) { f = bugKnockDist(c.swatPeak, c.swatW || 1, SWAT_PUSH * (c.knock || 1)) / SWAT_PUSH; }
+                if (R.o.push) R.o.push(nx, nz, SWAT_PUSH * f);
                 sleepCatHitSfx(1);
             });
         }

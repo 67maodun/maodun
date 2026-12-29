@@ -17,6 +17,10 @@
             L.bodyOut && (L.outK = L.bodyOut.scale.x / body.scale.x);
             // 眨眼：默认猫脸换一张闭眼的贴图（两条弯线），嘴不动；别的表情没有闭眼版，先不眨
             if (L.face && L.face.material && typeof catFaceTexture === 'function' && L.face.material.map === catFaceTexture() && typeof catFaceClosedTexture === 'function') { L.openMap = L.face.material.map; L.closedMap = catFaceClosedTexture(3); L.blinkMaps = [L.openMap, catFaceClosedTexture(1), catFaceClosedTexture(2), L.closedMap]; }
+            // 头上的东西（脸、耳朵和耳朵的描边、帽子配饰）要跟着身体顶部一起动：身体压扁、前倾、歪的时候它们按同一个变换跟过去，缝不能裂开（作者 12-29）
+            body.updateMatrix(); L.m0inv = body.matrix.clone().invert(); L.q0inv = body.quaternion.clone().invert();
+            L.rig = g.children.filter(function (o) { return o !== body && o !== L.bodyOut && !o.isSprite && o.position.y >= 7.9 && o.position.y < 20 && !o.userData.ring; }).map(function (o) { return { o: o, p: o.position.clone(), q: o.quaternion.clone() }; });
+            L.mv = new THREE.Matrix4(); L.qv = new THREE.Quaternion();
             u.life = L; CATLIFE.list.push(L);
         }
         function catLifeApply(L, dt, t, near) {
@@ -42,6 +46,8 @@
             s.set(sx, sy, sz); L.lastScale = { x: s.x, y: s.y, z: s.z };
             b.rotation.z = L.tilt; b.rotation.x = L.lean;
             if (L.bodyOut) { L.bodyOut.scale.set(sx * L.outK, sy * L.outK, sz * L.outK); L.bodyOut.rotation.z = L.tilt; L.bodyOut.rotation.x = L.lean; }
+            b.updateMatrix(); L.mv.multiplyMatrices(b.matrix, L.m0inv); L.qv.copy(b.quaternion).multiply(L.q0inv);
+            L.rig.forEach(function (r) { r.o.position.copy(r.p).applyMatrix4(L.mv); r.o.quaternion.copy(L.qv).multiply(r.q); });
             // 眨眼：隔 2 到 6 秒，闭 0.14 秒
             if (L.face) {
                 if (L.blinkT < 0 && L.closedMap && t > L.t0 + L.blinkAt) { L.blinkT = 0; }
@@ -55,7 +61,10 @@
             if (L.earT < 0 && t > L.t0 + L.earAt) { L.earT = 0; L.earSide = Math.random() < 0.5 ? 0 : 1; }
             let w = 0;
             if (L.earT >= 0) { L.earT += dt; let u = L.earT / 0.32; w = u >= 1 ? 0 : Math.sin(u * Math.PI * 3) * (1 - u) * 0.45; if (u >= 1) { L.earT = -1; L.earAt = (t - L.t0) + 3 + Math.random() * 5; } }
-            L.ears.forEach(function (e, i) { let a = i === L.earSide ? w : 0; e.m.rotation.z = e.z0 + a; if (e.out) e.out.rotation.z = e.oz0 + a; });
+            L.ears.forEach(function (e, i) {
+                let a = i === L.earSide ? w : 0; L.ez = L.ez || new THREE.Quaternion(); L.ez.setFromAxisAngle(L.zAxis || (L.zAxis = new THREE.Vector3(0, 0, 1)), a);
+                e.m.quaternion.multiply(L.ez); if (e.out) e.out.quaternion.multiply(L.ez);   // 在跟着身体的基础上再叠自己的小抖动
+            });
         }
         function catLifeTick(nowMs) {
             let now = nowMs || performance.now(), dt = (now - CATLIFE.last) / 1000; CATLIFE.last = now;

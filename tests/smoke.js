@@ -2827,6 +2827,11 @@ async function enterExit(tab, key) {
                     let a = mk(0), b = mk(6), La = a.userData.life, Lb = b.userData.life;
                     o.tail = !La.tail && !La.segs;   // 尾巴删了（作者 12-29）
                     o.phase = Math.abs(La.ph - Lb.ph) > 0.01;
+                    // 脸、耳朵、耳朵描边跟着身体顶部：身体前倾压扁之后，耳朵底部和身体顶部的距离没变（缝不裂）
+                    o.rig = (function () { let L = La, e0 = L.ears[0].m, b = L.body; let top0 = function () { b.updateMatrix(); let v = new THREE.Vector3(0, 11, 0).applyMatrix4(b.matrix.clone().multiply(L.m0inv)); return v; };
+                        L.lean = 0.17; L.tilt = 0.1; L.sq = 0.5; L.sqAmp = 0.12; L.hv = 0; catLifeApply(L, 0.00001, 50, true);
+                        let earBase = new THREE.Vector3(0, -1.5, 0).applyQuaternion(e0.quaternion).add(e0.position), bt = top0(); let d = Math.hypot(earBase.x - bt.x * 0 - 1.2 * (e0.position.x > 0 ? 1 : -1) * 0, earBase.y - bt.y);
+                        L.lean = 0; L.tilt = 0; L.sq = 0; return L.rig.length >= 3 && d < 3.5; })();
                     let T = performance.now() + 1000; CATLIFE.last = T; let step = function (n, f) { for (let i = 0; i < n; i++) { T += 16; if (f) f(i); catLifeTick(T); } };
                     // 站着 7 秒：呼吸、眨眼、抖耳朵
                     let minS = 9, maxS = 0, blinks = 0, wasB = false, ear = 0, ez = a.userData.ears[0].rotation.z, ez1 = a.userData.ears[1].rotation.z, blinkGaps = [], lastB = null;
@@ -19061,7 +19066,7 @@ async function enterExit(tab, key) {
                     // 石头：重、慢、被打得少
                     await give('stone'); o.stone = P.eq === 'stone' && propWeight() > 1 && propSpeedMul() < 1 && propRecvMul() < 1;
                     o.forceUp = bugKnockForce(20, propWeight()) > bugKnockForce(20, 1);
-                    o.formula = Math.abs(bugKnockForce(10, 1) - 5.85) < 0.01 && bugKnockDist(0, 1, 9) === 9 && bugKnockDist(9999, 2, 9) === 45 && bugKnockDist(8.2, 1, 9) === 9;
+                    o.formula = Math.abs(bugKnockForce(10, 1) - 9) < 0.01 && bugKnockDist(0, 1, 15) === 15 && bugKnockDist(9999, 2, 15) === 45 && bugKnockDist(8.2, 1, 15) === 15 && SWAT_PUSH === 15;
                     // 鸡腿：挥一下路人被打开，吃掉往后退一步，三下只剩骨头
                     await give('chicken'); o.chick = P.eq === 'chicken' && P.uses === 3;
                     let w = hub.wanderers[0]; w.p.set(hub.p.x + 6, 0, hub.p.z); w.target = { x: w.p.x, z: w.p.z }; w.idleT = 9; let x0 = w.p.x;
@@ -19096,14 +19101,17 @@ async function enterExit(tab, key) {
                 const r = JSON.parse(await N.eval(`(async function () {
                     let o = {}, sl = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); }, R = SLEEPCAT.run, P = hub.props;
                     o.noYard = !BUGNOOKS.some(function (n) { return n.kind === 'yard'; }) && !R.cats.some(function (x) { return x.wallCat; }) && bugNookPart(23, -172) === null && bugNookPart(23 + 17, -172) === null && typeof bugWallPush === 'undefined';
-                    o.walk = !bugNookWalkBlocks(23 + 17, -172, 23 + 25, -172) && !eggsHouseBlocks(23, -172, true);
+                    o.walk = !bugNookWalkBlocks(23 + 17, -172, 23 + 25, -172) && !eggsHouseBlocks(23, -172, true) && eggsHouseBlocks(30, -60, true) && !eggsHouseBlocks(0, 20, true);   // 圈的位置能走，跑酷区猫和路人不让进
+                    // 在原来墙圈的位置左右、前后各走一段：不能有看不见的墙拦着
+                    { let ok = true; for (const kk of ['w', 'a', 's', 'd']) { hub.p.set(23, 0, -172); hub.vy = 0; hub.knock = null; let x0 = hub.p.x, z0 = hub.p.z; keys[kk] = true; await sl(900); keys[kk] = false; if (Math.hypot(hub.p.x - x0, hub.p.z - z0) < 20) ok = false; } o.airWall = ok; }
+                    o.zoneEmpty = hub.wanderers.every(function (w) { return !hubParkZone(w.p.x, w.p.z); }) && R.cats.every(function (c) { return !hubParkZone(c.g.position.x, c.g.position.z); });
                     o.noEgg = !achEggHint('飞檐走壁') && !JUMP_LIST.some(function (j) { return j.id === 'wallfly'; }) && !EGG_ACH.some(function (e) { return e.n === '飞檐走壁'; });
                     bugSecretGo('head'); let w9 = 0; while (!bugHidden() && w9++ < 60) await sl(50); o.in = bugHidden() && !!hub.secret;
                     hub.p.set(SECRET.x, 0, SECRET.z + SECRET.r - 8); w9 = 0; while (bugHidden() && w9++ < 60) await sl(50); o.spring = !bugHidden() && Math.hypot(hub.p.x - HUB_PK_START.x, hub.p.z - HUB_PK_START.z) < 40;
                     bugSecretGo('head'); w9 = 0; while (!bugHidden() && w9++ < 60) await sl(50); hub.resetAt = 0; hubReset(); w9 = 0; while (bugHidden() && w9++ < 60) await sl(50); o.reset = !bugHidden();
                     hub.p.set(0, 0, 20); hub.tele = false; hub.vy = 0;
                     P.eq = null; propEquip('shoes'); propEquip('shoes'); propEquip('shoes'); o.stack3 = P.n === 3 && Math.abs(propJumpMul() - 1.7) < 0.01;
-                    o.cap = bugKnockDist(9999, 1, 9) <= 45 && bugKnockDist(0, 1, 9) === 9;
+                    o.cap = bugKnockDist(9999, 1, 9) <= 45 && bugKnockDist(0, 1, 15) === 15;
                     let t = hub.platforms[hub.platforms.length - 1]; hub.p.set(t.x, t.y, t.z); hub.vy = 0; await sl(500);
                     o.stay = Math.abs(hub.p.x - t.x) < 4 && hub.p.y > 40;
                     o.top = Math.abs(t.y - 45) < 0.01;

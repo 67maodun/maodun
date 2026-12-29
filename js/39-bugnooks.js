@@ -290,6 +290,6 @@
 
         // 弹弹鞋踩猫：打飞距离 = 峰值高度 × 力度平方 × 常数，平地踩不比原来近，封顶 45。返回距离
         // 打飞：力度 = 常数 × 峰值高度² × 重量²，飞的距离跟力度成正比（距离 = 力度）。平地普通踩不比原来近（至少 base），封顶 45
-        const KNOCK_K = 0.0585, KNOCK_CAP = 45;
+        const KNOCK_K = 0.09, KNOCK_CAP = 45;
         function bugKnockForce(peak, w) { return KNOCK_K * peak * peak * w * w; }
         function bugKnockDist(peak, w, base) { return Math.min(KNOCK_CAP, Math.max(base, bugKnockForce(peak, w))); }
