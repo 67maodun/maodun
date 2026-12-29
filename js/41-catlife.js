@@ -77,12 +77,18 @@
             let t = now / 1000, cam = (typeof camera !== 'undefined' && camera) ? camera.position : null, q = 3;
             try { q = graphicsQuality(); } catch (e) { }
             let lim = q <= 1 ? 90 : 220, lim2 = lim * lim;
+            let near = [];
             for (let i = CATLIFE.list.length - 1; i >= 0; i--) {
                 let L = CATLIFE.list[i];
                 if (!L.g.parent) { if (++L.gone > 200) CATLIFE.list.splice(i, 1); continue; }
                 L.gone = 0;
-                if (!L.g.visible) continue;
-                if (cam) { let ex = L.g.position.x - cam.x, ez = L.g.position.z - cam.z, d2 = ex * ex + ez * ez; L.tail.visible = d2 < 110 * 110; if (d2 > lim2) continue; }   // 尾巴只给近处的猫画，省绘制次数
+                if (!L.g.visible) { L.tail.visible = false; continue; }
+                let d2 = 0; if (cam) { let ex = L.g.position.x - cam.x, ez = L.g.position.z - cam.z; d2 = ex * ex + ez * ez; }
+                L.d2 = d2; near.push(L);
+                if (d2 > lim2) { L.tail.visible = false; continue; }
                 catLifeApply(L, dt, t, true);
             }
+            // 尾巴每根要多一次绘制：只给最近的 6 只、而且 80 以内的画，别把大厅的绘制次数顶上去
+            near.sort(function (a, b) { return a.d2 - b.d2; });
+            near.forEach(function (L, k) { L.tail.visible = k < 6 && L.d2 < 80 * 80; });
         }
