@@ -51,7 +51,7 @@ function reset(){lane=1;lx=laneX(1);items=[];dist=0;fish=0;hp=3;spT=.6;over=fals
 function hud(){$('hud').textContent='鱼干 '+(fish||0)+'　命 '+(hp==null?3:hp)+'　最好 '+best}
 function go(d){if(!started){reset();return}if(over)return;lane=cl(lane+d,0,2);S.tone(500,.04,'square',.03)}
 cv.onpointerdown=function(e){var r=cv.getBoundingClientRect();var x=e.clientX-r.left;if(!started){reset();return}go(x<W/2?-1:1)};
-addEventListener('keydown',function(e){if(e.key==='ArrowLeft'||e.key==='a')go(-1);if(e.key==='ArrowRight'||e.key==='d')go(1)});
+addEventListener('keydown',function(e){var k=e.key.toLowerCase();if(k==='arrowleft'||k==='a')go(-1);if(k==='arrowright'||k==='d')go(1)});
 function end(){over=true;var sc=fish*10+Math.floor(dist/50);var nb=sc>best;if(nb){best=sc;LS.set('tram2',best)}hud();panel('<h3>电车停了</h3><p>得分 '+sc+'，鱼干 '+fish+'。'+(nb?'新纪录。':'')+'</p>',function(){started=false;over=false})}
 function loop(ts){dt=Math.min(.05,(ts-last)/1000);last=ts;
  if(started&&!over){var sp=220+dist*.02;dist+=sp*dt;lx+=(laneX(lane)-lx)*Math.min(1,dt*14);spT-=dt;
