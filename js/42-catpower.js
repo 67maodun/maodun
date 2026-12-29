@@ -38,7 +38,6 @@
         function catRightClick() {
             let R = SLEEPCAT.run; if (!R || !hub || hub.tele || hub.bounce || hub.sink) return false;
             if (R.sh && R.sh.has) return false;   // 手里有盾牌：右键还是举盾
-            if (R.o.busy && R.o.busy()) return false;
             let c = sleepCatNear(R); if (!c || c.bugTo || c.heaven) return false;
             let held = catPowerHeld(), t = performance.now() / 1000;
             if (held === 'bulb' || held === 'gen') {
