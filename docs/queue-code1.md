@@ -373,3 +373,5 @@ js/25-brawl.js 改成壳：大厅"对战"按钮（名字作者定）、全屏 if
 
 ### 低帧率变慢动作（-431）
 大厅（`hubLoop`）和寻宝、追逃（`nightLoop`，用 `lfRun`，在 js/01-core.js）已改：一帧隔得久就拆成几小步，每步 ≤0.05 秒，最多补 0.25 秒，只在最后一步画图。LF1 查。其余模式的主循环（竞速、监狱、躲避球、乐园、松饼、js/16-modes.js、竞技）还是 `Math.min(0.05, …)`，可以照 `lfRun(state, body)` 的写法一个个换，注意 body 里 dt 的算法要是 `now - state.last`。合作密室别碰。
+
+-431 之后：竞速（js/10-race.js）也换成 `lfRun`（-433）。监狱、躲避球、松饼、js/16-modes.js 的循环把 `requestAnimationFrame` 写在循环体里，直接套 `lfRun` 会同时起好几条动画帧链，要先把循环体拆成"每帧只排一次 raf + 一个 body"再换。竞技（js/06-blaze.js，夹 0.06）同理。

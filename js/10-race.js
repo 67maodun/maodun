@@ -1030,6 +1030,10 @@
             let col = isPlayer ? mySkinColor(RACE_COLORS[i % RACE_COLORS.length]) : (netId ? RACE_COLORS[i % RACE_COLORS.length] : aiSkinColor(RACE_COLORS[i % RACE_COLORS.length]));
             let acc = isPlayer ? gState.acc : (netId ? peerAccOf(netId) : aiRandomAcc());
             let mesh = raceMakeBody(col, null, false, acc, isPlayer ? myFace() : (netId ? peerFaceOf(netId) : aiRandomFace()));
+            if (isPlayer) {   // 人群里找自己：头顶一个黄色小箭头（立体的圆锥，隔着别人也看得见），一上一下晃
+                let ar = new THREE.Mesh(new THREE.ConeGeometry(2.6, 5, 4), new THREE.MeshBasicMaterial({ color: 0xffd600, depthTest: false, transparent: true }));
+                ar.rotation.x = Math.PI; ar.position.y = 23; ar.renderOrder = 999; ar.userData.selfArrow = true; mesh.add(ar);
+            }
             scene.add(mesh);
             return {
                 idx: i, isPlayer: isPlayer, key: key,
@@ -1047,7 +1051,8 @@
             let alive = race.racers.filter(function (r) { return !r.out; });
             alive.forEach(function (r, i) {
                 let col = i % 6, row = Math.floor(i / 6);
-                r.p.set((col - 2.5) * RACE.spawnGap * 1.4, 4, -TILE * 4 - row * RACE.spawnGap);
+                // 起跑线上猫不挤在一起（半径 10，贴着会闪条纹）：同排隔 10.5，单双排错开半格，排距 9，斜着也 ≥10
+                r.p.set((col - 2.5) * 10.5 + (row % 2 ? 2.6 : -2.6), 4, -TILE * 4 - row * 9);
                 r.vel.set(0, 0, 0);
                 r.onGround = false; r.cp = 0; r.finished = false; r.time = 0;
                 r.dashCd = 0; r.dashT = 0; r.stunT = 0; r.respawnT = 0; r.place = 0;
@@ -1424,6 +1429,9 @@
                     let rad = (raceRadiusOf(a) + raceRadiusOf(b)) / 2;
                     if (d >= rad) continue;
                     let nx = dx / d, nz = dz / d;   // 分离方向：从 b 指向 a
+                    if (race.phase === 'ready' && d < rad * 0.85) {   // 发令前挤在栏杆后面：叠得太近就轻轻推开，不然两只猫的身体贴在一起闪条纹
+                        let push = (rad * 0.85 - d) * Math.min(1, dt * 8) / 2; a.p.x += nx * push; a.p.z += nz * push; b.p.x -= nx * push; b.p.z -= nz * push;
+                    }
 
                     // 肩并肩同向跑不算撞——两人是不是在真的互相靠近，看相对速度
                     // 在分离方向上的分量。同向平跑这个分量接近 0，压根不该有任何反应；
@@ -1844,6 +1852,7 @@
             let now = performance.now();
             let dt = Math.min(0.05, (now - race.last) / 1000);
             race.last = now;
+            let me0 = race.racers && race.racers[0]; if (me0 && me0.mesh) me0.mesh.children.forEach(function (c) { if (c.userData.selfArrow) { c.position.y = 23 + Math.sin(now / 160) * 1.6; c.rotation.y += dt * 3; c.visible = !me0.out; } });
             raceNetTick(dt);
 
             if (race.phase === 'ready') {
@@ -1960,7 +1969,7 @@
             if (!race || race.over) return;
             race.raf = requestAnimationFrame(raceLoop);
             if (introFrozen()) { race.last = performance.now(); return; }   // R1：单人局，卡片开着整局静止
-            raceLoopBody();
+            lfRun(race, raceLoopBody);   // 低帧率拆小步，倒计时按真实时间走（见 js/01-core.js lfRun）
         }
 
         function raceHud() {
@@ -1982,10 +1991,10 @@
                         return '队友：' + mate.name + (mate.out ? ' · 已出局' : mate.finished ? ' · 已完赛' : '');
                     })()
                         : (me.finished ? '已完赛 · 第 ' : '当前第 ') + (myIdx + 1) + ' 位') +
-                (me.dashCd > 0 ? '　冲刺 ' + me.dashCd.toFixed(1) + 's' : '　冲刺就绪') +
+                (race.phase === 'ready' ? '　冲刺 等发令' : me.dashCd > 0 ? '　冲刺 ' + me.dashCd.toFixed(1) + 's' : '　冲刺就绪') +
                 (function () {
                     let sk = raceCardDef(me.skill), bf = raceCardDef(me.buff), out = '';
-                    if (sk) out += '　' + sk.name + (me.skillCd > 0 ? ' ' + me.skillCd.toFixed(1) + 's' : ' 就绪');
+                    if (sk) out += '　' + sk.name + (race.phase === 'ready' ? ' 等发令' : me.skillCd > 0 ? ' ' + me.skillCd.toFixed(1) + 's' : ' 就绪');
                     if (bf) out += '　+' + bf.name;
                     return out;
                 })() +

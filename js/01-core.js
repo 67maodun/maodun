@@ -643,7 +643,7 @@
             let el = document.getElementById('room-list');
             if (el) {
                 if (roomList.length === 0) {
-                    el.innerHTML = '<li style="color:#999;">' + (typeof peerRoom !== 'undefined' && peerRoom ? '没有别的房间，在等朋友加入' : '单机，没进房间') + '</li>';
+                    el.innerHTML = '<li style="color:#999;">' + (typeof peerRoom !== 'undefined' && peerRoom && peerWant ? '没有别的房间，在等朋友加入' : '单机，没进房间') + '</li>';
                 } else {
                     let now = performance.now();
                     el.innerHTML = roomList.map(function (r) {

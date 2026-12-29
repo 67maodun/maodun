@@ -2785,6 +2785,36 @@ async function enterExit(tab, key) {
             report('RD1 竞速今日赛道', bad.length === 0, bad.join(' / '));
             await T.close();
         }
+        if (want('RF2')) {
+            // RF2 竞速：起跑线上猫不贴在一起（两两 ≥10）；自己头上有立体小箭头；发令前冲刺和技能写"等发令"；低帧率下倒计时按真实时间走；断开连接后名单不再写"等朋友加入"
+            const T = await openTab(chrome, url);
+            const bad = [];
+            await T.eval(`nav('screen-lobby'); raceMapStart(10); true;`);
+            if (!(await until(T, `race && race.fixedMap === 10 && race.phase === 'ready' && race.racers.length >= 8`, 20000))) bad.push('竞速没起来');
+            else {
+                const r = JSON.parse(await T.eval(`(async function () {
+                    let o = {}, L = race.racers, m = 99; raceLineUp();
+                    for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) m = Math.min(m, Math.hypot(L[i].p.x - L[j].p.x, L[i].p.z - L[j].p.z));
+                    o.minD = m;
+                    let ar = L[0].mesh.children.filter(function (c) { return c.userData.selfArrow; })[0];
+                    o.arrow = !!ar && ar.geometry.type === 'ConeGeometry' && L.slice(1).every(function (q) { return !q.mesh.children.some(function (c) { return c.userData.selfArrow; }); });
+                    raceHud(); let h = document.getElementById('blaze-round').innerText; o.wait = /冲刺 等发令/.test(h) && !/就绪/.test(h); o.h = h.slice(-60);
+                    // 低帧率：一帧隔 0.2 秒，倒计时少 0.2 秒，不是 0.05
+                    cancelAnimationFrame(race.raf); race.wait = 30; let w0 = race.wait; race.last = performance.now() - 200;
+                    lfRun(race, raceLoopBody); o.cd = w0 - race.wait;
+                    return JSON.stringify(o);
+                })()`));
+                if (!(r.minD >= 9.9)) bad.push('起跑线太挤 ' + r.minD);
+                if (!r.arrow) bad.push('头上没有自己的箭头');
+                if (!r.wait) bad.push('发令前没写等发令 ' + r.h);
+                if (!(r.cd > 0.17 && r.cd < 0.3)) bad.push('低帧率倒计时不对 ' + r.cd);
+            }
+            const q = await T.eval(`(function () { peerRoom = 'abc'; peerWant = false; roomList = []; roomRender(); return document.getElementById('room-list').innerText; })()`);
+            if (/等朋友加入/.test(q)) bad.push('断开后名单还写等朋友加入');
+            if (T.errors && T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
+            report('RF2 竞速起跑线、自己的箭头、发令前灰、低帧率倒计时；断开后名单', bad.length === 0, bad.join(' / '));
+            await T.close();
+        }
         if (want('PK1')) {
             // PK1 跑酷台子：画的网格顶面跟碰撞一致、台子两两不相交、站上去脚在顶面；跳起来蹭到台子边不会卡在半空，会被托上台面
             const bad = [];
