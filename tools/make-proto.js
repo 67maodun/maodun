@@ -46,6 +46,14 @@ const shim = `<base href="../">
         S.key = function (n) { if (!mine(this)) return k.call(this, n); var j = 0; for (var q = 0; q < rawLen(); q++) { var kk = k.call(this, q); if (kk.indexOf(P) === 0) { if (j++ === n) return kk.slice(P.length); } } return null; };
         S.clear = function () { if (!mine(this)) return c.call(this); var all = []; for (var q = 0; q < rawLen(); q++) { var kk = k.call(this, q); if (kk.indexOf(P) === 0) all.push(kk); } all.forEach(function (x) { r.call(ls, x); }); };
         if (lenD && lenD.get) Object.defineProperty(S, 'length', { configurable: true, get: function () { if (!mine(this)) return lenD.get.call(this); var n = 0; for (var q = 0; q < rawLen(); q++) { if (k.call(this, q).indexOf(P) === 0) n++; } return n; } });
+        // base 指回上一级，games/ 下的小游戏页面会读到主游戏的旧文件：iframe 的地址改成 proto/games/（部署时把最新的 games/ 放进 proto/games/）
+        try {
+            var fix = function (v) { return (typeof v === 'string' && v.indexOf('games/') === 0) ? 'proto/' + v : v; };
+            var sd = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'src');
+            if (sd && sd.set) Object.defineProperty(HTMLIFrameElement.prototype, 'src', { configurable: true, enumerable: sd.enumerable, get: sd.get, set: function (v) { sd.set.call(this, fix(v)); } });
+            var sa = Element.prototype.setAttribute;
+            Element.prototype.setAttribute = function (n, v) { return sa.call(this, n, (this.tagName === 'IFRAME' && n === 'src') ? fix(v) : v); };
+        } catch (e) { }
         try { var io = indexedDB.open.bind(indexedDB), id = indexedDB.deleteDatabase.bind(indexedDB); indexedDB.open = function (n, v) { return io(P + n, v); }; indexedDB.deleteDatabase = function (n) { return id(P + n); }; } catch (e) { }
     })();
     </script>`;
