@@ -98,7 +98,9 @@ function draw(){cx.fillStyle='#03040b';cx.fillRect(0,0,Wd,Hd);stars.forEach(func
   cx.fillStyle=K.c;cx.beginPath();cx.arc(b.x,b.y,b.r,0,7);cx.fill()});
  flash=flash.filter(function(f){f.t+=.03;cx.strokeStyle='rgba(255,255,255,'+(1-f.t)+')';cx.lineWidth=2;cx.beginPath();cx.arc(f.x,f.y,f.r*(1+f.t*3),0,7);cx.stroke();return f.t<1});
  if(drag){var pts=predict();cx.strokeStyle='rgba(255,255,255,.5)';cx.setLineDash([4,5]);cx.beginPath();cx.moveTo(drag.x,drag.y);pts.forEach(function(p){cx.lineTo(p[0],p[1])});cx.stroke();cx.setLineDash([]);
-  cx.fillStyle=KIND[kind].c==='#000'?'#a27dff':KIND[kind].c;cx.beginPath();cx.arc(drag.x,drag.y,KIND[kind].r,0,7);cx.fill()}
+  cx.fillStyle=KIND[kind].c==='#000'?'#a27dff':KIND[kind].c;cx.beginPath();cx.arc(drag.x,drag.y,KIND[kind].r,0,7);cx.fill()
+  var vv=vel(),sp=Math.hypot(vv[0],vv[1]);if(sp>4){var ang=Math.atan2(drag.ey-drag.y,drag.ex-drag.x);cx.strokeStyle='#ffd36b';cx.fillStyle='#ffd36b';cx.lineWidth=2.5;cx.beginPath();cx.moveTo(drag.x,drag.y);cx.lineTo(drag.ex,drag.ey);cx.stroke();cx.beginPath();cx.moveTo(drag.ex,drag.ey);cx.lineTo(drag.ex-Math.cos(ang-.45)*11,drag.ey-Math.sin(ang-.45)*11);cx.lineTo(drag.ex-Math.cos(ang+.45)*11,drag.ey-Math.sin(ang+.45)*11);cx.closePath();cx.fill()}
+  var ms=KIND[kind].m,mt=ms<10?'很轻':ms<1000?'轻':ms<200000?'很重':'超级重';cx.font='13px system-ui,sans-serif';cx.textAlign='center';cx.fillStyle='#fff';cx.fillText(KIND[kind].n+' · '+mt+(sp>4?' · 速度 '+Math.round(sp):' · 箭头是扔出去的方向，拖越长越快'),Math.min(Wd-90,Math.max(90,drag.x)),Math.max(18,drag.y-KIND[kind].r-14));cx.textAlign='left'}
  $('info').textContent=B.length+' 个东西'}
 size();preset('sun');sndBtn();addEventListener('resize',size);
 var lt=performance.now(),tk=0;function loop(t){var dt=Math.min(.05,(t-lt)/1000)*speed;lt=t;if(dt>0){var n=8;for(var i=0;i<n;i++){stepAll(B,dt/n);collide()}track(dt);

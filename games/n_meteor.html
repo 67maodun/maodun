@@ -73,9 +73,17 @@ function houseDraw(h,tt){if(h.alive){var x=h.x,y=H-34;cx.fillStyle='#e08a3a';cx.
   cx.fillStyle='#f0a64a';cx.beginPath();cx.arc(x+10,y-24,0,0,7);cx.fill();
   cx.fillStyle='#f0a64a';cx.beginPath();cx.arc(x,y-40+Math.sin(tt*2+x)*1,5,0,7);cx.fill();cx.beginPath();cx.moveTo(x-5,y-43);cx.lineTo(x-3,y-49);cx.lineTo(x,y-44);cx.moveTo(x+5,y-43);cx.lineTo(x+3,y-49);cx.lineTo(x,y-44);cx.fill()}
  else{var x2=h.x,y2=H-34;cx.fillStyle='#3a2f2f';cx.beginPath();cx.moveTo(x2-16,y2);cx.lineTo(x2-8,y2-8);cx.lineTo(x2-2,y2-4);cx.lineTo(x2+6,y2-10);cx.lineTo(x2+16,y2);cx.fill()}}
+function demo(tt){var T=4.6,m=tt%T,ax=W*.22,ay=H*.22,bx=W*.62,by=H-40,dur=3.4,p=Math.min(1,m/dur),pp=.58,px=ax+(bx-ax)*pp,py=ay+(by-ay)*pp,sx=W/2,sy=H-30,fl=.9,t0=dur*pp-fl;
+ houseDraw({x:bx,alive:true},tt);
+ cx.strokeStyle='rgba(255,255,255,.25)';cx.setLineDash([5,6]);cx.lineWidth=1.5;cx.beginPath();cx.moveTo(ax,ay);cx.lineTo(bx,by);cx.stroke();cx.setLineDash([]);
+ var hit=m>=dur*pp;
+ if(!hit){var ph=Math.sin(tt*6)*3;cx.strokeStyle='#ffd23f';cx.lineWidth=2;cx.beginPath();cx.arc(px,py,16+ph,0,7);cx.stroke();cx.beginPath();cx.moveTo(px-22,py);cx.lineTo(px+22,py);cx.moveTo(px,py-22);cx.lineTo(px,py+22);cx.stroke();cx.fillStyle='#ffd23f';cx.font='13px system-ui';cx.textAlign='left';cx.fillText('往前面点这里',px+24,py-6);cx.fillText('不是点陨石现在的位置',px+24,py+12)}
+ if(m>t0&&m<t0+fl){var q=(m-t0)/fl;cx.fillStyle='#fff2b0';cx.beginPath();cx.arc(sx+(px-sx)*q,sy+(py-sy)*q,4,0,7);cx.fill()}
+ if(hit&&m<dur*pp+.7){var q2=(m-dur*pp)/.7,rr2=64*Math.sin(q2*Math.PI);cx.fillStyle='rgba(255,210,90,.45)';cx.beginPath();cx.arc(px,py,rr2,0,7);cx.fill();cx.strokeStyle='#fff2b0';cx.lineWidth=2;cx.stroke();cx.fillStyle='#fff';cx.font='13px system-ui';cx.textAlign='center';cx.fillText('正好撞上，碎了',px,py-76)}
+ else if(!hit||m<dur+.2){var rx=ax+(bx-ax)*p,ry=ay+(by-ay)*p;cx.fillStyle='#8a6a52';cx.beginPath();cx.arc(rx,ry,11,0,7);cx.fill();cx.fillStyle='#ffb04a';cx.beginPath();cx.arc(rx-(bx-ax)*.02,ry-(by-ay)*.02,6,0,7);cx.fill()}}
 function draw(){var tt=performance.now()/1000;shake*=Math.pow(.01,dt);cx.save();if(shake>.5)cx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
  skyline();
- if(!started){cx.fillStyle='#eef1fb';cx.textAlign='center';cx.font='18px system-ui';cx.fillText('陨石要砸猫屋了，点天空发射拦截弹',W/2,H/2-10);cx.fillStyle='#9aa6cf';cx.font='14px system-ui';cx.fillText('弹在点的位置炸开，炸圈里的陨石会碎。点一下开始',W/2,H/2+18);cx.restore();return}
+ if(!started){demo(tt);cx.fillStyle='#eef1fb';cx.textAlign='center';cx.font='18px system-ui';cx.fillText('陨石要砸猫屋了，点天空发射拦截弹',W/2,H*.1);cx.fillStyle='#9aa6cf';cx.font='14px system-ui';cx.fillText('弹在点的位置炸开，炸圈里的陨石会碎。点一下开始',W/2,H*.1+26);cx.restore();return}
  houses.forEach(function(h){houseDraw(h,tt)});
  // 猫炮台：朝着最后一次点的方向转
  var bx=W/2,by=H-34;cx.fillStyle='#3a4468';cx.fillRect(bx-20,by-8,40,8);cx.save();cx.translate(bx,by-14);cx.rotate(aim);cx.fillStyle='#6a7ab0';cx.fillRect(-4,-30,8,30);cx.restore();cx.fillStyle='#f0a64a';cx.beginPath();cx.arc(bx,by-14,13,0,7);cx.fill();cx.beginPath();cx.moveTo(bx-12,by-20);cx.lineTo(bx-8,by-34);cx.lineTo(bx-2,by-24);cx.moveTo(bx+12,by-20);cx.lineTo(bx+8,by-34);cx.lineTo(bx+2,by-24);cx.fill();cx.fillStyle='#222';cx.beginPath();cx.arc(bx-5,by-16,1.8,0,7);cx.arc(bx+5,by-16,1.8,0,7);cx.fill();

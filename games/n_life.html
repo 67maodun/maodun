@@ -51,7 +51,7 @@ button.on{border-color:var(--g);background:#3a2f0c}
 <div id="top"><b>生命游戏</b><span id="st"></span><button id="hb" style="font-size:12px;padding:3px 9px">怎么玩</button></div>
 <div id="msg"></div>
 <div id="wrap"><canvas id="c"></canvas><div id="help"></div></div>
-<div class="row"><button id="play" class="y">开始</button><button id="one">走一步</button><button id="spd">速度 中</button><button id="rand">随机</button><button id="clr">清空</button><button id="zin">放大</button><button id="zout">缩小</button><button id="list">发现</button></div>
+<div class="row"><button id="play" class="y">开始</button><button id="one">走一步</button><button id="ten">走十步</button><button id="back">回到开头</button><button id="spd">速度 中</button><button id="rand">随机</button><button id="clr">清空</button><button id="zin">放大</button><button id="zout">缩小</button><button id="list">发现</button></div>
 <div class="row"><select id="pat"></select><select id="rule"></select></div>
 <script>
 var PAT={'自己画':null,
@@ -74,11 +74,12 @@ var hist=new Map(),shp=new Map(),seed=0,seedGen=0,drawnSinceGen0=0,stable=false,
 function $(i){return document.getElementById(i)}
 function disc(k){if(found[k])return;found[k]=1;LS.set('life',found);toast('新发现：'+DISC[k],2600);S.tone(784,.15,'triangle',.08);S.tone(1046,.2,'triangle',.08,.1)}
 function setup(){var r=cv.getBoundingClientRect();cv.width=r.width*devicePixelRatio;cv.height=r.height*devicePixelRatio;W=Math.floor(r.width/CS);H=Math.floor(r.height/CS);A=new Uint8Array(W*H);B=new Uint8Array(W*H);AGE=new Uint16Array(W*H);GL=new Uint8Array(W*H)}
-function zoom(f){var n=Math.max(4,Math.min(28,Math.round(CS*f)));if(n===CS)return;var oA=A,oAGE=AGE,oW=W,oH=H;CS=n;setup();var ox=Math.floor((oW-W)/2),oy=Math.floor((oH-H)/2);for(var y=0;y<H;y++)for(var x=0;x<W;x++){var sx=x+ox,sy=y+oy;if(sx>=0&&sy>=0&&sx<oW&&sy<oH){var i=sy*oW+sx,j=y*W+x;A[j]=oA[i];AGE[j]=oAGE[i]}}}
+function zoom(f){var n=Math.max(4,Math.min(28,Math.round(CS*f)));if(n===CS)return;var oA=A,oAGE=AGE,oW=W,oH=H,oS=START;CS=n;setup();START=oS?new Uint8Array(W*H):null;var ox=Math.floor((oW-W)/2),oy=Math.floor((oH-H)/2);for(var y=0;y<H;y++)for(var x=0;x<W;x++){var sx=x+ox,sy=y+oy;if(sx>=0&&sy>=0&&sx<oW&&sy<oH){var i=sy*oW+sx,j=y*W+x;A[j]=oA[i];AGE[j]=oAGE[i];if(oS)START[j]=oS[i]}}}
 function reset0(){gen=0;hist.clear();shp.clear();stable=false;seed=pop();seedGen=0;popHist=[];msg('')}
 function pop(){var n=0;for(var i=0;i<A.length;i++)n+=A[i];return n}
 function msg(t,c){$('msg').textContent=t;$('msg').style.color=c||'var(--ok)'}
-function step(){var bn=rule[0],sv=rule[1];for(var y=0;y<H;y++){var ym=(y-1+H)%H,yp=(y+1)%H;for(var x=0;x<W;x++){var xm=(x-1+W)%W,xp=(x+1)%W;
+var START=null;
+function step(){if(gen===0)START=A.slice();var bn=rule[0],sv=rule[1];for(var y=0;y<H;y++){var ym=(y-1+H)%H,yp=(y+1)%H;for(var x=0;x<W;x++){var xm=(x-1+W)%W,xp=(x+1)%W;
  var n=A[ym*W+xm]+A[ym*W+x]+A[ym*W+xp]+A[y*W+xm]+A[y*W+xp]+A[yp*W+xm]+A[yp*W+x]+A[yp*W+xp];var i=y*W+x;
  if(A[i]){B[i]=sv.indexOf(n)>=0?1:0}else B[i]=bn.indexOf(n)>=0?1:0;
  if(B[i]){AGE[i]=A[i]?Math.min(AGE[i]+1,999):0}else if(A[i])GL[i]=255}}
@@ -109,6 +110,8 @@ cv.onpointermove=function(e){if(!down)return;var c=cellOf(e);if(c[0]<0||c[1]<0||
 cv.onpointerup=cv.onpointercancel=function(){down=false;seed=pop()};
 $('play').onclick=function(){run=!run;this.textContent=run?'暂停':'开始';if(run&&gen===0){seed=pop();msg('看着它长。')}};
 $('one').onclick=function(){if(gen===0)seed=pop();step()};
+$('ten').onclick=function(){if(gen===0)seed=pop();for(var i=0;i<10;i++)step()};
+$('back').onclick=function(){if(!START){msg('还没走过，现在就是开头。');return}A.set(START);AGE.fill(0);GL.fill(0);run=false;$('play').textContent='开始';reset0();msg('回到开头了，同样的图案可以再看一遍。');S.tone(520,.08,'triangle',.08)};
 var SP=[[.25,'慢'],[1,'中'],[4,'快'],[12,'飞快']],spi=1;$('spd').onclick=function(){spi=(spi+1)%SP.length;speed=SP[spi][0];this.textContent='速度 '+SP[spi][1]};
 $('zin').onclick=function(){zoom(1.35)};$('zout').onclick=function(){zoom(1/1.35)};
 $('rand').onclick=function(){for(var i=0;i<A.length;i++){A[i]=Math.random()<.22?1:0;AGE[i]=0}curPatUsed='';reset0();seed=0};
