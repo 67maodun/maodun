@@ -2816,7 +2816,7 @@ async function enterExit(tab, key) {
             await T.close();
         }
         if (want('CL1')) {
-            // CL1 猫有活气：有尾巴；两只猫相位不同；呼吸幅度 1% 到 2%；眨眼隔 2 到 6 秒、闭一瞬；落地压扁 8% 到 12% 约 0.15 秒再弹回；转弯歪不超过 10 度；急停前倾；耳朵会抖；只动视觉（位置、碰撞用的坐标、起跳不受影响）；远处不动
+            // CL1 猫有活气：两只猫相位不同；呼吸幅度 1% 到 2%；眨眼隔 2 到 6 秒、闭一瞬；落地压扁 8% 到 12% 约 0.15 秒再弹回；转弯歪不超过 10 度；急停前倾；耳朵会抖；只动视觉（位置、碰撞用的坐标、起跳不受影响）；远处不动
             const bad = [];
             const N = await openTab(chrome, url);
             await N.eval(`nav('screen-lobby'); hubBegin(); true;`);
@@ -2825,8 +2825,7 @@ async function enterExit(tab, key) {
                 const r = JSON.parse(await N.eval(`(function () {
                     let o = {}, mk = function (x) { let g = raceMakeBody(0xff7043, 0, true, null, null); g.position.set(camera.position.x + x, 0, camera.position.z + 30); scene.add(g); return g; };
                     let a = mk(0), b = mk(6), La = a.userData.life, Lb = b.userData.life;
-                    // 尾巴：4 节粗到细、带弯、末端圆球，后面的节摆动比前面的晚一拍（作者 12-29）
-                    o.tail = !!La.tail && !!La.segs && La.segs.length === 4 && La.tail.children.length === 1 && (function () { let t = La.segs[3].children, tip = t.filter(function (c) { return c.geometry && c.geometry.type === 'SphereGeometry'; })[0], rs = La.segs.map(function (sg) { return sg.children[0].geometry.parameters.radiusBottom; }); return !!tip && rs[0] > rs[1] && rs[1] > rs[2] && rs[2] > rs[3] && La.curl[1] > 0.2; })();
+                    o.tail = !La.tail && !La.segs;   // 尾巴删了（作者 12-29）
                     o.phase = Math.abs(La.ph - Lb.ph) > 0.01;
                     let T = performance.now() + 1000; CATLIFE.last = T; let step = function (n, f) { for (let i = 0; i < n; i++) { T += 16; if (f) f(i); catLifeTick(T); } };
                     // 站着 7 秒：呼吸、眨眼、抖耳朵
@@ -2864,7 +2863,7 @@ async function enterExit(tab, key) {
             }
             if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
             await N.close();
-            report('CL1 猫有活气：尾巴、呼吸、眨眼、耳朵、落地压扁、转弯歪、急停前倾，只动视觉', bad.length === 0, bad.join(' / '));
+            report('CL1 猫有活气：呼吸、眨眼、耳朵、落地压扁、转弯歪、急停前倾，只动视觉', bad.length === 0, bad.join(' / '));
         }
         if (want('PS1')) {
             // PS1 AI 队友性格：六种、每种好事坏事各 ≥3 句、没括号没 emoji、每句 ≤12 个字；按名字固定一种；一半左右说自己性格的话；同一句不连说；不认识的事件不乱说
