@@ -52,7 +52,7 @@ function stage(){var k=km();for(var i=0;i<M.length;i++)if(k<M[i][0])return i;ret
 function cabX(i){return W*(i?.68:.32)}
 function swap(){if(over)return;if(!started){started=true;return}side=1-side;S.tone(side?520:440,.05,'triangle',.05)}
 cv.onpointerdown=function(){if(over){reset();return}swap()};
-addEventListener('keydown',function(e){if(e.key==='ArrowLeft'||e.key==='a'){if(side)swap()}else if(e.key==='ArrowRight'||e.key==='d'){if(!side)swap()}else if(e.key===' '||e.key==='Enter'){if(over)reset();else swap()}});
+addEventListener('keydown',function(e){var k=e.key.toLowerCase();if(k==='arrowleft'||k==='a'){if(side)swap()}else if(k==='arrowright'||k==='d'){if(!side)swap()}else if(e.key===' '||e.key==='Enter'){if(over)reset();else swap()}});
 function reset(){p=0;hp=3;stun=0;items=[];spawn=1;over=false;fin=false;started=false;score=0;side=0;sx=cabX(0)}
 function kindFor(){var st=stage();return st<3?['bird','kite']:st<5?['plane','balloon']:st<8?['sat','junk']:['rock','junk']}
 function addItem(){var ks=kindFor(),star=Math.random()<.28;items.push({l:Math.random()<.5?0:1,y:-40,t:star?'star':ks[ri(2)]});if(Math.random()<.35){items.push({l:items[items.length-1].l?0:1,y:-40-rnd(60,160),t:Math.random()<.5?'star':ks[ri(2)]})}}

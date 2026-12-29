@@ -89,14 +89,15 @@ function $(i){return document.getElementById(i)}
 function fm(n){return (Math.abs(n)>=1e4?fmt(n):(+n.toPrecision(4)).toString())}
 function size(){var r=cv.getBoundingClientRect();W=r.width;H=r.height;cv.width=W*devicePixelRatio;cv.height=H*devicePixelRatio;cx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)}
 function v2x(v){var t=lin?(v-lo)/(hi-lo):Math.log(v/lo)/Math.log(hi/lo);return t}
+var intAns=false;function gv(t){var v=t2v(t);return intAns&&Math.abs(v)>=1?Math.round(v):v}
 function t2v(t){return lin?lo+t*(hi-lo):lo*Math.pow(hi/lo,t)}
-function newQ(){round++;over=false;tries=0;marks=[];ans=false;win=false;note='拖着猫选个数，松手扔鱼。往上拖能慢慢调，方向键调一格。';var a=Q[ri(Q.length)];cur=a;
+function newQ(){round++;over=false;tries=0;marks=[];ans=false;win=false;note='拖着猫选个数，松手扔鱼。往上拖能慢慢调，方向键调一格。';var a=Q[ri(Q.length)];cur=a;intAns=Number.isInteger(a[1]);
  if(a[4]==='lin'){lin=true;lo=a[5];hi=a[6]}else{lin=false;var real=Math.abs(a[1]);var k=1+ri(2);lo=real/Math.pow(10,k+.5*Math.random());hi=lo*1000;if(a[1]<0){lin=true;lo=a[5];hi=a[6]}}
  px=.5;flyT=-1;sc()}
 function sc(){$('sc').textContent='第 '+round+' 题 · 得分 '+total+(best?' · 最高 '+best:'')}
 function ratio(g,real){return Math.abs(g-real)/Math.max(Math.abs(real),1e-9)}
 function throwFish(){if(over||flyT>=0)return;flyT=0;flyX=px;S.tone(500,.08,'triangle',.05)}
-function land(){var g=t2v(flyX),real=cur[1];tries++;var tol=lin?(hi-lo)*.03:.1,ok=lin?Math.abs(g-real)<=tol:ratio(g,real)<=tol;
+function land(){var g=gv(flyX),real=cur[1];tries++;var tol=lin?(hi-lo)*.03:.1,ok=lin?Math.abs(g-real)<=tol:ratio(g,real)<=tol;
  if(ok){over=true;ans=true;win=true;var pts=Math.max(5,(MAX-tries+1)*8);total+=pts;if(total>best){best=total;LS.set('guess2',best)}note='中了。答案 '+fm(real)+' '+cur[2]+'，+'+pts+' 分。'+(cur[3]||'');catJump=1;S.tone(784,.15,'triangle',.08);for(var i=0;i<26;i++)parts.push({x:flyX*(W-80)+40,y:H*.62,vx:rnd(-160,160),vy:rnd(-260,-60),t:1,c:['#ffc857','#6fe0a0','#6fb6ff'][i%3]})}
  else{marks.push({t:flyX,hi:g>real,g:g});note=fm(g)+' '+(g<real?'小了':'大了')+'，还有 '+(MAX-tries)+' 次。';S.tone(g<real?400:300,.08,'triangle',.05);for(var j=0;j<8;j++)parts.push({x:flyX*(W-80)+40,y:H*.64,vx:rnd(-60,60),vy:rnd(-120,-30),t:.6,c:'#9aa6cf'});
   if(tries>=MAX){over=true;ans=true;note='次数用完了。答案 '+fm(real)+' '+cur[2]+'。'+(cur[3]||'')}}
@@ -106,11 +107,11 @@ var fine=false,fx0=0;
 cv.onpointerdown=function(e){if(over){if(e.timeStamp-lastOver>350)newQ();return}drag=true;fine=false;cv.setPointerCapture(e.pointerId);var p=ptr(e);px=cl((p[0]-40)/(W-80),0,1);fx0=p[0]};
 cv.onpointermove=function(e){if(!drag)return;var p=ptr(e);var f=p[1]<H*.68-90;if(f){if(!fine){fine=true;fx0=p[0]}px=cl(px+(p[0]-fx0)*.12/(W-80),0,1);fx0=p[0]}else{fine=false;px=cl((p[0]-40)/(W-80),0,1);fx0=p[0]}};
 cv.onpointerup=function(){if(drag){drag=false;fine=false;throwFish()}};
-function nudge(d,big){var u=lin?1/(hi-lo):.004;px=cl(px+d*u*(big?10:1),0,1)}
+function nudge(d,big){if(intAns&&lin){px=cl(v2x(Math.round(t2v(px))+d*(big?10:1)),0,1)}else{px=cl(px+d*(lin?1/(hi-lo):.004)*(big?10:1),0,1)}}
 var rg=document.getElementById('rg');rg.oninput=function(){if(!over&&flyT<0)px=rg.value/1000};
-function a11y(){var v=t2v(px);rg.value=Math.round(px*1000);rg.setAttribute('aria-valuetext',fm(v)+' '+cur[2]);var qe=document.getElementById('q'),tx=cur[0]+'？单位 '+cur[2]+'。当前选的是 '+fm(v)+'。'+note;if(qe.textContent!==tx)qe.textContent=tx}
+function a11y(){var v=gv(px);rg.value=Math.round(px*1000);rg.setAttribute('aria-valuetext',fm(v)+' '+cur[2]);var qe=document.getElementById('q'),tx=cur[0]+'？单位 '+cur[2]+'。当前选的是 '+fm(v)+'。'+note;if(qe.textContent!==tx)qe.textContent=tx}
 var lastOver=0;
-addEventListener('keydown',function(e){if(over&&(e.key===' '||e.key==='Enter')){newQ();return}if(e.target===rg){if(e.key==='Enter')throwFish();return}if(e.key==='ArrowLeft'){nudge(-1,e.shiftKey);e.preventDefault()}if(e.key==='ArrowRight'){nudge(1,e.shiftKey);e.preventDefault()}if(e.key===' '||e.key==='Enter')throwFish()});
+addEventListener('keydown',function(e){if(over&&(e.key===' '||e.key==='Enter')){newQ();return}if(e.target===rg){if(e.key==='Enter')throwFish();return}var kk=e.key.toLowerCase();if(kk==='arrowleft'||kk==='a'){nudge(-1,e.shiftKey);e.preventDefault()}if(kk==='arrowright'||kk==='d'){nudge(1,e.shiftKey);e.preventDefault()}if(e.key===' '||e.key==='Enter')throwFish()});
 function wrapText(t,x,y,w,lh){var line='';for(var i=0;i<t.length;i++){var n=line+t[i];if(cx.measureText(n).width>w&&line){cx.fillText(line,x,y);y+=lh;line=t[i]}else line=n}cx.fillText(line,x,y);return y}
 function draw(dt){
  var g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#16204a');g.addColorStop(.6,'#3a3f7a');g.addColorStop(1,'#5a4a6a');cx.fillStyle=g;cx.fillRect(0,0,W,H);
@@ -136,7 +137,7 @@ function draw(dt){
  cx.fillStyle='#f0a64a';cx.beginPath();cx.ellipse(0,-12,17,14,0,0,7);cx.fill();cx.beginPath();cx.arc(0,-34,15,0,7);cx.fill();cx.beginPath();cx.moveTo(-14,-42);cx.lineTo(-10,-58);cx.lineTo(-3,-46);cx.moveTo(14,-42);cx.lineTo(10,-58);cx.lineTo(3,-46);cx.fill();
  cx.fillStyle='#222';cx.beginPath();cx.arc(-5,-35,2,0,7);cx.arc(5,-35,2,0,7);cx.fill();cx.fillStyle='#e07a5a';cx.beginPath();cx.arc(0,-30,2,0,7);cx.fill();cx.strokeStyle='#f0a64a';cx.lineWidth=5;cx.beginPath();cx.moveTo(15,-8);cx.quadraticCurveTo(32,-12+Math.sin(performance.now()/300)*6,28,-30);cx.stroke();cx.restore();
  // 当前数字泡
- if(!over){var vv=t2v(flyT>=0?flyX:px);cx.fillStyle='#fff';cx.beginPath();cx.roundRect?cx.roundRect(catx-34,caty-96,68,24,10):cx.rect(catx-34,caty-96,68,24);cx.fill();cx.fillStyle='#1a1f3d';cx.font='bold 13px system-ui';cx.textAlign='center';cx.fillText(fm(vv),catx,caty-79)}
+ if(!over){var vv=gv(flyT>=0?flyX:px);cx.fillStyle='#fff';cx.beginPath();cx.roundRect?cx.roundRect(catx-34,caty-96,68,24,10):cx.rect(catx-34,caty-96,68,24);cx.fill();cx.fillStyle='#1a1f3d';cx.font='bold 13px system-ui';cx.textAlign='center';cx.fillText(fm(vv),catx,caty-79)}
  // 飞鱼
  if(flyT>=0){flyT+=dt*2.4;var t=Math.min(1,flyT),fx=40+flyX*(W-80),fy=caty-70+Math.pow(t,2)*70-Math.sin(t*Math.PI)*60;cx.save();cx.translate(fx,fy);cx.rotate(t*2);cx.fillStyle='#6fb6ff';cx.beginPath();cx.ellipse(0,0,12,5,0,0,7);cx.fill();cx.beginPath();cx.moveTo(10,0);cx.lineTo(18,-5);cx.lineTo(18,5);cx.fill();cx.restore();if(t>=1)land()}
  parts=parts.filter(function(q){q.t-=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=380*dt;return q.t>0});parts.forEach(function(q){cx.fillStyle=q.c;cx.globalAlpha=Math.min(1,q.t*2);cx.fillRect(q.x,q.y,4,4)});cx.globalAlpha=1;

@@ -61,7 +61,7 @@ cv.onpointerdown=function(e){var r=cv.getBoundingClientRect(),x=e.clientX-r.left
  drag=true;cv.setPointerCapture(e.pointerId);hs=cl((x-LX)/(RX-LX),0,.95)};
 cv.onpointermove=function(e){if(!drag)return;var r=cv.getBoundingClientRect();hs=cl((e.clientX-r.left-LX)/(RX-LX),0,.95)};
 cv.onpointerup=function(){drag=false};
-addEventListener('keydown',function(e){if(phase===0){if(e.key==='ArrowLeft')hs=cl(hs-.01,0,.95);if(e.key==='ArrowRight')hs=cl(hs+.01,0,.95);if(e.key===' '||e.key==='Enter')go()}else if(phase===2&&(e.key===' '||e.key==='Enter'))newR()});
+addEventListener('keydown',function(e){if(phase===0){var k=e.key.toLowerCase();if(k==='arrowleft'||k==='a')hs=cl(hs-.01,0,.95);if(k==='arrowright'||k==='d')hs=cl(hs+.01,0,.95);if(e.key===' '||e.key==='Enter')go()}else if(phase===2&&(e.key===' '||e.key==='Enter'))newR()});
 var tS,tF;
 function go(){phase=1;t=0;S.tone(500,.12,'square',.05);
  tS=dist[1]*(1-hs)/pair[0][1];tF=dist[1]/pair[1][1];
