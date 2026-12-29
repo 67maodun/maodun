@@ -19057,7 +19057,7 @@ async function enterExit(tab, key) {
                     let d0 = Math.hypot(hub.p.x - a.g.position.x, hub.p.z - a.g.position.z), tm0 = performance.now(), d1 = d0;
                     while (d1 > d0 - 3 && performance.now() - tm0 < 30000) { await sl(100); d1 = Math.hypot(hub.p.x - a.g.position.x, hub.p.z - a.g.position.z); }   // 等它走出 3，慢机器多等一会儿
                     o.slow = d1 <= d0 - 3 && (d0 - d1) / ((performance.now() - tm0) / 1000) < 18;   // 走得慢：每秒不到 18
-                    let w = 0; while (Math.hypot(hub.p.x - a.g.position.x, hub.p.z - a.g.position.z) > 12 && w++ < 100) await sl(100);
+                    let tw = performance.now(); while (Math.hypot(hub.p.x - a.g.position.x, hub.p.z - a.g.position.z) > 12 && performance.now() - tw < 60000) await sl(100);
                     o.arrive = Math.hypot(hub.p.x - a.g.position.x, hub.p.z - a.g.position.z) <= 12;
                     // 换一只：前一只回去
                     hub.p.set(b.g.position.x + 5, 0, b.g.position.z + 5); pet(b, 6);
@@ -19067,7 +19067,7 @@ async function enterExit(tab, key) {
                       o.rCancel = !b.following && Math.hypot(hub.p.x - 0, hub.p.z - 20) < 3; o.rReset = true; }
                     pet(b, 6); sleepCatFollowStop(R);
                     o.stop = !b.following && b.goHome === true;
-                    let w2 = 0; while ((a.goHome || b.goHome) && w2++ < 400) await sl(100);
+                    let tw2 = performance.now(); while ((a.goHome || b.goHome) && performance.now() - tw2 < 90000) await sl(100);
                     o.home = Math.hypot(a.g.position.x - hx, a.g.position.z - hz) < 1 && !b.goHome;
                     // 怪角落的猫不跟
                     let bc = R.cats.filter(function (c) { return c.bugTo; })[0]; hub.p.set(bc.g.position.x + 5, 0, bc.g.position.z + 5); pet(bc, 6);
