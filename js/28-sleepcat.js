@@ -144,30 +144,34 @@
             R.raf = requestAnimationFrame(sleepCatLoop);
             if (R.o.alive && !R.o.alive()) { sleepCatStop(); return; }
             if (R.o.swat === false && typeof introFrozen === 'function' && introFrozen()) { R.last = performance.now(); return; }   // 单人局卡片开着整局静止
-            let now = performance.now(), dt = Math.min(0.05, (now - R.last) / 1000); R.last = now;
+            // 低帧率别变慢动作：一帧隔得久就拆成几小步各走 ≤0.05 秒，最多补 0.25 秒（猫的踩、挠、推计时跟玩家同速）
+            let now = performance.now(), total = Math.min(0.25, (now - R.last) / 1000), n = Math.max(1, Math.ceil(total / 0.05 - 1e-6)); R.last = now;
+            for (let i = 0; i < n && SLEEPCAT.run === R; i++) sleepCatLoopStep(R, total / n, now / 1000 - total * (n - 1 - i) / n, i === 0, total);
+        }
+        function sleepCatLoopStep(R, dt, tsec, first, total) {
             let p = R.o.pos && R.o.pos();
-            if (p) {
-                let moved = R.px === null ? 99 : Math.hypot(p.x - R.px, p.z - R.pz) / Math.max(dt, 0.001);
+            if (p && first) {   // 站定的计时按整帧算，不按每一小步
+                let moved = R.px === null ? 99 : Math.hypot(p.x - R.px, p.z - R.pz) / Math.max(total, 0.001);
                 R.px = p.x; R.py = p.y; R.pz = p.z;
-                if (moved > (R.o.still || 1.5)) R.still = 0; else R.still += dt;
+                if (moved > (R.o.still || 1.5)) R.still = 0; else R.still += total;
             }
             let near = sleepCatNear(R);
             let busy = R.o.busy ? !!R.o.busy() : false;
             let show = !!near && R.still >= 0.5 && !busy;
             R.shown = show ? near : null;
             R.hint.style.display = show ? 'block' : 'none';
-            if (R.o.follow && p) sleepCatFollowTick(R, dt, now / 1000, p);
-            R.cats.forEach(function (c) { sleepCatAnim(c, dt, now / 1000); });
-            if (typeof catPowerTick === 'function' && typeof hub !== 'undefined' && hub && R.o.follow) catPowerTick(R, dt, now / 1000);
+            if (R.o.follow && p) sleepCatFollowTick(R, dt, tsec, p);
+            R.cats.forEach(function (c) { sleepCatAnim(c, dt, tsec); });
+            if (typeof catPowerTick === 'function' && typeof hub !== 'undefined' && hub && R.o.follow) catPowerTick(R, dt, tsec);
             if (R.ghostT > 0) R.ghostT -= dt;
             if (p) R.cats.forEach(function (c) { let dd = Math.hypot(c.g.position.x - p.x, c.g.position.z - p.z); c.g.visible = dd < 60 || !!c.following; c.far = c.following ? false : dd > 30; c.farz = c.following ? true : dd > 55; c.sh.visible = !c.far; c.tail.visible = !c.far; c.eyes.forEach(function (e) { e.visible = !c.far; }); });
             if (p) {
                 (R.fish || []).forEach(function (f) { f.m.visible = Math.hypot(f.x - p.x, f.z - p.z) < 45; });
                 if (R.eggs) { if (R.eggs.win) R.eggs.win.g.visible = Math.hypot(R.eggs.win.g.position.x - p.x, R.eggs.win.g.position.z - p.z) < 110; if (R.eggs.clock) R.eggs.clock.visible = Math.hypot(R.eggs.clock.position.x - p.x, R.eggs.clock.position.z - p.z) < 110; }
             }
-            if (R.o.feed) sleepCatFeedTick(R, dt, now / 1000, p, busy);
-            if (R.sh) sleepCatShieldTick(R, dt, now / 1000, p);
-            if (R.o.clockPos && typeof eggsLobbyTick === 'function') eggsLobbyTick(R, dt, now / 1000, p);
+            if (R.o.feed) sleepCatFeedTick(R, dt, tsec, p, busy);
+            if (R.sh) sleepCatShieldTick(R, dt, tsec, p);
+            if (R.o.clockPos && typeof eggsLobbyTick === 'function') eggsLobbyTick(R, dt, tsec, p);
             if (p && R.o.swat !== false) sleepCatSwatTick(R, dt, p);
         }
         const SLEEPCAT_PET_LEN = 6.7;
