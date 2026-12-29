@@ -236,7 +236,8 @@
                     }
                     if (d > 4.5) {   // 贴在脚边跟着
                         let r = sleepCatStep(c, p.x, p.z, SLEEPCAT_FOLLOW_V, dt);
-                        if (r > 0) { c.walkT = 0.2; c.stuck = 0; } else { c.stuck = (c.stuck || 0) + dt; if (c.stuck > 4 && d < 40) { for (let k = 0; k < 12; k++) { let a = k / 12 * 6.283, x = p.x + Math.cos(a) * 9, z = p.z + Math.sin(a) * 9; if (sleepCatCanStand(x, z)) { c.g.position.x = x; c.g.position.z = z; c.stuck = 0; break; } } } }
+                        if (r > 0) c.walkT = 0.2;
+                        if (r > SLEEPCAT_FOLLOW_V * dt * 0.4) c.stuck = 0; else {   /* 贴着障碍边蹭着走、一帧只挪一点点，也算卡住 */ c.stuck = (c.stuck || 0) + dt; if (c.stuck > 4 && d < 40) { for (let k = 0; k < 12; k++) { let a = k / 12 * 6.283, x = p.x + Math.cos(a) * 9, z = p.z + Math.sin(a) * 9; if (sleepCatCanStand(x, z)) { c.g.position.x = x; c.g.position.z = z; c.stuck = 0; break; } } } }
                     } else { let dx = p.x - c.g.position.x, dz = p.z - c.g.position.z, ty = Math.atan2(dx, dz), rr = c.g.rotation.y; c.g.rotation.y = rr + Math.atan2(Math.sin(ty - rr), Math.cos(ty - rr)) * Math.min(1, dt * 4); }
                 } else if (c.goHome && c.home) {
                     let r = sleepCatStep(c, c.home.x, c.home.z, SLEEPCAT_FOLLOW_V, dt);

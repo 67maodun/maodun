@@ -19053,12 +19053,12 @@ async function enterExit(tab, key) {
                     hub.p.set(a.g.position.x + 5, 0, a.g.position.z + 5); a.petT = 0; a.petAt = 0; pet(a, 5); o.five = !a.following; pet(a, 1);
                     o.follow = a.following === true;
                     // 走开 40，看它是不是慢慢跟过来
-                    let hx = a.home.x, hz = a.home.z; hub.p.set(a.g.position.x + 40, 0, a.g.position.z); hub.vy = 0;
+                    let hx = a.home.x, hz = a.home.z; { let dirs = [[40, 0], [-40, 0], [0, 40], [0, -40]], pick = dirs.filter(function (q) { return sleepCatCanStand(a.g.position.x + q[0], a.g.position.z + q[1]) && !(typeof hubParkZone === 'function' && hubParkZone(a.g.position.x + q[0], a.g.position.z + q[1])); })[0] || dirs[0]; hub.p.set(a.g.position.x + pick[0], 0, a.g.position.z + pick[1]); } hub.vy = 0;
                     let d0 = Math.hypot(hub.p.x - a.g.position.x, hub.p.z - a.g.position.z), tm0 = performance.now(), d1 = d0;
                     while (d1 > d0 - 3 && performance.now() - tm0 < 30000) { await sl(100); d1 = Math.hypot(hub.p.x - a.g.position.x, hub.p.z - a.g.position.z); }   // 等它走出 3，慢机器多等一会儿
                     o.slow = d1 <= d0 - 3 && (d0 - d1) / ((performance.now() - tm0) / 1000) < 18;   // 走得慢：每秒不到 18
                     let tw = performance.now(); while (Math.hypot(hub.p.x - a.g.position.x, hub.p.z - a.g.position.z) > 12 && performance.now() - tw < 60000) await sl(100);
-                    o.arrive = Math.hypot(hub.p.x - a.g.position.x, hub.p.z - a.g.position.z) <= 12;
+                    o.arrive = Math.hypot(hub.p.x - a.g.position.x, hub.p.z - a.g.position.z) <= 12; if (!o.arrive) o.dbg = JSON.stringify([a.following, a.stuck, a.goHome, a.g.position.x, a.g.position.z, hub.p.x, hub.p.z, hub.p.y]);
                     // 换一只：前一只回去
                     hub.p.set(b.g.position.x + 5, 0, b.g.position.z + 5); pet(b, 6);
                     o.one = b.following === true && !a.following && a.goHome === true;
@@ -19077,7 +19077,7 @@ async function enterExit(tab, key) {
                     await sl(400); o.warp = Math.hypot(hub.p.x - a.g.position.x, hub.p.z - a.g.position.z) < 30;
                     return JSON.stringify(o);
                 })()`));
-                Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('FL1 ' + k + ' 不对'); });
+                Object.keys(r).forEach(function (k) { if (k !== 'dbg' && !r[k]) bad.push('FL1 ' + k + ' 不对'); }); if (bad.length && r.dbg) bad.push(r.dbg);
                 await N.eval(`hubExit(); true;`);
                 if (await N.eval(`!!document.getElementById('sleepcat-follow-btn')`)) bad.push('离开大厅按钮还在');
             }
