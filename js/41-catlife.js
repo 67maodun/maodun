@@ -65,6 +65,17 @@
                 let a = i === L.earSide ? w : 0; L.ez = L.ez || new THREE.Quaternion(); L.ez.setFromAxisAngle(L.zAxis || (L.zAxis = new THREE.Vector3(0, 0, 1)), a);
                 e.m.quaternion.multiply(L.ez); if (e.out) e.out.quaternion.multiply(L.ez);   // 在跟着身体的基础上再叠自己的小抖动
             });
+            // 小爪子：站着不动时两只手轻轻晃一点点（±4 度），走路、攻击时不加，别的模式摆姿势时先把上一帧加的减掉再叠
+            let arms = L.g.userData.arms;
+            if (arms && arms.length) {
+                L.armOff = L.armOff || [0, 0];
+                arms.forEach(function (a, i) {
+                    let off = (hv < 2 && Math.abs(vy) < 2) ? 0.07 * Math.sin(t * 1.7 + L.ph + i * 2.1) : 0;
+                    if (L.rig.some(function (r) { return r.o === a; })) {   // 肩膀每帧跟着身体顶部重算姿势，在这个基础上再叠一点
+                        if (off) { L.ex = L.ex || new THREE.Quaternion(); L.ex.setFromAxisAngle(L.xAxis || (L.xAxis = new THREE.Vector3(1, 0, 0)), off); a.quaternion.multiply(L.ex); }
+                    } else { a.rotation.x -= L.armOff[i] || 0; a.rotation.x += off; L.armOff[i] = off; }
+                });
+            }
         }
         function catLifeTick(nowMs) {
             let now = nowMs || performance.now(), dt = (now - CATLIFE.last) / 1000; CATLIFE.last = now;

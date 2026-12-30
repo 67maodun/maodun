@@ -2842,6 +2842,9 @@ async function enterExit(tab, key) {
                     o.breath = (maxS - minS) / 2 >= 0.01 && (maxS - minS) / 2 <= 0.022;
                     o.blink = blinks >= 1 && blinks <= 4 && blinkGaps.every(function (x) { return x >= 1.9 && x <= 6.5; });
                     o.ear = ear > 0;
+                    // 小爪子：站着时手臂在 ±0.08 弧度内晃、有在动；走起来（位置在变）就不加
+                    { let ar = a.userData.arms, mn = 9, mx = -9; for (let i = 0; i < 200; i++) { T += 16; catLifeTick(T); let ex = new THREE.Euler().setFromQuaternion(ar[0].quaternion, 'XYZ').x; mn = Math.min(mn, ex); mx = Math.max(mx, ex); }
+                      o.paw = mx - mn > 0.05 && mx < 0.09 && mn > -0.09; o.pawd = JSON.stringify([mn, mx, ar.length]); }
                     // 落地：先往下掉再停
                     let y0 = 40; a.position.y = y0; step(2); let minSq = 9;
                     for (let i = 0; i < 4; i++) { a.position.y -= 1.6; T += 16; catLifeTick(T); }
@@ -2865,7 +2868,7 @@ async function enterExit(tab, key) {
                     scene.remove(a); scene.remove(b);
                     return JSON.stringify(o);
                 })()`));
-                Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('CL1 ' + k + ' 不对'); });
+                Object.keys(r).forEach(function (k) { if (k !== 'pawd' && !r[k]) bad.push('CL1 ' + k + ' 不对'); }); if (!r.paw) bad.push(r.pawd);
             }
             if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
             await N.close();
