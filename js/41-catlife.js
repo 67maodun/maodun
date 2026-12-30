@@ -115,9 +115,9 @@
                 let h = Math.max(0, p.y - gy), k = Math.max(0, 1 - h / 16);
                 let fade = d < 50 ? 1 : Math.max(0, (70 - d) / 20);
                 let sc = (L.g.scale && L.g.scale.x || 1);
-                CATSH.dummy.position.set(p.x, gy + 0.08, p.z); CATSH.dummy.scale.setScalar(9.5 * sc * (0.45 + 0.55 * k)); CATSH.dummy.updateMatrix();
+                CATSH.dummy.position.set(p.x, gy + 0.08, p.z); CATSH.dummy.scale.setScalar(13 * sc * (0.45 + 0.55 * k)); CATSH.dummy.updateMatrix();
                 m.setMatrixAt(n, CATSH.dummy.matrix);
-                CATSH.op[n] = 0.5 * k * fade;
+                CATSH.op[n] = 0.6 * k * fade;
                 n++;
             }
             // 不同的猫透明度不同：用整体透明度取最亮的，再靠缩放表现高度（InstancedMesh 没有每个实例的透明度）

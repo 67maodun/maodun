@@ -195,6 +195,7 @@ async function openTab(chrome, url, opts) {
         async eval(expr) {
             const r = await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true });
             if (r.result && r.result.exceptionDetails) throw new Error(JSON.stringify(r.result.exceptionDetails).slice(0, 500));
+            if (!r || !r.result) throw new Error('页面没回答 ' + JSON.stringify(r && r.error || r).slice(0, 200) + ' 表达式开头：' + String(expr).slice(0, 80).replace(/\s+/g, ' '));
             return r.result.result.value;
         },
         send,
