@@ -69,12 +69,14 @@ var PAT={'自己画':null,
 var RULES={'生命 B3/S23':[[3],[2,3]],'高命 B36/S23':[[3,6],[2,3]],'种子 B2/S':[[2],[]],'昼夜 B3678/S34678':[[3,6,7,8],[3,4,6,7,8]],'复制 B1357/S1357':[[1,3,5,7],[1,3,5,7]],'迷宫 B3/S12345':[[3],[1,2,3,4,5]]};
 var DISC={still:'第一次停下来，变成不会动的样子',osc:'第一次来回闪，变成振荡器',ship:'第一次造出会自己走的东西',p3:'找到周期 3 以上的振荡器',p15:'找到周期 15 的振荡器',dead:'全部死光了',k1:'活过 1000 代',pop:'同时活着的超过 1000 个',meth:'画不到 10 个格子，活过 200 代',gun:'滑翔机越来越多',rule:'换了一种规则'};
 var found=LS.get('life',{}),best=LS.get('lifeb',0);
-var cv=document.getElementById('c'),cx=cv.getContext('2d'),CS=11,W,H,A,B,AGE,GL,gen=0,run=false,speed=1,acc=0,curPat='自己画',rule=RULES['生命 B3/S23'],ruleName='生命 B3/S23';
+var cv=document.getElementById('c'),cx=cv.getContext('2d'),CS=11,W,H,A=null,B,AGE,GL,gen=0,run=false,speed=1,acc=0,curPat='自己画',rule=RULES['生命 B3/S23'],ruleName='生命 B3/S23';
 var hist=new Map(),shp=new Map(),seed=0,seedGen=0,drawnSinceGen0=0,stable=false,lastShip=0,popHist=[];
 function $(i){return document.getElementById(i)}
 function disc(k){if(found[k])return;found[k]=1;LS.set('life',found);toast('新发现：'+DISC[k],2600);S.tone(784,.15,'triangle',.08);S.tone(1046,.2,'triangle',.08,.1)}
-function setup(){var r=cv.getBoundingClientRect();cv.width=r.width*devicePixelRatio;cv.height=r.height*devicePixelRatio;W=Math.floor(r.width/CS);H=Math.floor(r.height/CS);A=new Uint8Array(W*H);B=new Uint8Array(W*H);AGE=new Uint16Array(W*H);GL=new Uint8Array(W*H)}
-function zoom(f){var n=Math.max(4,Math.min(28,Math.round(CS*f)));if(n===CS)return;var oA=A,oAGE=AGE,oW=W,oH=H,oS=START;CS=n;setup();START=oS?new Uint8Array(W*H):null;var ox=Math.floor((oW-W)/2),oy=Math.floor((oH-H)/2);for(var y=0;y<H;y++)for(var x=0;x<W;x++){var sx=x+ox,sy=y+oy;if(sx>=0&&sy>=0&&sx<oW&&sy<oH){var i=sy*oW+sx,j=y*W+x;A[j]=oA[i];AGE[j]=oAGE[i];if(oS)START[j]=oS[i]}}}
+var VW=0,VH=0,OX=0,OY=0;
+function view(){var r=cv.getBoundingClientRect();VW=Math.min(W,Math.floor(r.width/CS));VH=Math.min(H,Math.floor(r.height/CS));OX=(W-VW)>>1;OY=(H-VH)>>1}
+function setup(){var r=cv.getBoundingClientRect();cv.width=r.width*devicePixelRatio;cv.height=r.height*devicePixelRatio;if(!A){W=Math.floor(r.width/4);H=Math.floor(r.height/4);A=new Uint8Array(W*H);B=new Uint8Array(W*H);AGE=new Uint16Array(W*H);GL=new Uint8Array(W*H)}view()}
+function zoom(f){var n=Math.max(4,Math.min(28,Math.round(CS*f)));if(n===CS)return;CS=n;view()}
 function reset0(){gen=0;hist.clear();shp.clear();stable=false;seed=pop();seedGen=0;popHist=[];msg('')}
 function pop(){var n=0;for(var i=0;i<A.length;i++)n+=A[i];return n}
 function msg(t,c){$('msg').textContent=t;$('msg').style.color=c||'var(--ok)'}
@@ -95,14 +97,14 @@ function analyze(){var h=2166136261,n=0,mx=W,my=H,Mx=-1,My=-1;for(var i=0;i<A.le
  if(popHist.length>=400&&popHist[399]>popHist[0]+30&&curPatUsed==='滑翔机枪')disc('gun')}
 var curPatUsed='';
 function life(g){if(seed>0&&seed<10&&g>=200)disc('meth');if(seed>0&&seed<10&&g>best){best=g;LS.set('lifeb',best);setTimeout(function(){msg('新纪录：'+seed+' 个格子，活了 '+g+' 代才停。','var(--g)')},1200)}}
-function draw(){var d=devicePixelRatio,c=CS*d;var bg=cx.createRadialGradient(cv.width/2,cv.height/2,10,cv.width/2,cv.height/2,Math.max(cv.width,cv.height)*.7);bg.addColorStop(0,'#10162e');bg.addColorStop(1,'#04050c');cx.fillStyle=bg;cx.fillRect(0,0,cv.width,cv.height);if(c>=8){cx.fillStyle='rgba(120,140,220,.06)';for(var gx=0;gx<=W;gx++)cx.fillRect(gx*c,0,1,cv.height);for(var gy=0;gy<=H;gy++)cx.fillRect(0,gy*c,cv.width,1)}
- for(var i=0;i<A.length;i++){var x=(i%W)*c,y=((i/W)|0)*c;
+function draw(){var d=devicePixelRatio,c=CS*d;var bg=cx.createRadialGradient(cv.width/2,cv.height/2,10,cv.width/2,cv.height/2,Math.max(cv.width,cv.height)*.7);bg.addColorStop(0,'#10162e');bg.addColorStop(1,'#04050c');cx.fillStyle=bg;cx.fillRect(0,0,cv.width,cv.height);if(c>=8){cx.fillStyle='rgba(120,140,220,.06)';for(var gx=0;gx<=VW;gx++)cx.fillRect(gx*c,0,1,cv.height);for(var gy=0;gy<=VH;gy++)cx.fillRect(0,gy*c,cv.width,1)}
+ for(var vi=0;vi<VW*VH;vi++){var i=(((vi/VW)|0)+OY)*W+(vi%VW)+OX,x=(vi%VW)*c,y=((vi/VW)|0)*c;
   if(A[i]){var a=AGE[i];cx.fillStyle=a<2?'#fff3b0':a<8?'#ffc857':a<40?'#ff8a5b':'#7aa7ff';if(a<3){cx.fillStyle=a<2?'rgba(255,243,176,.22)':'rgba(255,200,87,.16)';cx.fillRect(x-c*.5,y-c*.5,c*2,c*2);cx.fillStyle=a<2?'#fff3b0':'#ffc857'}cx.fillRect(x+.5,y+.5,c-1,c-1)}
   else if(GL[i]){cx.fillStyle='rgba(120,90,200,'+(GL[i]/255*.35)+')';cx.fillRect(x,y,c,c);GL[i]=GL[i]>12?GL[i]-12:0}}
  $('st').textContent='第 '+gen+' 代 · 活着 '+(popHist.length?popHist[popHist.length-1]:pop())}
 function stamp(p,cx0,cy0){var rows=PAT[p];var h=rows.length,w=rows[0].length;for(var y=0;y<h;y++)for(var x=0;x<w;x++)if(rows[y][x]==='O'){var X=(cx0-(w>>1)+x+W)%W,Y=(cy0-(h>>1)+y+H)%H;A[Y*W+X]=1;AGE[Y*W+X]=0}}
 var down=false,mode=1,last=-1;
-function cellOf(e){var r=cv.getBoundingClientRect();return[Math.floor((e.clientX-r.left)/CS),Math.floor((e.clientY-r.top)/CS)]}
+function cellOf(e){var r=cv.getBoundingClientRect();return[Math.floor((e.clientX-r.left)/CS)+OX,Math.floor((e.clientY-r.top)/CS)+OY]}
 cv.onpointerdown=function(e){var c=cellOf(e);if(c[0]<0||c[1]<0||c[0]>=W||c[1]>=H)return;
  if(curPat!=='自己画'){stamp(curPat,c[0],c[1]);curPatUsed=curPat;reset0();S.tone(660,.08,'triangle',.08);return}
  down=true;cv.setPointerCapture(e.pointerId);var i=c[1]*W+c[0];mode=A[i]?0:1;A[i]=mode;AGE[i]=0;last=i;curPatUsed='';reset0();S.tone(mode?700:400,.04,'square',.04)};
@@ -114,7 +116,7 @@ $('ten').onclick=function(){if(gen===0)seed=pop();for(var i=0;i<10;i++)step()};
 $('back').onclick=function(){if(!START){msg('还没走过，现在就是开头。');return}A.set(START);AGE.fill(0);GL.fill(0);run=false;$('play').textContent='开始';reset0();msg('回到开头了，同样的图案可以再看一遍。');S.tone(520,.08,'triangle',.08)};
 var SP=[[.25,'慢'],[1,'中'],[4,'快'],[12,'飞快']],spi=1;$('spd').onclick=function(){spi=(spi+1)%SP.length;speed=SP[spi][0];this.textContent='速度 '+SP[spi][1]};
 $('zin').onclick=function(){zoom(1.35)};$('zout').onclick=function(){zoom(1/1.35)};
-$('rand').onclick=function(){for(var i=0;i<A.length;i++){A[i]=Math.random()<.22?1:0;AGE[i]=0}curPatUsed='';reset0();seed=0};
+$('rand').onclick=function(){A.fill(0);for(var yy=0;yy<VH;yy++)for(var xx=0;xx<VW;xx++){var q=(yy+OY)*W+xx+OX;A[q]=Math.random()<.22?1:0;AGE[q]=0}curPatUsed='';reset0();seed=0};
 $('clr').onclick=function(){A.fill(0);GL.fill(0);reset0();run=false;$('play').textContent='开始'};
 var ps=$('pat');Object.keys(PAT).forEach(function(k){var o=document.createElement('option');o.textContent=k==='自己画'?'画笔：自己画':'放一个：'+k;o.value=k;ps.appendChild(o)});
 ps.onchange=function(){curPat=ps.value;msg(curPat==='自己画'?'在格子上点或拖，画出活着的格子。':'点格子，把'+curPat+'放上去。')};
