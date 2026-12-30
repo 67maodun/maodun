@@ -115,4 +115,4 @@
 - Code2 的 IND1 在 CI 上偶发（几何体数），是老毛病，不用管。
 
 ### 12-30 换班后
-- 交接员换成 `session_01ESXCnpyXj2ZQGJZByoUcvX`，巡检定时任务 trig_01KxTk9KLVcUUdC5LUTBXFZm 绑它，旧的 trig_01FixZehf8dAAazEeq5w1NsR 已关。仓库名用 67maodun/maodun。
+- 交接员换成 `session_01ESXCnpyXj2ZQGJZByoUcvX`，巡检定时任务 trig_01KxTk9KLVcUUdC5LUTBXFZm 绑它，旧的 trig_01FixZehf8dAAazEeq5w1NsR 这个会话关不了，还开着，要作者在 claude.ai 里关。仓库名用 67maodun/maodun。
