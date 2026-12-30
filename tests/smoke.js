@@ -3033,7 +3033,7 @@ async function enterExit(tab, key) {
                     // 连按：越按越亮，伸懒腰时手臂举起来，猫不醒
                     let pw0 = c.pw || 0, up = false, st = false, maxA = 0, ghostSeen = false;
                     // 每等到一帧连按 4 下：不看真实帧率（慢机一秒才几帧），连按的间隔就是一帧
-                    for (let i = 0; i < 300 && !((c.streak || 0) >= 10 && c.pw > 0.6 && up && st); i++) { await new Promise(function (r) { requestAnimationFrame(r); }); for (let j = 0; j < 4; j++) catRightClick(); if (c.hand.visible && c.hand.rotation.x < -1) up = true; if (c.hand.scale.z > 1.5) st = true; if ((c.ghostUntil || 0) > performance.now() / 1000 && c.ghosts && c.ghosts.some(function (g) { return g.visible; })) ghostSeen = true; maxA = Math.max(maxA, CATPOWER.glowA); }
+                    for (let i = 0; i < 300 && !((c.streak || 0) >= 10 && c.pw > 0.6 && up && st && ghostSeen); i++) { await new Promise(function (r) { requestAnimationFrame(r); }); if (c.ghostUntil && !ghostSeen) c.ghostUntil = performance.now() / 1000 + 3; for (let j = 0; j < 4; j++) catRightClick(); if (c.hand.visible && c.hand.rotation.x < -1) up = true; if (c.hand.scale.z > 1.5) st = true; if ((c.ghostUntil || 0) > performance.now() / 1000 && c.ghosts && c.ghosts.some(function (g) { return g.visible; })) ghostSeen = true; maxA = Math.max(maxA, CATPOWER.glowA); }
                     o.bright = c.pw > 0.6; o.armUp = up && st; o.sleep = !c.awake && !c.following;
                     o.ghost = ghostSeen;
                     o.egg = !!achState().eggs['发电机'];
