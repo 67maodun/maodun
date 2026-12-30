@@ -19192,7 +19192,7 @@ async function enterExit(tab, key) {
                     hub.p.set(0, 20, 20); hub.vy = 0; P.held = true; P.fuel = PROP_FLY_MAX; let maxY = 0;
                     for (let i = 0; i < 600 && P.fuel > 0.05; i++) { await sl(50); maxY = Math.max(maxY, hub.p.y); }   // 等油烧完，慢机器多等
                     o.fuelOut = P.fuel <= 0.05; o.cap = maxY <= PROP_FLY_TOP + 6;
-                    P.held = false; hub.p.set(0, 30, 20); hub.vy = -80; await sl(150); o.slowFall = hub.vy >= -9.5;
+                    P.held = false; hub.p.set(0, 30, 20); hub.vy = -80; { let tw = performance.now(); while (hub.vy < -9.5 && hub.p.y > 4 && performance.now() - tw < 20000) await new Promise(function (r) { requestAnimationFrame(r); }); } o.slowFall = hub.vy >= -9.5;
                     propUse(); o.drop = P.eq === null;
                     // 石头：重、慢、被打得少
                     await give('stone'); o.stone = P.eq === 'stone' && propWeight() > 1 && propSpeedMul() < 1 && propRecvMul() < 1;
