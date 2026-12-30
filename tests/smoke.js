@@ -15463,7 +15463,9 @@ async function enterExit(tab, key) {
                     return o; })()`);
                 if (r.n < 10 || r.a !== r.b || !r.sym || !r.kinds.wall || !r.kinds.crate || !r.kinds.rail) bad.push('摆放不对 ' + JSON.stringify(r));
                 // 走过去过不去，跳起来过得去
-                r = await J(`(function(){ let w = jail.low.filter(function (b) { return b.kind === 'wall'; })[0], a = jail.me, long = w.hx > w.hz, nx = long ? 0 : 1, nz = long ? 1 : 0, o = {};
+                r = await J(`(function(){ let walls = jail.low.filter(function (b) { return b.kind === 'wall'; }), a = jail.me, o = { walk: false, jump: false };
+                    /* 地图每局随机：旁边别的矮墙箱子可能正好挡在助跑路上，所以每面墙都试，走路一面都不能穿，跳至少要有一面过得去 */
+                    walls.forEach(function (w) { let long = w.hx > w.hz, nx = long ? 0 : 1, nz = long ? 1 : 0;
                     let run = function (jump) { a.p.set(w.x - nx * 22, 0, w.z - nz * 22); a.vy = 0; let dt = 1 / 60;
                         for (let i = 0; i < 120; i++) {
                             jail.passY = a.p.y; if (jump && i === 17 && a.p.y <= 0.01) a.vy = JAIL.jumpV;
@@ -15471,7 +15473,7 @@ async function enterExit(tab, key) {
                             jail.passY = 0; if (a.p.y < JAIL_LOW.crateH) jailLowEject(a);
                             if ((a.p.x - w.x) * nx + (a.p.z - w.z) * nz > 6) return true; }
                         return false; };
-                    o.walk = run(false); o.jump = run(true); return o; })()`);
+                    if (run(false)) o.walk = true; if (run(true)) o.jump = true; }); return o; })()`);
                 if (r.walk) bad.push('走路穿过了矮墙');
                 if (!r.jump) bad.push('跳起来没过去');
                 // AI：从墙一侧到另一侧，绕路过去，一路不进墙
