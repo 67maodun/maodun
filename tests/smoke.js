@@ -3307,6 +3307,34 @@ async function enterExit(tab, key) {
             await N.close();
             report('TAB1 弹窗开着 Tab 只在弹窗里转', bad.length === 0, bad.join(' / '));
         }
+        if (want('CSH1')) {
+            // CSH1 猫脚下的假阴影（作者 12-30，大厅）：一个 InstancedMesh 只多一次绘制；离地越高越小；站在平台上落在平台顶面；远处不画；低画质关；不在大厅不画
+            const bad = [];
+            const N = await openTab(chrome, url);
+            await N.eval(`graphicsQuality = function () { return 3; }; nav('screen-lobby'); hubBegin(); true;`);
+            if (!(await until(N, `typeof hub !== 'undefined' && hub && hub.platforms && typeof catShadowUpdate === 'function'`, 30000))) bad.push('大厅没起来');
+            else {
+                const r = JSON.parse(await N.eval(`(function () {
+                    let o = {}, T = performance.now() + 1000; CATLIFE.last = T; let tick = function () { T += 16; catLifeTick(T); };
+                    let g = raceMakeBody(0xff7043, 0, true, null, null); scene.add(g);
+                    let at = function (x, y, z) { g.position.set(x, y, z); tick(); tick(); };
+                    let cx = camera.position.x, cz = camera.position.z;
+                    let sizeOf = function () { let m = CATSH.mesh, mm = new THREE.Matrix4(), v = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), best = null; for (let i = 0; i < m.count; i++) { m.getMatrixAt(i, mm); mm.decompose(v, q, sc); if (Math.hypot(v.x - g.position.x, v.z - g.position.z) < 0.01) best = { s: sc.x, y: v.y }; } return best; };
+                    at(cx + 10, 0, cz + 20); let a = sizeOf(); o.ground = !!a && a.y > 0 && a.y < 0.3;
+                    at(cx + 10, 8, cz + 20); let b = sizeOf(); o.smaller = !!a && !!b && b.s < a.s * 0.85;
+                    let pl = hub.platforms[0]; at(pl.x, pl.y, pl.z); let c = sizeOf(); o.onPlat = !!c && c.y >= pl.y && c.y < pl.y + 0.3;
+                    at(cx + 120, 0, cz); o.far = sizeOf() === null;
+                    o.one = CATSH.mesh.count <= CATSH.max && CATSH.mesh.isInstancedMesh;
+                    graphicsQuality = function () { return 1; }; at(cx + 10, 0, cz + 20); o.low = CATSH.mesh.count === 0;
+                    graphicsQuality = function () { return 3; }; at(cx + 10, 0, cz + 20); o.back = CATSH.mesh.count > 0;
+                    return JSON.stringify(o);
+                })()`));
+                Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('CSH1 ' + k + ' 不对'); });
+            }
+            if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
+            await N.close();
+            report('CSH1 猫脚下的假阴影：一次画完、离地变小、平台上贴台面、远处不画、低画质关', bad.length === 0, bad.join(' / '));
+        }
         if (want('JP1')) {
             // JP1 一键测试跳转：?t=list 进大厅后弹清单，每条一个按钮；?t=daily 直接进竞速今日赛道；proto 页有入口链接
             const bad = [];

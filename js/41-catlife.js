@@ -78,6 +78,53 @@
                 });
             }
         }
+        // ── 假阴影（作者 12-30，先在大厅）：每只猫脚下一块软的半透明黑圆，不是实时阴影。
+        // 所有猫共用一张圆形渐变贴图，InstancedMesh 一次画完（只多一次绘制）；离地越高圆越小越淡，落地恢复。
+        // 脚下地面高度用大厅现成的碰撞信息（hubGroundYAt，平台算在内，影子不会穿进平台里）。远处不画，快到 70 渐变淡出。画质低档关。
+        const CATSH = { max: 24, mesh: null, tex: null, dummy: null, cache: {} };
+        function catShadowTex() {
+            if (CATSH.tex) return CATSH.tex;
+            let cv = document.createElement('canvas'); cv.width = cv.height = 64; let c = cv.getContext('2d'), g = c.createRadialGradient(32, 32, 0, 32, 32, 32);
+            g.addColorStop(0, 'rgba(0,0,0,0.85)'); g.addColorStop(0.55, 'rgba(0,0,0,0.45)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+            c.fillStyle = g; c.fillRect(0, 0, 64, 64); return (CATSH.tex = new THREE.CanvasTexture(cv));
+        }
+        function catShadowUpdate(cam, q) {
+            let on = q > 1 && typeof hub !== 'undefined' && hub && hub.platforms && typeof hubGroundYAt === 'function' && typeof scene !== 'undefined' && scene;
+            if (!CATSH.mesh) {
+                if (!on) return;
+                let geo = new THREE.PlaneGeometry(1, 1); geo.rotateX(-Math.PI / 2);
+                let mat = new THREE.MeshBasicMaterial({ map: catShadowTex(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, vertexColors: false });
+                let m = new THREE.InstancedMesh(geo, mat, CATSH.max); m.frustumCulled = false; m.renderOrder = 1; m.count = 0;
+                m.instanceColor = null; CATSH.mesh = m; CATSH.dummy = new THREE.Object3D(); CATSH.op = new Float32Array(CATSH.max);
+            }
+            let m = CATSH.mesh;
+            if (!on) { m.visible = false; m.count = 0; return; }
+            if (m.parent !== scene) scene.add(m);
+            let n = 0, cx = cam ? cam.x : 0, cz = cam ? cam.z : 0, list = [];
+            CATLIFE.list.forEach(function (L) {
+                if (!L.g.parent || !L.g.visible) return;
+                let p = L.g.position, d = Math.hypot(p.x - cx, p.z - cz); if (d > 70) return;
+                list.push({ L: L, d: d });
+            });
+            list.sort(function (a, b) { return a.d - b.d; });
+            for (let i = 0; i < list.length && n < CATSH.max; i++) {
+                let L = list[i].L, d = list[i].d, p = L.g.position, gy = 0;
+                let c = L.shc;
+                if (c && Math.abs(c.x - p.x) < 0.05 && Math.abs(c.z - p.z) < 0.05 && Math.abs(c.y - p.y) < 0.05) gy = c.gy;   // 站着不动的不重算
+                else { gy = hubGroundYAt(p.x, p.z, p.y); L.shc = { x: p.x, y: p.y, z: p.z, gy: gy }; }
+                let h = Math.max(0, p.y - gy), k = Math.max(0, 1 - h / 16);
+                let fade = d < 50 ? 1 : Math.max(0, (70 - d) / 20);
+                let sc = (L.g.scale && L.g.scale.x || 1);
+                CATSH.dummy.position.set(p.x, gy + 0.08, p.z); CATSH.dummy.scale.setScalar(9.5 * sc * (0.45 + 0.55 * k)); CATSH.dummy.updateMatrix();
+                m.setMatrixAt(n, CATSH.dummy.matrix);
+                CATSH.op[n] = 0.5 * k * fade;
+                n++;
+            }
+            // 不同的猫透明度不同：用整体透明度取最亮的，再靠缩放表现高度（InstancedMesh 没有每个实例的透明度）
+            let op = 0; for (let i = 0; i < n; i++) op = Math.max(op, CATSH.op[i]);
+            m.material.opacity = CATSH.cur = (CATSH.cur === undefined ? op : CATSH.cur + (op - CATSH.cur) * 0.2);
+            m.count = n; m.visible = n > 0; m.instanceMatrix.needsUpdate = true;
+        }
         function catLifeTick(nowMs) {
             let now = nowMs || performance.now(), dt = (now - CATLIFE.last) / 1000; CATLIFE.last = now;
             if (!(dt > 0)) return;
@@ -86,6 +133,7 @@
             let t = now / 1000, cam = (typeof camera !== 'undefined' && camera) ? camera.position : null, q = 3;
             try { q = graphicsQuality(); } catch (e) { }
             let lim = q <= 1 ? 90 : 220, lim2 = lim * lim;
+            try { catShadowUpdate(cam, q); } catch (e) { }
             for (let i = CATLIFE.list.length - 1; i >= 0; i--) {
                 let L = CATLIFE.list[i];
                 if (!L.g.parent) { if (++L.gone > 200) CATLIFE.list.splice(i, 1); continue; }
