@@ -98,7 +98,7 @@
 - 外面别的 AI 写的试玩报告和建议，作者说"不用完全相信"，只当参考；转给 Code 时要写明来源，让它们先自己判断。报告在 docs/playtest-audit-12-28*.{html,md}、docs/playtest-audit-12-29*.{html,md}。
 - 作者说"不用赶，慢慢做，做稳"。作者胆小，不要突然闪、吓人的。
 - 作者发单独一个百分数，意思是本周用量百分比。
-- 仓库改名：用户名 67maodun，游戏网址 https://67maodun.github.io/maodun/。会话仍认旧名 nickyu28/maodun。下一次开新会话先试 67maodun/maodun 能不能读写，能就把手册、提示、定时任务里的仓库名都改了。LICENSE 和页面里的链接已经改好。
+- 仓库改名：用户名 67maodun，游戏网址 https://67maodun.github.io/maodun/。新交接员 session_01ESXCnpyXj2ZQGJZByoUcvX 已试过，67maodun/maodun 能读写，手册和巡检提示已改成新名。Code1、Code2 的会话仍认旧名。
 - 推广简介、海报、视频：作者说会自己发给我，素材在 tools/promo，网址已是新的。
 - 测试页 `/proto/`：每次推 main 自动部署最新代码，可能有 bug；小游戏页面也读 proto/games（-445 前一直读的是主页旧文件，已修）。正式主页要等一轮全量冒烟全绿才部署。
 
@@ -113,3 +113,6 @@
 - 冒烟里本地过 CI 红，多半是 CI 帧率只有 1 到 5 帧。办法：测试用手动步进固定 dt（hubTestStep），或 SMOKE_THROTTLE=N 限慢 CPU 复现，不要放宽数字。
 - 单个检查不稳时先单独连跑三次再判断是不是偶发；真偶发转给归属的 Code 改成轮询。
 - Code2 的 IND1 在 CI 上偶发（几何体数），是老毛病，不用管。
+
+### 12-30 换班后
+- 交接员换成 `session_01ESXCnpyXj2ZQGJZByoUcvX`，巡检定时任务 trig_01KxTk9KLVcUUdC5LUTBXFZm 绑它，旧的 trig_01FixZehf8dAAazEeq5w1NsR 已关。仓库名用 67maodun/maodun。
