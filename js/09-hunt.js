@@ -1283,6 +1283,11 @@
             if (night.side === 'hunter') nightHunterGrab();
             else if (!nightStrugglePress() && !nightDogSlam()) nightCalibPress();
         });
+        // 切目标（键盘上的 Q）：c2 施法时在目标里转一圈，hmi 追捕者切传送目标。触屏没键盘，所以多这一颗，只在用得到的时候出现
+        bindTouchTap('night-q-btn', function () {
+            if (!night || night.over || night.spectating) return;
+            if (night.c2Cast) nightC2Cycle(1); else if (night.side === 'hunter' && night.char === 'hmi') nightCycleTpTarget(1);
+        });
         bindTouchTap('night-e-btn', function () {
             if (!night || night.over || night.spectating) return;
             if (night.side === 'hunter') nightHunterBreak();
@@ -1921,6 +1926,7 @@
             let left = k.bats.length ? Math.ceil(k.bats[0]) : 0, more = Math.max(0, k.bats.length - 1);
             el.innerText = '灯 ' + (chemLampOn() ? '亮' : (k.bats.length ? '关' : '没电了')) + (k.bats.length ? '　电 ' + left + ' 秒' + (more ? ' + ' + more + ' 块' : '') : '') + (k.sw ? '　按 L 开关' : '');
             el.style.display = 'block';
+            if (k.sw && gState.control === 'pad') { el.style.pointerEvents = 'auto'; el.style.cursor = 'pointer'; if (!el.__tap) { el.__tap = 1; el.addEventListener('click', chemToggleLamp); } }   // 触屏没有 L 键：点这条开关灯
         }
         function chemToggleLamp() { if (chem && chem.kit && chem.kit.sw) { chem.sw = !chem.sw; chemHud(); } }
         // 每帧（猫盾寻宝主循环里调）：灯耗电、暗室里视野只有 2 米（没灯）、开灯放宽

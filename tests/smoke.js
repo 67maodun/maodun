@@ -3307,6 +3307,52 @@ async function enterExit(tab, key) {
             await N.close();
             report('TAB1 弹窗开着 Tab 只在弹窗里转', bad.length === 0, bad.join(' / '));
         }
+        if (want('TQ1')) {
+            // TQ1 触屏没有 Q 键：夜晚追捕者施法切目标、hmi 切传送目标有「切目标」按钮，用得到才出现；化学寻宝的灯条触屏能点
+            const bad = [];
+            const N = await openTab(chrome, url, { touch: true, tut: false });
+            await N.eval(`nav('screen-lobby'); true;`);
+            const ok = await N.eval(`(NIGHT_MATCH_WAIT = 0, enterNightMatch('survivor'), nightPickChar('cat'), true)`);
+            if (!(await until(N, `typeof night !== 'undefined' && night && !night.over && document.getElementById('night-q-btn')`, 30000))) bad.push('夜晚没起来');
+            else {
+                const r = JSON.parse(await N.eval(`(function () {
+                    let o = {}, q = document.getElementById('night-q-btn'); gState.control = 'pad';
+                    night.c2Cast = null; nightHUD(); o.hiddenNormally = q.style.display === 'none';
+                    let hit = 0; let old = window.nightC2Cycle; window.nightC2Cycle = function () { hit++; };
+                    night.c2Cast = { t: 0, phase: 'pre', list: [], idx: 0 }; nightHUD(); o.shown = q.style.display === 'flex';
+                    q.dispatchEvent(new TouchEvent('touchstart', { touches: [], changedTouches: [], bubbles: true, cancelable: true }));
+                    o.tap = hit >= 1; window.nightC2Cycle = old; night.c2Cast = null; return JSON.stringify(o); })()`));
+                Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('TQ1 ' + k + ' 不对'); });
+            }
+            if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
+            await N.close();
+            report('TQ1 触屏没键盘也能切目标：夜晚切目标按钮出现和点击', bad.length === 0, bad.join(' / '));
+        }
+        if (want('MA1')) {
+            // MA1 鼠标左右键当操作键：竞速左键道具右键技能，爬塔左键推右键道具；拖动不算点击，点在按钮上不算
+            const bad = [];
+            const N = await openTab(chrome, url);
+            await N.eval(`nav('screen-lobby'); true;`);
+            if (!(await until(N, `typeof mouseActLeft === 'function'`, 30000))) bad.push('没加载');
+            else {
+                const r = JSON.parse(await N.eval(`(function () {
+                    let o = {}, tgt = document.body, ev = function (type, b, x, y, t) { (t || tgt).dispatchEvent(new MouseEvent(type, { button: b, clientX: x, clientY: y, bubbles: true, cancelable: true })); };
+                    let click = function (t) { ev('mousedown', 0, 100, 100, t); ev('mouseup', 0, 101, 101, t); };
+                    race = { over: false }; touchBtn.item = false; touchBtn.interact = false;
+                    click(); o.raceLeft = touchBtn.item === true; touchBtn.item = false;
+                    ev('mousedown', 0, 100, 100); ev('mousemove', 0, 160, 100); ev('mouseup', 0, 160, 100); o.drag = touchBtn.item === false;
+                    let btn = document.createElement('button'); document.body.appendChild(btn); click(btn); o.onButton = touchBtn.item === false; btn.remove();
+                    ev('mousedown', 2, 100, 100); o.raceRight = touchBtn.interact === true; touchBtn.interact = false; race = null;
+                    nm = { over: false, mode: 'tower', def: {} }; touchBtn.nmAct = false; touchBtn.item = false;
+                    click(); o.towerPush = touchBtn.nmAct === true; ev('mousedown', 2, 100, 100); o.towerItem = touchBtn.item === true;
+                    nm = { over: false, mode: 'sumo', def: { charge: true } }; touchBtn.nmAct = false; click(); o.sumoLeftNotDouble = touchBtn.nmAct === false;
+                    nm = null; return JSON.stringify(o); })()`));
+                Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('MA1 ' + k + ' 不对'); });
+            }
+            if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
+            await N.close();
+            report('MA1 鼠标左右键：竞速、爬塔的道具技能推，拖动和按钮上不算', bad.length === 0, bad.join(' / '));
+        }
         if (want('CSH1')) {
             // CSH1 猫脚下的假阴影（作者 12-30，大厅）：一个 InstancedMesh 只多一次绘制；离地越高越小；站在平台上落在平台顶面；远处不画；低画质关；不在大厅不画
             const bad = [];

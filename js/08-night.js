@@ -3277,6 +3277,7 @@
 
         function nightHUD() {
             nightDangerVignette();
+            { let qb = document.getElementById('night-q-btn'); if (qb) { let want = gState.control === 'pad' && !night.over && !night.spectating && (!!night.c2Cast || (night.side === 'hunter' && night.char === 'hmi')); qb.style.display = want ? 'flex' : 'none'; } }
             let left = Math.max(0, NIGHT.limit - night.t);
             document.getElementById('night-timer').innerText = Math.floor(left / 60) + ':' + String(Math.floor(left % 60)).padStart(2, '0');
             document.getElementById('night-machines').innerText = '矿机 ' + night.done + ' / ' + NIGHT.needed;
