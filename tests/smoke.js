@@ -3285,6 +3285,25 @@ async function enterExit(tab, key) {
             await N.close();
             report('AR1 方向键和 WASD 一样：映射、两个键同按、大厅里真能走', bad.length === 0, bad.join(' / '));
         }
+        if (want('TAB1')) {
+            // TAB1 弹窗开着时 Tab 只在弹窗里转（界面审查：设置弹窗 Tab 跑到后面的成就按钮）；情境按钮收在固定一排，不盖发言按钮
+            const bad = [];
+            const N = await openTab(chrome, url);
+            await N.eval(`nav('screen-lobby'); hubBegin(); true;`);
+            if (!(await until(N, `typeof hub !== 'undefined' && hub && SLEEPCAT.run && SLEEPCAT.run.cats.length > 3`, 30000))) bad.push('大厅没起来');
+            else {
+                const r = JSON.parse(await N.eval(`(function () {
+                    let o = {}; openSettings(); let mo = document.getElementById('sys-modal'), out = 0;
+                    for (let i = 0; i < 40; i++) { window.dispatchEvent(new KeyboardEvent('keydown', { key: i % 7 === 6 ? 'Tab' : 'Tab', shiftKey: i % 5 === 4, bubbles: true, cancelable: true })); if (!mo.contains(document.activeElement)) out++; }
+                    o.trap = out === 0 && mo.contains(document.activeElement);
+                    return JSON.stringify(o);
+                })()`));
+                if (!r.trap) bad.push('Tab 跑出弹窗了');
+            }
+            if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
+            await N.close();
+            report('TAB1 弹窗开着 Tab 只在弹窗里转', bad.length === 0, bad.join(' / '));
+        }
         if (want('JP1')) {
             // JP1 一键测试跳转：?t=list 进大厅后弹清单，每条一个按钮；?t=daily 直接进竞速今日赛道；proto 页有入口链接
             const bad = [];

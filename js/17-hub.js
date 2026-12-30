@@ -891,7 +891,7 @@ keyRegister('hub', 'hubReset', 'r', '回出生点，也让跟着的猫回去睡'
         // 大厅的操作按钮收进两个固定区域（作者 12-28：按钮别重复、别互相盖住）：
         //  右边一列 #hub-actions：道具、盾、丢盾、让猫睡觉、回出生点，只显示当下能用的，没事的时候不占地方；
         //  中间一排 #hub-ctx：摸摸、喂猫，走到猫旁边才出现。位置躲开发言按钮和触屏的跳跃键。
-        const HUB_ACT_RIGHT = ['hub-prop-hud', 'sleepcat-shield-btn', 'sleepcat-drop-btn', 'sleepcat-follow-btn', 'hub-park-home-btn', 'hub-reset-btn'], HUB_ACT_CTX = ['sleepcat-btn', 'sleepcat-feed-btn'];
+        const HUB_ACT_RIGHT = ['hub-prop-hud', 'sleepcat-shield-btn', 'sleepcat-drop-btn', 'sleepcat-follow-btn', 'hub-park-home-btn', 'hub-reset-btn'], HUB_ACT_CTX = ['sleepcat-btn', 'sleepcat-feed-btn', 'hub-rig-btn', 'hub-rig-take-btn'];
         function hubActionsTick(dt) {
             let mk = function (id, css) { let e = document.getElementById(id); if (!e) { e = document.createElement('div'); e.id = id; e.style.cssText = css; document.body.appendChild(e); } return e; };
             let col = mk('hub-actions', 'position:fixed; right:12px; z-index:41; display:flex; flex-direction:column; align-items:flex-end; gap:6px; pointer-events:none;');
@@ -913,7 +913,7 @@ keyRegister('hub', 'hubReset', 'r', '回出生点，也让跟着的猫回去睡'
             let top = innerHeight - 190, lim = function (id) { let e = document.getElementById(id); if (!e) return; let cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden') return; let r = e.getBoundingClientRect(); if (r.width > 8 && r.top > innerHeight * 0.3) top = Math.min(top, r.top); };
             lim('chat-toggle'); lim('blaze-jump-btn');
             col.style.bottom = Math.max(12, innerHeight - top + 8) + 'px';
-            let ctop = innerHeight - 140; let chat = document.getElementById('chat-toggle'); if (chat && 'ontouchstart' in window) { let r = chat.getBoundingClientRect(); if (r.width > 8) ctop = Math.min(ctop, r.top - 50); }
+            let ctop = innerHeight - 140; let chat = document.getElementById('chat-toggle'); if (chat && getComputedStyle(chat).display !== 'none') { let r = chat.getBoundingClientRect(); if (r.width > 8 && r.top > innerHeight * 0.5) ctop = Math.min(ctop, r.top - 50); }   // 发言按钮在哪都躲开，不只触屏
             row.style.bottom = Math.max(12, innerHeight - ctop) + 'px';
         }
         function hubTick(dt) {
