@@ -44,7 +44,7 @@ body{display:flex;flex-direction:column;height:100%;overflow:hidden;user-select:
 canvas{touch-action:none;border-radius:4px;box-shadow:0 2px 10px #0008;max-width:100%}
 #pal{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:4px 10px}
 #pal button{width:36px;height:36px;padding:0;border-radius:50%;border:3px solid #ffffff33}
-#pal button.on{border-color:var(--g);transform:scale(1.12)}
+#pal button{position:relative}#pal button.on{border-color:var(--g);transform:scale(1.12);box-shadow:0 0 0 2px #11152b,0 0 0 4px var(--g)}#pal button.on::after{content:'';position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:#fff;border:2px solid #222}#pn{align-self:center;font-size:13px;color:var(--d);margin-left:6px}
 .row{display:flex;gap:6px;padding:6px 10px 12px;justify-content:center;flex-wrap:wrap}
 .row button.on{border-color:var(--g);background:#3a2f0c}
 #wrap{position:relative;background:linear-gradient(#27346e,#4b5d9a 55%,#6a8a5a 55.2%,#4a6a3c);border-radius:12px;margin:0 8px;overflow:hidden}
@@ -58,7 +58,7 @@ canvas{touch-action:none;border-radius:4px;box-shadow:0 2px 10px #0008;max-width
 <div id="top"><b>凭记忆画国旗</b><span id="st" class="mut" style="font-size:13px"></span></div>
 <div id="task"></div><div id="sub">凭记忆画出来，画好了点对答案</div>
 <div id="wrap"><canvas id="c"></canvas><canvas id="ans" style="display:none"></canvas><div id="bub"></div><svg id="painter" viewBox="0 0 104 110"><image id="pimg" x="14" y="0" width="76" height="110"/><g class="brush"><rect x="68" y="58" width="5" height="34" rx="2" fill="#a8742c"/><ellipse cx="70.5" cy="56" rx="6" ry="9" fill="#d52b1e"/><ellipse cx="78" cy="94" rx="11" ry="7" id="ppaw"/></g></svg></div>
-<div id="pal"></div>
+<div id="pal" role="group" aria-label="颜色"></div>
 <div class="row"><button id="pen" class="on">画笔</button><button id="fill">倒颜料</button><button id="clr">清空</button><button id="done" class="y">对答案</button><button id="skip">换一个</button></div>
 <script>
 var PAL=['#ffffff','#d52b1e','#0b3d91','#ffce00','#009246','#111111','#ff883e','#5bb5e6'];
@@ -85,7 +85,8 @@ var down=false;
 cv.onpointerdown=function(e){if(shown)return;var c=cell(e);if(c[0]<0||c[1]<0||c[0]>=GW||c[1]>=GH)return;cv.setPointerCapture(e.pointerId);if(tool===1){fill(c[0],c[1],col);S.tone(500,.08,'triangle',.06)}else{down=true;G[c[1]*GW+c[0]]=col}draw()};
 cv.onpointermove=function(e){if(!down)return;var c=cell(e);if(c[0]<0||c[1]<0||c[0]>=GW||c[1]>=GH)return;G[c[1]*GW+c[0]]=col;draw()};
 cv.onpointerup=cv.onpointercancel=function(){down=false};
-PAL.forEach(function(p,i){var b=document.createElement('button');b.style.background=p;if(i===col)b.className='on';b.onclick=function(){col=i;$('pal').querySelectorAll('button').forEach(function(z){z.className=''});b.className='on'};$('pal').appendChild(b)});
+var PN=['白','红','蓝','黄','绿','黑','橙','浅蓝'];var pn=document.createElement('span');pn.id='pn';
+PAL.forEach(function(p,i){var b=document.createElement('button');b.style.background=p;b.title=PN[i];b.setAttribute('aria-label',PN[i]);b.setAttribute('aria-pressed',i===col?'true':'false');if(i===col)b.className='on';b.onclick=function(){col=i;pn.textContent='颜色：'+PN[i];$('pal').querySelectorAll('button').forEach(function(z){z.className='';z.setAttribute('aria-pressed','false')});b.className='on';b.setAttribute('aria-pressed','true')};$('pal').appendChild(b)});pn.textContent='颜色：'+PN[col];$('pal').appendChild(pn);
 $('pen').onclick=function(){tool=0;this.classList.add('on');$('fill').classList.remove('on')};$('fill').onclick=function(){tool=1;this.classList.add('on');$('pen').classList.remove('on')};
 $('clr').onclick=function(){if(!shown){G.fill(0);draw()}};$('skip').onclick=next;
 $('done').onclick=function(){if(shown){next();return}var T=truth(),ok=0;for(var k=0;k<G.length;k++)if(eq(G[k],T[k]))ok++;var pct=Math.round(ok/G.length*100);var nb=!best[cur[0]]||pct>best[cur[0]];if(nb){best[cur[0]]=pct;LS.set('flag',best)}
