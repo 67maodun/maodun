@@ -47,6 +47,17 @@
             if (sysModalKind === 'intro' && sysModalVisible()) { sysModalWait = []; return; }
             document.getElementById('sys-modal').classList.add('hidden');
         }
+        // 弹窗开着时 Tab 只在弹窗里转，不跑到后面的按钮上（界面审查：设置弹窗 Tab 会跑到成就按钮）
+        window.addEventListener('keydown', function (e) {
+            if (e.key !== 'Tab') return;
+            let mo = document.getElementById('sys-modal'); if (!mo || mo.classList.contains('hidden')) return;
+            let f = Array.prototype.filter.call(mo.querySelectorAll('button, input, select, textarea, a[href], [tabindex]'), function (x) { return !x.disabled && x.tabIndex >= 0 && x.offsetParent !== null; });
+            e.preventDefault();
+            if (!f.length) return;
+            let i = f.indexOf(document.activeElement);
+            i = i < 0 ? (e.shiftKey ? f.length - 1 : 0) : (i + (e.shiftKey ? -1 : 1) + f.length) % f.length;
+            f[i].focus();
+        }, true);
         function showSysModal(title, text, buttons) {
             if (sysModalKind === 'intro' && sysModalVisible()) { sysModalWait.push([title, text, buttons]); return; }
             sysModalRender(title, text, buttons, 'normal');
