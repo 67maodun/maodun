@@ -341,7 +341,7 @@
             let lv = escSpecialDef('daily'), D = gState.escDaily;
             let done = D && D.day === localDayNum();
             el.innerHTML = lv.name.replace('今日密室 · ', '') + '　' + escDailyRooms(localDayNum()).map(function (r) { return ESC_ROOM_META[r.t].label; }).join(' → ') +
-                (done ? '　今天最好 ' + escFmtTime(D.t) : '　今天第一次过 +10 猫盾币');
+                (done ? '　今天最好 ' + escFmtTime(D.t) : '　今天第一次过 +10 猫盾币') + '　有点难，建议先过前面的入门关';
         }
 
 
@@ -1575,7 +1575,7 @@
                 escapeRoom.actors.push(a);
             }
             escapeRoom.me = escapeRoom.actors.filter(function (a) { return a.isPlayer; })[0] || escapeRoom.actors[0];
-            camera.rotation.set(0, Math.PI, 0);   // 默认朝向是 -Z，得转 180° 才是面朝 +Z，正对着密室往里走
+            camera.rotation.set(-0.22, Math.PI, 0);   // 默认朝向是 -Z，得转 180° 才是面朝 +Z，正对着密室往里走
 
             document.body.onmousedown = function (e) {
                 if (!escapeRoom || escapeRoom.over || escapeRoom.codeOpen) return;
