@@ -6,7 +6,7 @@ const AU_QN = ['灰', '白', '绿', '蓝', '紫', '金', '红', '钻石', '极�
 function auQL(q) { return q >= 7 ? AU_QN[q] : AU_QN[q] + '色'; }
 const AU_QCOL = ['#9e9e9e', '#eceff1', '#66bb6a', '#42a5f5', '#ab47bc', '#ffb300', '#e53935', '#9fd8ff', '#69f0ae'];
 // 每个品质的价值上限：灰低于 1000，白低于 2000，绿低于 5000，蓝低于 1 万，紫低于 5 万，金低于 10 万，红低于 1000 万。低品质比高品质便宜，每个品质最多 2 件例外
-const AU_QRANGE = [[1, 20], [20, 200], [200, 2000], [2000, 9000], [10000, 49000], [50000, 300000], [300000, 9900000], [10000000, 99000000], [100000000, 990000000]];
+const AU_QRANGE = [[1, 20], [20, 200], [200, 2000], [2000, 9000], [10000, 49000], [50000, 300000], [300000, 9900000], [20000000, 198000000], [300000000, 2970000000]];
 const AU_MIN_VALUE = 1, AU_BOX_CAP = 60000000;
 // 轮廓：用字符串行画，# 是占格。长方形 1×1 到 4×6，再加 L、T、U 这类怪形状
 const AU_ODD = [
@@ -250,7 +250,7 @@ const AU_FX = [
 // 每件东西的价值只能是两种数：两位有效数字的整数，比如 500、1200、25 万；或者重复数字，比如 666、8888。随机出来的价值吸到最近的这种数上
 const AU_NICE = (function () {
     let set = {}, out = [];
-    for (let k = 0; k <= 7; k++) for (let m = 10; m <= 99; m++) set[m * Math.pow(10, k)] = 1;
+    for (let k = 0; k <= 8; k++) for (let m = 10; m <= 99; m++) set[m * Math.pow(10, k)] = 1;
     for (let m = 1; m <= 9; m++) set[m] = 1;
     for (let d = 1; d <= 9; d++) for (let n = 3; n <= 8; n++) set[Number(String(d).repeat(n))] = 1;
     Object.keys(set).forEach(function (k) { out.push(Number(k)); });
@@ -290,12 +290,12 @@ const AU_SITES = [
     { key: 'blind', cnt: [16, 22], lo: 10000, name: '盲盒场', bid: 'shout', blind: true, tier: '中', need: 40000, entry: 4000, maxVal: 200000, maxQ: 5, rounds: 3, info: [], crush: 2.5 , start: 2000, pm: 1.346 },
     { key: 'antique', cnt: [18, 24], lo: 50000, name: '古董场', bid: 'shout', tier: '中高', need: 100000, entry: 10000, maxVal: 500000, maxQ: 5, rounds: 4, info: [1, 3], crush: 2 , start: 10000, pm: 1.414 },
     { key: 'jewel', cnt: [20, 27], lo: 100000, name: '珠宝场', bid: 'shout', tier: '中高', need: 200000, entry: 20000, maxVal: 1000000, maxQ: 6, rounds: 4, info: [2, 3], crush: 2 , start: 20000, pm: 1.183 },
-    { key: 'lux', cnt: [36, 46], lo: 600000, name: '豪华拍卖会', bid: 'shout', tier: '高', need: 1000000, entry: 100000, maxVal: 2500000, maxQ: 6, rounds: 4, info: [1, 2, 3], crush: 1.8 , start: 100000, pm: 1.301 },
-    { key: 'black', cnt: [40, 50], lo: 1200000, name: '黑市', bid: 'shout', blind: true, tier: '极高', need: 3000000, entry: 300000, maxVal: 3500000, maxQ: 6, rounds: 5, info: [3], crush: 1.6 , start: 200000, pm: 1.059 },
-    { key: 'night', cnt: [42, 52], lo: 1800000, name: '传说夜场', bid: 'shout', blind: true, tier: '极高', need: 4000000, entry: 400000, maxVal: 4500000, maxQ: 6, rounds: 5, info: [1, 3, 5], crush: 1.5 , start: 300000, pm: 1.268 },
+    { key: 'lux', cnt: [36, 46], lo: 600000, name: '豪华拍卖会', bid: 'shout', tier: '高', need: 1000000, entry: 100000, maxVal: 2500000, maxQ: 6, rounds: 4, info: [1, 2, 3], crush: 1.8 , start: 100000, pm: 0.808 },
+    { key: 'black', cnt: [40, 50], lo: 1200000, name: '黑市', bid: 'shout', blind: true, tier: '极高', need: 3000000, entry: 300000, maxVal: 3500000, maxQ: 6, rounds: 5, info: [3], crush: 1.6 , start: 200000, pm: 0.877 },
+    { key: 'night', cnt: [42, 52], lo: 1800000, name: '传说夜场', bid: 'shout', blind: true, tier: '极高', need: 4000000, entry: 400000, maxVal: 4500000, maxQ: 6, rounds: 5, info: [1, 3, 5], crush: 1.5 , start: 300000, pm: 0.745 },
     // 限时场次：只在 AU_TIMED 里写的时间开。黄金场金色多，土豪夜红色多、升品机会翻倍
-    { key: 'gala', cnt: [38, 48], lo: 900000, name: '金闪闪场', bid: 'shout', tier: '高', need: 1500000, entry: 150000, maxVal: 3000000, maxQ: 6, rounds: 4, info: [1, 2, 3], crush: 1.8, timed: true , start: 150000, pm: 1.117 },
-    { key: 'royal', cnt: [44, 56], lo: 2800000, name: '土豪夜', bid: 'shout', blind: true, tier: '最高', need: 6000000, entry: 600000, maxVal: 5600000, maxQ: 6, rounds: 5, info: [1, 3, 5], tp: 1, crush: 1.5, timed: true, upMul: 2 , start: 500000, pm: 1.04 }
+    { key: 'gala', cnt: [38, 48], lo: 900000, name: '金闪闪场', bid: 'shout', tier: '高', need: 1500000, entry: 150000, maxVal: 3000000, maxQ: 6, rounds: 4, info: [1, 2, 3], crush: 1.8, timed: true , start: 150000, pm: 0.756 },
+    { key: 'royal', cnt: [44, 56], lo: 2800000, name: '土豪夜', bid: 'shout', blind: true, tier: '最高', need: 6000000, entry: 600000, maxVal: 5600000, maxQ: 6, rounds: 5, info: [1, 3, 5], tp: 1, crush: 1.5, timed: true, upMul: 2 , start: 500000, pm: 0.65 }
 ];
 function auSite(key) { return AU_SITES.filter(function (s) { return s.key === key; })[0]; }
 function auRng(seed) { let a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -372,9 +372,20 @@ var AU_UP1 = 0.00113, AU_UP2 = 0.095;
 function auUpVal(d, q, rnd) { let r = AU_QRANGE[q], b = auQBase(q, d.cells) * (0.85 + 0.3 * rnd()); return auNiceVal(Math.max(r[0], Math.min(r[1], b))); }
 // 钻石和极光钻：不再一件一件掷，改成一局掷一次。钻石每局约 10%，极光钻每局约 1%，只在入场要 100 万以上的场次，土豪夜翻倍。玩家看不到概率
 var AU_DIA_P = 0.12, AU_SUP_P = 0.012;
+// 血本无归：每箱 2.5% 的机会整箱东西都只剩一成值，跟钻石一起是彩票。不告诉玩家概率
+var AU_BUST_P = 0.025;
+var AU_NODIA = false;   // 估价用的样本箱子不掷钻石，钻石的期望另外加
+function auDiaEV(site) {
+    if (!(site.maxQ >= 6 && site.need >= 1000000)) return 0;
+    if (!AU_DIAEV) { let r = AU_ITEMS.filter(function (i) { return !i.fx; }), m7 = 0, m8 = 0; r.forEach(function (i) { m7 += auQBase(7, i.cells); m8 += auQBase(8, i.cells); }); AU_DIAEV = { m7: m7 / r.length, m8: m8 / r.length }; }
+    let mul = site.upMul || 1; return mul * (AU_SUP_P * AU_DIAEV.m8 + (AU_DIA_P - AU_SUP_P) * AU_DIAEV.m7);
+}
+var AU_DIAEV = null;
 function auRollUp(box, rnd) {
     if (typeof AU_UPP === 'undefined' || !AU_UPP) {
+        if (AU_NODIA) { let t0 = 0; box.items.forEach(function (e) { t0 += e.v; }); box.total = t0; return; }
         let site = auSite(box.site), mul = site.upMul || 1, t = 0;
+        if (rnd() < AU_BUST_P) { box.items.forEach(function (e) { if (!AU_BY_ID[e.id].fx) e.v = Math.max(1, auNiceVal(e.v * 0.1)); }); box.bust = true; box.items.forEach(function (e) { t += e.v; }); box.total = t; return; }
         if (site.maxQ >= 6 && site.need >= 1000000) {
             let u = rnd(), q2 = u < AU_SUP_P * mul ? 8 : u < AU_DIA_P * mul ? 7 : 0;
             if (q2) {
@@ -662,7 +673,7 @@ function auCatalogOpen(opts) {
         numEl.textContent = '共 ' + list.length + ' 件';
         list.forEach(function (it) {
             let i = AU_ITEMS.indexOf(it), n = a.seen[it.id];
-            h += '<div style="background:#1a2244; border-radius:10px; padding:8px; opacity:' + (n ? 1 : 0.82) + ';"><canvas id="au-c' + i + '" width="' + (it.shape[0].length * 32 + 4) + '" height="' + (it.shape.length * 32 + 4) + '"></canvas><div><b>' + it.name + '</b>' + (n ? '　见过 ' + n + ' 次' : '　没见过') + '</div><div style="font-size:12px; color:' + AU_QCOL[it.q] + ';">' + AU_QN[it.q] + (it.fx ? '　特效' : '　' + it.cat) + (it.series !== null && it.series !== undefined ? '　' + AU_SERIES[it.series] : '') + '</div><div style="font-size:12px; color:#9aa6cf;">' + it.cells + ' 格　' + (it.fx || it.gift ? it.desc : '值 ' + auFmt(it.vmin)) + (it.winter ? '　只在 12 月到 2 月出现' : '') + '</div></div>';
+            h += '<div style="background:#1a2244; border-radius:10px; padding:8px; opacity:' + (n ? 1 : 0.82) + ';"><canvas id="au-c' + i + '" width="' + (it.shape[0].length * 32 + 4) + '" height="' + (it.shape.length * 32 + 4) + '"></canvas><div><b>' + it.name + '</b>' + (n ? '　见过 ' + n + ' 次' : '　没见过') + '</div><div style="font-size:12px; color:' + AU_QCOL[it.q] + ';">' + AU_QN[it.q] + (it.fx ? '　特效' : '　' + it.cat) + (it.series !== null && it.series !== undefined ? '　' + AU_SERIES[it.series] : '') + '</div><div style="font-size:12px; color:#9aa6cf;">' + it.cells + ' 格　' + (it.fx || it.gift ? it.desc : '值 ' + auFmt(it.vmin)) + (it.winter ? '　只在 12 月到 2 月出现' : '') + '</div>' + (!it.fx && !it.gift && it.q >= 5 && it.q <= 6 ? '<div style="font-size:12px; color:#9fd8ff;">高档场次开出来有机会升钻石，值约 ' + auFmt(auNiceVal(auQBase(7, it.cells))) + '；极光钻，值约 ' + auFmt(auNiceVal(auQBase(8, it.cells))) + '</div>' : '') + '</div>';
         });
         if (f.q < 0 && !f.cat && !f.shape && !(f.text || '').trim() && typeof auArt === 'function') {
             let rs = AU_ITEMS.filter(function (i) { return i.q === 6 && !i.fx; })[0];

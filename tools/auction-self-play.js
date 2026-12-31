@@ -8,7 +8,7 @@ run(`
 var __seedN = 1;
 function simGame(site, strat, nCards) {
     let i = AU_SITES.indexOf(site), box = auGenBox(site.key, 100000 + (__seedN++) * 7919), occ = auOcc(box);
-    let mk = function (n, k) { let gz = Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random()); return { name: n, pers: auPick(AUI_PERS), bid: 0, tb: Math.random(), cards: [], K: auNewK(), z: Math.max(-1.5, Math.min(1.5, gz)), sig: site.need <= 4000 ? 0.22 : site.need <= 40000 ? 0.17 : site.need <= 200000 ? 0.12 : 0.08, crazy: Math.random(), budget: Math.floor(Math.max(site.need * 1.5, site.maxVal) * (1 + 1.5 * Math.random())) }; };
+    let mk = function (n, k) { let gz = Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random()); return { name: n, pers: auPick(AUI_PERS), bid: 0, tb: Math.random(), cards: [], K: auNewK(), z: Math.max(-1.5, Math.min(1.5, gz)), sig: site.need <= 4000 ? 0.22 : site.need <= 40000 ? 0.17 : site.need <= 200000 ? 0.12 : 0.08, crazy: Math.random(), budget: Math.floor(Math.max(site.need * 1.5, site.maxVal, auDiaEV(site) * 3) * (1 + 1.5 * Math.random())) }; };
     let me = mk('你'); me.me = true; me.budget = 1e12;
     let G = { vi: i, v: site, box: box, occ: occ, K: me.K, round: 1, bidders: [me, mk('a'), mk('b'), mk('c')], log: [], budget: 1e12, phase: 'cry', shout: true, price: 0, leader: null };
     AUG = G;
@@ -19,7 +19,7 @@ function simGame(site, strat, nCards) {
         G.bidders.slice(1).forEach(function (a) { auApplyCard(auPick(auOffer(t)), box, a.K, occ); });
         if (k < nCards) auApplyCard(auPick(auOffer(t)), box, me.K, occ);
     }
-    let est = auEst(me.K, G), med = auSiteStat(site.key).tM;
+    let est = auEst(me.K, G) + auDiaEV(site), med = auSiteStat(site.key).tM + auDiaEV(site);
     let cap;
     if (strat === 'high') cap = med * 1.6;
     else if (strat === 'minraise') cap = 1e12;

@@ -20064,7 +20064,7 @@ async function enterExit(tab, key) {
                 { let w = real.filter(function (i) { return i.series === 17; }); if (w.length !== 7 || !w.every(function (i) { return i.q >= 4 && i.winter; }) || w.filter(function (i) { return i.gift; }).length !== 1) o.bad.push('冬天限定该是 7 件，紫以上，带 1 件礼物'); }
                 { let ow = 0, wy = 0, gq = {}, vs = [];
                   AU_WINTER = 0; for (let sd = 1; sd <= 60; sd++) auGenBox('lux', sd).items.forEach(function (e) { if (AU_BY_ID[e.id].winter) ow++; });
-                  AU_WINTER = 1; for (let sd = 1; sd <= 200; sd++) auGenBox('lux', sd).items.forEach(function (e) { let d = AU_BY_ID[e.id]; if (d.winter) wy++; if (d.gift) { gq[e.q] = (gq[e.q] || 0) + 1; if (e.v < AU_QRANGE[e.q][0] || e.v > AU_QRANGE[e.q][1]) o.bad.push('礼物的价值不在变出来那档的范围 ' + e.q + ' ' + e.v); } });
+                  AU_WINTER = 1; for (let sd = 1; sd <= 200; sd++) { let bb = auGenBox('lux', sd); if (bb.bust) continue; bb.items.forEach(function (e) { let d = AU_BY_ID[e.id]; if (d.winter) wy++; if (d.gift) { gq[e.q] = (gq[e.q] || 0) + 1; if (e.v < AU_QRANGE[e.q][0] || e.v > AU_QRANGE[e.q][1]) o.bad.push('礼物的价值不在变出来那档的范围 ' + e.q + ' ' + e.v); } }); }
                   AU_WINTER = null;
                   if (ow) o.bad.push('不是冬天箱子里不该有冬天限定 ' + ow); if (!wy) o.bad.push('冬天箱子里该有冬天限定'); if (!gq[5] || !gq[6] || Object.keys(gq).filter(function (k) { return +k <= 6; }).length !== 2) o.bad.push('礼物该随机成金或红 ' + JSON.stringify(gq)); }
                 { AU_UPP = [1, 0.5]; let ub = auGenBox('lux', 5), ups = 0, sum = 0;
@@ -20327,6 +20327,13 @@ async function enterExit(tab, key) {
                 await N.eval(`auFinishOpen(); true;`);
                 const r2 = JSON.parse(await N.eval(`JSON.stringify({ assets: auState().assets, games: auState().games, winner: AUG.winner && AUG.winner.me, price: AUG.price })`));
                 if (r2.assets < 0 || r2.games !== 2 || !r2.winner || r2.price !== 40) bad.push('喊价结算不对 ' + JSON.stringify(r2));
+                // 快速结束：一口气叫到现价 4 倍直接成交，加一点点不算
+                await N.eval(`auEnterSite(0); auPickCard(0); auPickCard(0); auCryCall(AUG.bidders[1], AUG.v.start); true;`);
+                await N.eval(`auCryCall(AUG.bidders[0], 20); true;`);
+                if (!(await N.eval(`AUG.phase === 'cry'`))) bad.push('没到 4 倍不该直接成交');
+                await N.eval(`auCryCall(AUG.bidders[1], AUG.price * 3); true;`);
+                if (!(await N.eval(`AUG.phase === 'open' && AUG.quick === true && AUG.winner === AUG.bidders[1]`))) bad.push('叫到 4 倍该直接成交');
+                await N.eval(`auFinishOpen(); true;`);
                 // 仓库、图鉴、Esc
                 await N.eval(`auTab = 'wh'; auRender(); true;`);
                 if (!(await N.eval(`!!auRoot.querySelector('.wh')`))) bad.push('仓库没画出来');
