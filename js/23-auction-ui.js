@@ -482,9 +482,37 @@ function auInfoTick(G) {
         if (l <= 0 && G.offer) { clearInterval(G.itimer); G.itimer = null; auPickCard(Math.floor(Math.random() * G.offer.length)); }
     }, 500);
 }
+// ── 道具拍卖：正式开拍前先拍一两件小东西。小鱼干令：多两次最高档信息卡。信息卡包：多一次信息卡。
+// 价值按这个场次箱子的平均价算（令 1.5%，包 0.75%），AI 照自己的估价出，也能拍到并用，不看玩家出多少
+var AU_LOTS = true;
+function auLotList(site) {
+    let tm = auSiteStat(site.key).tM + auDiaEV(site), nice = function (x) { return Math.max(1, auNiceVal(Math.round(x))); };
+    let a = nice(tm * 0.015), b = nice(tm * 0.0075);
+    return [{ key: 'ling', name: '小鱼干令', desc: '拿到的人多两次最高档信息卡，别人照常有自己的信息', val: a, start: nice(a * 0.25), n: 2, t: 2 },
+            { key: 'pack', name: '信息卡包', desc: '拿到的人多一次信息卡', val: b, start: nice(b * 0.25), n: 1, t: -1 }];
+}
+function auLotCap(a) { let G = AUG, l = G.lot, gz = a.z; return { est: l.val, max: Math.floor(l.val * AUI_PF[a.pers] * Math.exp(gz * 0.3) * (a.pers === '托儿' ? 0.6 : 1)) }; }
+function auStartLot() {
+    let G = AUG; G.lot = G.lots.shift(); G.phase = 'cry'; G.price = 0; G.leader = null; G.callAt = Date.now(); G.t0 = Date.now();
+    G.bidders.slice(1).forEach(function (a) { a.next = Date.now() + auRi(700, 2000); }); G.timer = setInterval(auCryTick, 200);
+    G.log.push('道具拍卖：' + G.lot.name);
+}
+function auLotEnd() {
+    let G = AUG, l = G.lot, w = G.leader, me = G.bidders[0];
+    if (w) {
+        if (w.me) { let a = auA(); a.assets = Math.max(0, a.assets - G.price); G.budget = Math.max(0, G.budget - G.price); G.lotCost = (G.lotCost || 0) + G.price; saveProgress(); G.bonus = G.bonus || []; for (let k = 0; k < l.n; k++) G.bonus.push(l.t >= 0 ? l.t : G.v ? auWpick(AUI_TIERW[AUI_TIER[G.vi]]) : 1); G.picks += l.n; }
+        else { for (let k = 0; k < l.n; k++) { let t = l.t >= 0 ? l.t : auWpick(AUI_TIERW[AUI_TIER[G.vi]]), c = auPick(auOffer(t)); auApplyCard(c, G.box, w.K, G.occ); w.cards.push(c.name); } }
+        G.log.push(w.name + ' 拍到' + l.name + '，' + auFmt(G.price)); auSay(w, '拿下' + l.name);
+    } else G.log.push(l.name + '没人要，流拍');
+    G.lot = null; G.price = 0; G.leader = null; G.lotNote = w ? (w.me ? '你拍到了' + l.name : w.name + '拍到了' + l.name) : l.name + '流拍';
+    if (G.lots.length) auStartLot(); else auStartRound();
+    auRender();
+}
 function auStartRound() {
     let G = AUG, v = G.v; auSnapAll(G);
-    if (G.shout) { if (G.picks > 0) { G.phase = 'info'; G.ct = auWpick(AUI_TIERW[AUI_TIER[G.vi]]); G.offer = auOffer(G.ct); auInfoTick(G); } else { if (G.itimer) { clearInterval(G.itimer); G.itimer = null; } auStartCry(); } return; }
+    if (G.shout && AU_LOTS && !G.lotsMade) { G.lotsMade = true; G.lots = auLotList(v); G.bonus = []; }
+    if (G.shout && G.lots && G.lots.length) { auStartLot(); return; }
+    if (G.shout) { if (G.picks > 0) { G.phase = 'info'; G.ct = G.bonus && G.bonus.length && G.picks <= G.bonus.length ? G.bonus.shift() : auWpick(AUI_TIERW[AUI_TIER[G.vi]]); G.offer = auOffer(G.ct); auInfoTick(G); } else { if (G.itimer) { clearInterval(G.itimer); G.itimer = null; } auStartCry(); } return; }
     if (v.info.indexOf(G.round) >= 0) { G.phase = 'info'; G.ct = auWpick(AUI_TIERW[AUI_TIER[G.vi]]); G.offer = auOffer(G.ct); } else { G.phase = 'bid'; auRoleFire(G, 'pre'); G.pad = auNeed(G.bidders[0]); }
 }
 function auPickCard(i) {
@@ -541,18 +569,18 @@ function auResolve(my) {
     auRoleFire(G, 'post');
     G.round++; auStartRound(); auRender();
 }
-function auStartCry() { let G = AUG; auRoleFire(G, 'pre'); G.lastFire = Date.now(); G.phase = 'cry'; G.price = 0; G.leader = null; G.callAt = Date.now(); G.t0 = Date.now(); G.bidders.slice(1).forEach(function (a) { a.next = Date.now() + auRi(700, 2000); }); G.timer = setInterval(auCryTick, 200); }
-function auCryNext() { let G = AUG; return auCrySteps(G.v, G.price); }
+function auStartCry() { let G = AUG; G.lot = null; auRoleFire(G, 'pre'); G.lastFire = Date.now(); G.phase = 'cry'; G.price = 0; G.leader = null; G.callAt = Date.now(); G.t0 = Date.now(); G.bidders.slice(1).forEach(function (a) { a.next = Date.now() + auRi(700, 2000); }); G.timer = setInterval(auCryTick, 200); }
+function auCryNext() { let G = AUG; return auCrySteps(G.lot || G.v, G.price); }
 function auShoutTrig(G, gap) { let now = Date.now(); if (G.fireN >= 4 || now - G.lastFire < gap) return false; G.lastFire = now; auRoleFire(G, 'any'); return true; }
 function auCryCall(b, add) {
     let G = AUG, prev = G.price || G.v.start; G.price += add; G.leader = b; b.bid = G.price; b.tb = Math.random(); G.callAt = Date.now(); G.priceFlash = true;
     auSay(b, G.price === add ? '我要了' : '加 ' + auFmt(add)); G.log.push(G.price === add ? b.name + '起拍 ' + auFmt(add) : b.name + '加 ' + auFmt(add) + '，到 ' + auFmt(G.price));
     G.bidders.slice(1).forEach(function (a) { if (a.next !== Infinity) a.next = Date.now() + auRi(a.pers === '冲动' ? 400 : 700, a.pers === '稳健' ? 2600 : 1900); });
-    if (G.price >= prev * AUI_QUICK) { G.quick = true; G.log.push(b.name + '一口气叫到 ' + auFmt(G.price) + '，是原来的 ' + AUI_QUICK + ' 倍，直接成交'); auSay(b, '直接拿下'); auOpenBox(); return; }
-    auShoutTrig(G, 2500);
+    if (!G.lot && G.price >= prev * AUI_QUICK) { G.quick = true; G.log.push(b.name + '一口气叫到 ' + auFmt(G.price) + '，是原来的 ' + AUI_QUICK + ' 倍，直接成交'); auSay(b, '直接拿下'); auOpenBox(); return; }
+    if (!G.lot) auShoutTrig(G, 2500);
 }
-function auCryLeft() { let G = AUG, now = Date.now(), l = (G.leader ? AUI_CRY_SEC : AUI_CRY_FIRST) - (now - G.callAt) / 1000; if (G.t0 && (now - G.t0) / 1000 > AUI_CRY_MAX) l = Math.min(l, 3 - ((now - G.t0) / 1000 - AUI_CRY_MAX)); return Math.max(0, l); }
-function auCdText(l) { let G = AUG, hid = G.v.blind; if (!G.leader) return '起拍 ' + auFmt(G.v.start) + '，没人要的话 ' + Math.ceil(l) + ' 秒后流拍'; return l > 3 ? '没人加的话 ' + Math.ceil(l) + ' 秒后落锤' : l > 1.5 ? (hid ? '' : auFmt(G.price) + '，') + '一次' : l > 0.5 ? (hid ? '' : auFmt(G.price) + '，') + '两次' : '三次'; }
+function auCryLeft() { let G = AUG, now = Date.now(); if (G.lot) return Math.max(0, (G.leader ? 4 : 8) - (now - G.callAt) / 1000); let l = (G.leader ? AUI_CRY_SEC : AUI_CRY_FIRST) - (now - G.callAt) / 1000; if (G.t0 && (now - G.t0) / 1000 > AUI_CRY_MAX) l = Math.min(l, 3 - ((now - G.t0) / 1000 - AUI_CRY_MAX)); return Math.max(0, l); }
+function auCdText(l) { let G = AUG, hid = G.v.blind && !G.lot; if (!G.leader) return '起拍 ' + auFmt((G.lot || G.v).start) + '，没人要的话 ' + Math.ceil(l) + ' 秒后流拍'; return l > 3 ? '没人加的话 ' + Math.ceil(l) + ' 秒后落锤' : l > 1.5 ? (hid ? '' : auFmt(G.price) + '，') + '一次' : l > 0.5 ? (hid ? '' : auFmt(G.price) + '，') + '两次' : '三次'; }
 function auUpdCry() {
     let l = auCryLeft(), b = auRoot && auRoot.querySelector('#au-cdbar'), t = auRoot && auRoot.querySelector('#au-cd'), G = AUG;
     if (b) b.style.width = Math.min(100, l / (G.leader ? AUI_CRY_SEC : AUI_CRY_FIRST) * 100) + '%';
@@ -560,16 +588,16 @@ function auUpdCry() {
 }
 function auCryTick() {
     let G = AUG; if (!G || G.phase !== 'cry') { clearInterval(G && G.timer); return; }
-    if (auCryLeft() <= 0) { clearInterval(G.timer); auOpenBox(); return; }
+    if (auCryLeft() <= 0) { clearInterval(G.timer); if (G.lot) auLotEnd(); else auOpenBox(); return; }
     let now = Date.now(), acted = false;
     G.bidders.slice(1).sort(function () { return Math.random() - 0.5; }).forEach(function (a) {
         if (acted || a === G.leader || now < a.next) return;
-        let m = auAiMax(a), cap = a.pers === '托儿' ? Math.min(m.max, m.est * 0.6) : m.max, opts = auCryNext().filter(function (x) { return G.price + x <= cap; });
+        let m = G.lot ? auLotCap(a) : auAiMax(a), cap = a.pers === '托儿' && !G.lot ? Math.min(m.max, m.est * 0.6) : m.max, opts = auCryNext().filter(function (x) { return G.price + x <= cap; });
         if (!opts.length) { a.next = Infinity; return; }
         let add = a.pers === '冲动' ? opts[opts.length - 1] : a.pers === '抠门' ? opts[0] : auPick(opts);
         auCryCall(a, add); acted = true;
     });
-    if (!acted && auShoutTrig(G, 6000)) acted = true;
+    if (!acted && !G.lot && auShoutTrig(G, 6000)) acted = true;
     if (acted) auRender(); else auUpdCry();
 }
 // ── 开箱：先一件件亮开，再按位置用特效，最后结算 ──
@@ -839,9 +867,9 @@ function auVAuc() {
         act = '<h3>第 ' + G.round + ' 轮，举牌出价</h3><p class="mute" style="margin:0 0 8px">' + (can ? (need <= 1 ? '这轮没有最低价' : '最少 ' + auFmt(need)) + '，你最多能出 ' + auFmt(G.budget) : '钱不够跟了，只能不出') + (v.blind ? '。这场不亮价' : '') + (v.crush ? '。到第二名 ' + v.crush + ' 倍就碾压成交' : '') + '</p>' +
             (can ? '<div class="pad"><input class="padin" type="number" id="au-bidin" inputmode="numeric" min="' + need + '" max="' + G.budget + '" value="' + Math.min(G.budget, Math.max(need, G.pad || need)) + '"><div class="row"><button class="chip" data-a="q" data-v="' + need + '">最低</button>' + [st, st * 5, st * 20].map(function (k) { return '<button class="chip" data-a="padd" data-v="' + k + '">+' + auFmt(k) + '</button>'; }).join('') + '</div><div class="row"><button class="main" data-a="bid" style="flex:1;font-size:18px">举牌出价</button><button data-a="pass">这轮不出</button></div></div>' : '<div class="row"><button class="main" data-a="pass">不出</button></div>');
     } else if (G.phase === 'cry') {
-        let opts = auCryNext(), room = G.budget - G.price, l = auCryLeft(), lead = G.leader && G.leader.me, hid = v.blind;
+        let opts = auCryNext(), room = G.budget - G.price, l = auCryLeft(), lead = G.leader && G.leader.me, hid = v.blind && !G.lot;
         let lab = function (x, k) { return hid ? ['小加', '中加', '大加'][k] : (G.price ? '加 ' : '起拍 ') + auFmt(x); };
-        act = '<h3>实时竞价</h3><div class="price"><span class="' + (G.priceFlash ? 'bump' : '') + '">' + (G.price ? (hid ? '？？？' : auFmt(G.price)) : '等人起拍') + '</span></div><p class="mute" style="margin:4px 0 8px">' + (G.leader ? (hid ? (lead ? '你领先，价格不亮' : '有人领先，价格不亮') : '现在最高：' + G.leader.name) : '起拍价 ' + auFmt(v.start)) + '</p><div class="cdw"><div id="au-cdbar" style="width:' + Math.min(100, l / (G.leader ? AUI_CRY_SEC : AUI_CRY_FIRST) * 100) + '%"></div></div><p class="mute" id="au-cd" style="margin:6px 0 10px">' + auCdText(l) + '</p>' +
+        act = '<h3>' + (G.lot ? '道具拍卖：' + G.lot.name : '实时竞价') + '</h3>' + (G.lot ? '<p class="mute" style="margin:0 0 6px">' + G.lot.desc + '</p>' : '') + '<div class="price"><span class="' + (G.priceFlash ? 'bump' : '') + '">' + (G.price ? (hid ? '？？？' : auFmt(G.price)) : '等人起拍') + '</span></div><p class="mute" style="margin:4px 0 8px">' + (G.leader ? (hid ? (lead ? '你领先，价格不亮' : '有人领先，价格不亮') : '现在最高：' + G.leader.name) : '起拍价 ' + auFmt((G.lot || v).start)) + '</p><div class="cdw"><div id="au-cdbar" style="width:' + Math.min(100, l / (G.leader ? AUI_CRY_SEC : AUI_CRY_FIRST) * 100) + '%"></div></div><p class="mute" id="au-cd" style="margin:6px 0 10px">' + auCdText(l) + '</p>' +
             (lead ? '<p style="margin:0;font-weight:800">你是最高价，等别人跟</p>' : '<div class="incs">' + opts.map(function (x, k) { return '<button data-a="cry" data-v="' + x + '" ' + (x <= room ? '' : 'disabled') + '>' + lab(x, k) + '</button>'; }).join('') + '</div>' +
                 '<div class="row" style="margin-top:8px"><input class="padin" type="number" id="au-cryin" inputmode="numeric" min="' + (G.price + 1) + '" placeholder="自己填一个价" style="font-size:20px;flex:1"><button class="main" data-a="cryfree">出价</button></div><p class="mute" style="margin:6px 0 0">' + (opts[0] <= room ? '想出多少出多少，要比最高价高。一口气叫到现价 4 倍直接成交。你最多能出 ' + auFmt(G.budget) : '钱不够跟了') + '</p>');
     } else act = auVRes();

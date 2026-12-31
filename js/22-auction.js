@@ -290,12 +290,12 @@ const AU_SITES = [
     { key: 'blind', cnt: [16, 22], lo: 10000, name: '盲盒场', bid: 'shout', blind: true, tier: '中', need: 40000, entry: 4000, maxVal: 200000, maxQ: 5, rounds: 3, info: [], crush: 2.5 , start: 2000, pm: 1.346 },
     { key: 'antique', cnt: [18, 24], lo: 50000, name: '古董场', bid: 'shout', tier: '中高', need: 100000, entry: 10000, maxVal: 500000, maxQ: 5, rounds: 4, info: [1, 3], crush: 2 , start: 10000, pm: 1.414 },
     { key: 'jewel', cnt: [20, 27], lo: 100000, name: '珠宝场', bid: 'shout', tier: '中高', need: 200000, entry: 20000, maxVal: 1000000, maxQ: 6, rounds: 4, info: [2, 3], crush: 2 , start: 20000, pm: 1.183 },
-    { key: 'lux', cnt: [36, 46], lo: 600000, name: '豪华拍卖会', bid: 'shout', tier: '高', need: 1000000, entry: 100000, maxVal: 2500000, maxQ: 6, rounds: 4, info: [1, 2, 3], crush: 1.8 , start: 100000, pm: 0.808 },
-    { key: 'black', cnt: [40, 50], lo: 1200000, name: '黑市', bid: 'shout', blind: true, tier: '极高', need: 3000000, entry: 300000, maxVal: 3500000, maxQ: 6, rounds: 5, info: [3], crush: 1.6 , start: 200000, pm: 0.877 },
-    { key: 'night', cnt: [42, 52], lo: 1800000, name: '传说夜场', bid: 'shout', blind: true, tier: '极高', need: 4000000, entry: 400000, maxVal: 4500000, maxQ: 6, rounds: 5, info: [1, 3, 5], crush: 1.5 , start: 300000, pm: 0.745 },
+    { key: 'lux', cnt: [36, 46], lo: 600000, name: '豪华拍卖会', bid: 'shout', tier: '高', need: 1000000, entry: 100000, maxVal: 2500000, maxQ: 6, rounds: 4, info: [1, 2, 3], crush: 1.8 , start: 100000, pm: 1.008 },
+    { key: 'black', cnt: [40, 50], lo: 1200000, name: '黑市', bid: 'shout', blind: true, tier: '极高', need: 3000000, entry: 300000, maxVal: 3500000, maxQ: 6, rounds: 5, info: [3], crush: 1.6 , start: 200000, pm: 1.052 },
+    { key: 'night', cnt: [42, 52], lo: 1800000, name: '传说夜场', bid: 'shout', blind: true, tier: '极高', need: 4000000, entry: 400000, maxVal: 4500000, maxQ: 6, rounds: 5, info: [1, 3, 5], crush: 1.5 , start: 300000, pm: 1.085 },
     // 限时场次：只在 AU_TIMED 里写的时间开。黄金场金色多，土豪夜红色多、升品机会翻倍
-    { key: 'gala', cnt: [38, 48], lo: 900000, name: '金闪闪场', bid: 'shout', tier: '高', need: 1500000, entry: 150000, maxVal: 3000000, maxQ: 6, rounds: 4, info: [1, 2, 3], crush: 1.8, timed: true , start: 150000, pm: 0.756 },
-    { key: 'royal', cnt: [44, 56], lo: 2800000, name: '土豪夜', bid: 'shout', blind: true, tier: '最高', need: 6000000, entry: 600000, maxVal: 5600000, maxQ: 6, rounds: 5, info: [1, 3, 5], tp: 1, crush: 1.5, timed: true, upMul: 2 , start: 500000, pm: 0.65 }
+    { key: 'gala', cnt: [38, 48], lo: 900000, name: '金闪闪场', bid: 'shout', tier: '高', need: 1500000, entry: 150000, maxVal: 3000000, maxQ: 6, rounds: 4, info: [1, 2, 3], crush: 1.8, timed: true , start: 150000, pm: 0.975 },
+    { key: 'royal', cnt: [44, 56], lo: 2800000, name: '土豪夜', bid: 'shout', blind: true, tier: '最高', need: 6000000, entry: 600000, maxVal: 5600000, maxQ: 6, rounds: 5, info: [1, 3, 5], tp: 1, crush: 1.5, timed: true, upMul: 2 , start: 500000, pm: 0.903 }
 ];
 function auSite(key) { return AU_SITES.filter(function (s) { return s.key === key; })[0]; }
 function auRng(seed) { let a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -371,7 +371,7 @@ function auGenBox(siteKey, seed) {
 var AU_UP1 = 0.00113, AU_UP2 = 0.095;
 function auUpVal(d, q, rnd) { let r = AU_QRANGE[q], b = auQBase(q, d.cells) * (0.85 + 0.3 * rnd()); return auNiceVal(Math.max(r[0], Math.min(r[1], b))); }
 // 钻石和极光钻：不再一件一件掷，改成一局掷一次。钻石每局约 10%，极光钻每局约 1%，只在入场要 100 万以上的场次，土豪夜翻倍。玩家看不到概率
-var AU_DIA_P = 0.12, AU_SUP_P = 0.012;
+var AU_DIA_P = 0.03, AU_SUP_P = 0.003;
 // 血本无归：每箱 2.5% 的机会整箱东西都只剩一成值，跟钻石一起是彩票。不告诉玩家概率
 var AU_BUST_P = 0.025;
 var AU_NODIA = false;   // 估价用的样本箱子不掷钻石，钻石的期望另外加
