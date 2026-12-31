@@ -33,7 +33,7 @@ const AUI_CSS = '.au{--bg:#fff;--ink:#16130f;--mute:#6b645b;--line:#e4dfd7;--pan
     '.au .lid{position:absolute;inset:0;background:repeating-linear-gradient(90deg,#6b4a2b 0 22px,#5a3d23 22px 24px);border-bottom:6px solid #3d2a18;z-index:4;animation:aulid .7s ease-in both;pointer-events:none}' +
     '.au .stamp{position:absolute;left:50%;top:50%;font-size:clamp(32px,9vw,64px);font-weight:900;color:var(--acc);border:6px solid var(--acc);border-radius:14px;padding:0 24px;background:rgba(255,255,255,.92);pointer-events:none;letter-spacing:.1em;white-space:nowrap;z-index:5;animation:austamp 2.4s cubic-bezier(.2,1.3,.4,1) .5s both}.au .stamp.cr{color:#9b5cf6;border-color:#9b5cf6}' +
     '.au .legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mute);margin:6px 0 0}.au .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px}' +
-    '.au .abody{display:grid;gap:12px;margin-top:12px}' +
+    '.au .abody{display:grid;gap:12px;margin-top:12px}.au .wh .c.put{cursor:copy;outline:1px dashed rgba(255,200,87,.35);outline-offset:-2px}.au .wh .c.put:hover{background:rgba(255,200,87,.35)}' +
     '.au .cdrow{display:flex;align-items:center;gap:12px;margin:8px 0}.au .cdrow .cdw{flex:1}.au .bigcd{min-width:76px;text-align:center;font-size:34px;font-weight:900;line-height:1;padding:8px 6px;border-radius:14px;background:#fff;border:3px solid var(--line);font-variant-numeric:tabular-nums}.au .bigcd.hot{background:var(--acc);border-color:#b53a0d;color:#fff;font-size:28px}.au .bigcd.tick{animation:aubump .3s}' +
     '.au .boxw{border:7px solid #7a5230;border-radius:18px;box-shadow:inset 0 0 0 2px #a8773e,0 10px 26px #0005,0 0 0 2px #3b2814;background:#5a3d23}.au .boxw:before,.au .boxw:after{content:"";position:absolute;top:3px;width:8px;height:8px;border-radius:50%;background:radial-gradient(#e9c98f,#8a6a35);z-index:3;pointer-events:none}.au .boxw:before{left:3px}.au .boxw:after{right:3px}' +
     '.au .aucols{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}.au .aucols .abody{margin-top:0}.au .aucols .aubx{order:2}' +
@@ -915,27 +915,34 @@ function auVRes() {
 // ── 仓库 ──
 function auTryPlace(id, rot0, q) {
     let a = auState(), cols = auCols();
-    for (let k = 0; k < 4; k++) { let rot = ((rot0 || 0) + k) % 4; for (let c = 0; c < cols; c++) for (let r = 0; r < AU_WH_ROWS; r++) if (auCanPlace(id, r, c, rot)) { let p = { id: id, r: r, c: c, rot: rot }; if (q && q !== AU_BY_ID[id].q) p.q = q; a.wh.push(p); return true; } }
+    for (let k = 0; k < 1; k++) { let rot = ((rot0 || 0) + k) % 4;   /* 12-31 不能转方向，只试不转的 */ for (let c = 0; c < cols; c++) for (let r = 0; r < AU_WH_ROWS; r++) if (auCanPlace(id, r, c, rot)) { let p = { id: id, r: r, c: c, rot: rot }; if (q && q !== AU_BY_ID[id].q) p.q = q; a.wh.push(p); return true; } }
     return false;
 }
+var auSelP = -1;   // 选中的待摆展品，点仓库空格放下
 function auVWh() {
     let a = auState(), g = auWhGrid(), cols = auCols(), h = '';
     for (let r = 0; r < AU_WH_ROWS; r++) for (let c = 0; c < cols; c++) {
-        let i = g[r][c]; if (i < 0) { h += '<div class="c"></div>'; continue; }
+        let i = g[r][c]; if (i < 0) { h += auSelP >= 0 ? '<div class="c put" data-a="putat" data-v="' + r + ',' + c + '"></div>' : '<div class="c"></div>'; continue; }
         let p = a.wh[i], it = AU_BY_ID[p.id], e = [[r - 1, c], [r, c + 1], [r + 1, c], [r, c - 1]].map(function (x) { return x[0] < 0 || x[0] >= AU_WH_ROWS || x[1] < 0 || x[1] >= cols || g[x[0]][x[1]] !== i; });
         let sh = [e[0] ? 'inset 0 2px 0 #1d1a17' : '', e[1] ? 'inset -2px 0 0 #1d1a17' : '', e[2] ? 'inset 0 -2px 0 #1d1a17' : '', e[3] ? 'inset 2px 0 0 #1d1a17' : ''].filter(Boolean).join(',');
         let wq = auPq(p);
         h += '<div class="c it' + (wq >= 8 ? ' qs' : wq >= 7 ? ' qd' : '') + '" data-a="unplace" data-v="' + i + '" title="' + it.name + (wq !== it.q ? '，' + AU_QN[wq] : '') + '" style="' + (wq >= 7 ? '' : 'background:' + AU_QCOL[wq] + ';') + 'box-shadow:' + (sh || 'none') + '"></div>';
     }
     // 没转方向的东西把画叠在格子上，钻石和极光钻的光效也在这里
-    a.wh.forEach(function (p) { if (p.rot) return; let d = AU_BY_ID[p.id]; h += '<div class="ico" style="grid-area:' + (p.r + 1) + '/' + (p.c + 1) + '/' + (p.r + 1 + d.shape.length) + '/' + (p.c + 1 + d.shape[0].length) + ';">' + auSvgOf(d, true, auPq(p)) + '</div>'; });
+    a.wh.forEach(function (p) {
+        let d = AU_BY_ID[p.id], R = d.shape.length, C = d.shape[0].length, rt = (p.rot || 0) & 3;
+        if (!rt) { h += '<div class="ico" style="grid-area:' + (p.r + 1) + '/' + (p.c + 1) + '/' + (p.r + 1 + R) + '/' + (p.c + 1 + C) + ';">' + auSvgOf(d, true, auPq(p)) + '</div>'; return; }
+        // 以前转过方向摆的（现在不能转了）：画转过的图，奇数次转占 C 行 R 列
+        let odd = rt & 1, fr = odd ? C : R, fc = odd ? R : C;
+        h += '<div class="ico" style="grid-area:' + (p.r + 1) + '/' + (p.c + 1) + '/' + (p.r + 1 + fr) + '/' + (p.c + 1 + fc) + ';overflow:hidden"><div style="position:absolute;left:50%;top:50%;width:' + (odd ? C / R * 100 : 100) + '%;height:' + (odd ? R / C * 100 : 100) + '%;transform:translate(-50%,-50%) rotate(' + rt * 90 + 'deg)">' + auSvgOf(d, true, auPq(p)) + '</div></div>';
+    });
     let ts = auTaskList(), left = ts.filter(function (t) { return !t.done; });
     let per = auIdlePerHour();
     let sers = AU_SERIES.map(function (s, k) {
         let all = AU_ITEMS.filter(function (d) { return d.series === k; }), have = new Set(a.wh.map(function (p) { return p.id; }).filter(function (id) { return AU_BY_ID[id].series === k; }));
         return '<li><b>' + s + '</b> ' + have.size + '/' + all.length + (have.size >= 2 ? '，加 ' + Math.round(auSerBonus(k, have.size) * 100) + '%' : '') + '<div class="row" style="gap:6px;margin-top:4px">' + all.map(function (d) { return '<span title="' + d.name + '" style="opacity:' + (have.has(d.id) ? 1 : 0.25) + '">' + auArt(d, 40, 30, 14) + '</span>'; }).join('') + '</div></li>';
     }).join('');
-    let st = a.store.map(function (x, i) { let id = typeof x === 'string' ? x : x.id, d = AU_BY_ID[id], sq = typeof x === 'string' ? d.q : x.q; return '<div>' + auArt(d, 40, 30, 14, sq) + '<b>' + d.name + (sq !== d.q ? '，' + AU_QN[sq] : '') + '</b><span class="mute">' + d.cells + ' 格</span><button data-a="place" data-v="' + i + '">摆进去</button></div>'; }).join('');
+    let st = a.store.map(function (x, i) { let id = typeof x === 'string' ? x : x.id, d = AU_BY_ID[id], sq = typeof x === 'string' ? d.q : x.q; return '<div>' + auArt(d, 40, 30, 14, sq) + '<b>' + d.name + (sq !== d.q ? '，' + AU_QN[sq] : '') + '</b><span class="mute">' + d.cells + ' 格</span><button data-a="pick" data-v="' + i + '" class="' + (auSelP === i ? 'main' : '') + '">' + (auSelP === i ? '点空格放' : '选位置') + '</button><button data-a="place" data-v="' + i + '">自动摆</button></div>'; }).join('');
     let csets = auCatSets().map(function (x) {
         return '<li><b>' + x.cat + (x.q === 6 ? '红' : '金') + '套装</b> ' + x.own + '/' + x.total + '，' + (x.done ? '已齐，收益加 ' : '凑齐加 ') + Math.round(x.bonus * 100) + '%<div class="row" style="gap:6px;margin-top:4px">' + x.items.map(function (d) { let on = a.wh.some(function (p) { return p.id === d.id; }); return '<span title="' + d.name + '" style="opacity:' + (on ? 1 : 0.25) + '">' + auArt(d, 40, 30, 14) + '</span>'; }).join('') + '</div></li>';
     }).join('');
@@ -968,6 +975,12 @@ function auClick(e) {
     else if (a === 'pickx') { AUG.pick = null; auRender(); return; }
     else if (a === 'dexs2') { let e2 = AUG.box.items[+v], it = AU_BY_ID[e2.id]; auCatalogOpen({ q: -1, shape: it.shape.join('/'), qk: AUG.phase === 'open' || AUG.K.qual.has(+v) ? e2.q : null }); return; }
     else if (a === 'unplace') { let p = S.wh[+v]; S.wh.splice(+v, 1); S.store.push(p.q ? { id: p.id, q: p.q } : p.id); }
+    else if (a === 'pick') { auSelP = auSelP === +v ? -1 : +v; auRender(); return; }
+    else if (a === 'putat') {
+        let S2 = auState(), x = S2.store[auSelP]; if (!x) { auSelP = -1; auRender(); return; }
+        let id = typeof x === 'string' ? x : x.id, q = typeof x === 'string' ? 0 : x.q, rc = v.split(',').map(Number);
+        if (auCanPlace(id, rc[0], rc[1], 0)) { let pp = { id: id, r: rc[0], c: rc[1], rot: 0 }; if (q && q !== AU_BY_ID[id].q) pp.q = q; S2.wh.push(pp); S2.store.splice(auSelP, 1); auSelP = -1; auNote = ''; saveProgress(); } else auNote = '放不下，换个地方';
+    }
     else if (a === 'place' || a === 'rot') { let x = S.store[+v], id = typeof x === 'string' ? x : x.id; if (auTryPlace(id, a === 'rot' ? 1 : 0, typeof x === 'string' ? 0 : x.q)) S.store.splice(+v, 1); else auNote = '摆不下，先收几件进库房'; }
     else if (a === 'relief') { let G = AUG; if (G && G.relief > 0 && !G.reliefTaken) { G.reliefGot = auBankruptClaim(G.v.key); G.reliefTaken = true; } }
     saveProgress(); auRender();
