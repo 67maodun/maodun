@@ -182,6 +182,7 @@ function auhStart(G, host) {
         let k = e.key.toLowerCase(); let map = { w: 'u', arrowup: 'u', s: 'd', arrowdown: 'd', a: 'l', arrowleft: 'l', d: 'r', arrowright: 'r' };
         if (map[k]) { AUH.keys[map[k]] = d; if (d && !AUH.act) { AUH.auto = false; AUH.after = null; } }
         if (k === 'e' && d) auHallSeat();
+        if (k === 'g' && d && !e.repeat) auHallHoldGavel();
         if (k === ' ' && d && !e.repeat) { e.preventDefault(); auHallJump(); }
     };
     AUH.kd = function (e) { AUH.onKey(e, true); }; AUH.ku = function (e) { AUH.onKey(e, false); };
@@ -292,7 +293,34 @@ function auHallToggle() { auHallSetOff(!auHallOff()); auHallSync(); }
 // ---- 第 2 步：三个看箱子的动作。走到台前，做动作，结果写进"你知道的"，每局每样一次 ----
 const AUH_SPOT = { x: 12, z: -66 };
 function auHallUsed(k) { return !!(AUG && AUG.hall && AUG.hall[k]); }
+function auhMakeGavel() {
+    let g = new THREE.Group(), gh = new THREE.Mesh(new THREE.BoxGeometry(0.8, 5, 0.8), new THREE.MeshLambertMaterial({ color: 0x8d6e63 })); gh.position.y = 2.5; g.add(gh);
+    let gm = new THREE.Mesh(new THREE.BoxGeometry(4, 2.4, 2.4), new THREE.MeshLambertMaterial({ color: 0x5d4037 })); gm.position.y = 5.2; g.add(gm);
+    return g;
+}
+// 木槌：走到台前，点一下拿起来，手上有；再点一下放回去。拿走以后桌上过两秒又摆出一把，成交照样敲
+function auHallHoldGavel() {
+    if (!AUH || AUH.act) return;
+    AUH.goal = { x: -20, z: -68 }; AUH.auto = true; AUH.keys = {}; AUH.joy = null;
+    AUH.after = function () { if (AUH.held) auhGavelPut(); else auhGavelTake(); };
+}
+function auhGavelBtn() { let b = document.getElementById('au-gavel-btn'); if (b) b.textContent = AUH && AUH.held ? '放回木槌' : '拿木槌'; }
+function auhGavelTake() {
+    let A = AUH, S = A.S, arms = A.me.m.userData.arms; if (!arms || !arms[1]) return;
+    let g = auhMakeGavel(); g.position.set(0, -3.4, 1.6); g.rotation.x = -1.3; arms[1].add(g); A.held = g; S.gavel.visible = false;
+    clearTimeout(A.gvT); A.gvT = setTimeout(function () { if (AUH === A) S.gavel.visible = true; }, 2200);
+    let sp = auhBubble('拿到木槌了'); sp.position.set(0, 24, 0); A.me.m.add(sp); A.bub = { sp: sp, t0: performance.now() };
+    if (typeof sfxPlay === 'function') sfxPlay([520, 700], 0.1, 0.06, 'sine');
+    auhGavelBtn();
+}
+function auhGavelPut() {
+    let A = AUH; if (!A.held) return; if (A.held.parent) A.held.parent.remove(A.held); A.held = null; A.S.gavel.visible = true;
+    let sp = auhBubble('放回去了'); sp.position.set(0, 24, 0); A.me.m.add(sp); A.bub = { sp: sp, t0: performance.now() };
+    if (typeof sfxPlay === 'function') sfxPlay([700, 520], 0.1, 0.06, 'sine');
+    auhGavelBtn();
+}
 function auHallAct(k) {
+    if (k === 'gavel') { auHallHoldGavel(); return; }
     if (!AUH || !AUG || AUG.phase === 'open' || AUH.act || auHallUsed(k)) return;
     if (k === 'book') { auhRun(k); return; }
     AUH.goal = AUH_SPOT; AUH.auto = true; AUH.keys = {}; AUH.after = function () { auhRun(k); };
