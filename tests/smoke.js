@@ -3354,6 +3354,49 @@ async function enterExit(tab, key) {
             await N.close();
             report('MA1 鼠标左右键：竞速、爬塔的道具技能推，拖动和按钮上不算', bad.length === 0, bad.join(' / '));
         }
+        if (want('GL1')) {
+            // GL1 眼镜对准眼睛：每种表情、眼镜和墨镜，镜片中心离脸贴图上眼睛的位置不超过 0.3（脸片 4.2 宽，约 4.5 像素）；两种眼镜都戴得上
+            const bad = [];
+            const N = await openTab(chrome, url);
+            await N.eval(`nav('screen-lobby'); true;`);
+            if (!(await until(N, `typeof raceMakeBody === 'function' && typeof SHOP_FACES !== 'undefined'`, 30000))) bad.push('没加载');
+            else {
+                const r = JSON.parse(await N.eval(`(function () {
+                    let o = {}, off = [];
+                    Object.keys(SHOP_FACES).forEach(function (fk) {
+                        let cv = faceCanvas(fk), c = cv.getContext('2d'), d = c.getImageData(0, 0, 64, 64).data, lim = fk === 'cat' ? 24 : 31, sx = [0, 0], n = [0, 0], sy = [0, 0];
+                        for (let y = 0; y < lim; y++) for (let x = 0; x < 64; x++) { if (d[(y * 64 + x) * 4 + 3] > 120) { let k = x < 32 ? 0 : 1; sx[k] += x; sy[k] += y; n[k]++; } }
+                        if (!n[0] || !n[1]) { off.push(fk + ' 没找到眼睛'); return; }
+                        let ex = [-2.1 + sx[0] / n[0] / 64 * 4.2, -2.1 + sx[1] / n[1] / 64 * 4.2], ey = 8 + 2.1 - (sy[0] + sy[1]) / (n[0] + n[1]) / 64 * 4.2;
+                        ['glasses', 'shades'].forEach(function (a) {
+                            let g = raceMakeBody(0xffb74d, 0, true, { head: a }, fk);
+                            let items = g.children.filter(function (m) { return m.isMesh && m.position.z > 2.1 && m.position.z < 2.4 && Math.abs(m.position.y - 8.5) < 1.5 && Math.abs(m.position.x) > 0.3; });
+                            if (items.length < 2) { off.push(fk + ' ' + a + ' 没戴上'); return; }
+                            items.forEach(function (m) { let want = m.position.x < 0 ? ex[0] : ex[1]; if (Math.abs(m.position.x - want) > 0.3 || Math.abs(m.position.y - ey) > 0.3) off.push(fk + ' ' + a + ' 偏了 ' + (m.position.x - want).toFixed(2) + ',' + (m.position.y - ey).toFixed(2)); });
+                        });
+                    });
+                    o.aligned = off.length === 0; o.off = off.join(';'); return JSON.stringify(o); })()`));
+                if (!r.aligned) bad.push('GL1 ' + r.off);
+            }
+            if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
+            await N.close();
+            report('GL1 眼镜和墨镜对准每种表情的眼睛', bad.length === 0, bad.join(' / '));
+        }
+        if (want('MF1')) {
+            // MF1 矮横屏手机（844x390）弹窗不出屏幕：彩蛋图鉴、长文字三个按钮的弹窗，按钮都在屏幕里，盒子不超过屏幕高度
+            const bad = [];
+            const N = await openTab(chrome, url, { mobile: true });
+            await N.send('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 1, mobile: true });
+            await N.eval(`nav('screen-lobby'); true;`);
+            const fit = `(function () { let m = document.getElementById('sys-modal'); if (m.classList.contains('hidden')) return 'hidden'; let box = m.querySelector('.sys-modal-box').getBoundingClientRect(), bs = [].slice.call(document.querySelectorAll('#sys-modal-btns button')); if (!bs.length) return 'nobtn';
+                let bad = bs.filter(function (b) { let r = b.getBoundingClientRect(); return r.bottom > innerHeight + 1 || r.top < 0 || r.right > innerWidth + 1 || r.left < 0 || r.height < 30; }); return box.height > innerHeight + 1 ? 'box ' + Math.round(box.height) : (bad.length ? 'btn ' + bad.length : 'ok'); })()`;
+            await N.eval(`openEggBook(); true;`); await new Promise(r => setTimeout(r, 400));
+            let a = await N.eval(fit); if (a !== 'ok') bad.push('彩蛋图鉴 ' + a);
+            await N.eval(`document.getElementById('sys-modal').classList.add('hidden'); sysModalWait.length = 0; introQ.length = 0; showSysModal('提示', '这是一段比较长的话。'.repeat(25), [{ label: '好的' }, { label: '再想想' }, { label: '不要了' }]); true;`); await new Promise(r => setTimeout(r, 400));
+            a = await N.eval(fit); if (a !== 'ok') bad.push('长文字弹窗 ' + a);
+            await N.close();
+            report('MF1 矮横屏手机弹窗不出屏幕、按钮摸得到', bad.length === 0, bad.join(' / '));
+        }
         if (want('CSH1')) {
             // CSH1 猫脚下的假阴影（作者 12-30，大厅）：一个 InstancedMesh 只多一次绘制；离地越高越小；站在平台上落在平台顶面；远处不画；低画质关；不在大厅不画
             const bad = [];

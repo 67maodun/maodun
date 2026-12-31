@@ -749,7 +749,7 @@
         function addCatFace(g, y, z, faceKey) {
             let face = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 4.2),
                 new THREE.MeshBasicMaterial({ map: faceTexFor(faceKey), transparent: true, depthWrite: false }));
-            face.position.set(0, y, z); g.add(face);
+            face.position.set(0, y, z); g.add(face); g.userData.faceKey = faceKey || 'cat';
         }
         // "星星"配饰要的是头顶几颗真正的五角星，绕中心缓慢旋转——不是静态摆几个
         // 尖角，也不只是一团光晕。贴图画成实心五角星（10 个点，外/内半径交替连线）
@@ -843,21 +843,24 @@
                 // 里眼珠画在 64x64 画布的 (22,19)/(41,19)，换算到 addCatFace 那张 4.2x4.2
                 // 的脸片上：x = -2.1+(px/64)*4.2，y = faceY+2.1-(py/64)*4.2，算出来大概是
                 // x=∓0.62，y=faceY+0.85——眼镜挂这两个点上才是真的"对着眼睛"。
-                let ex = 0.62, ey = faceY + 0.85, ez = faceZ + 0.15;
+                // 默认猫脸眼珠画在 (22,19)/(41,19)，商店里的表情脸画在 (18,26)/(46,26)：按当前这张脸挂，不然戴上眼镜错一截
+                let fk = g.userData.faceKey, catF = !fk || fk === 'cat' || (SHOP_FACES[fk] && SHOP_FACES[fk].special === 'cat');
+                let ex = catF ? 0.62 : 0.92, ey = faceY + (catF ? 0.85 : 0.39), ez = faceZ + 0.15;
+                let bw = Math.max(0.3, 2 * (ex - 0.42) + 0.1);
                 let mat = new THREE.MeshBasicMaterial({ color: id === 'shades' ? 0x111111 : 0x333333 });
                 if (id === 'shades') {
                     [-1, 1].forEach(function (sdir) {
                         let lens = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.6, 0.2), mat);
                         lens.position.set(sdir * ex, ey, ez); g.add(lens);
                     });
-                    let bridge = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.15, 0.15), mat);
+                    let bridge = new THREE.Mesh(new THREE.BoxGeometry(Math.max(0.4, 2 * (ex - 0.425) + 0.1), 0.15, 0.15), mat);
                     bridge.position.set(0, ey, ez); g.add(bridge);
                 } else {
                     [-1, 1].forEach(function (sdir) {
                         let ring = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.08, 6, 12), mat);
                         ring.position.set(sdir * ex, ey, ez); g.add(ring);
                     });
-                    let bridge = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.08, 0.08), mat);
+                    let bridge = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.08, 0.08), mat);
                     bridge.position.set(0, ey, ez); g.add(bridge);
                 }
             }
