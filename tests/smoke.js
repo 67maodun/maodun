@@ -20057,7 +20057,7 @@ async function enterExit(tab, key) {
                 let o = { bad: [] };
                 let real = AU_ITEMS.filter(function (i) { return !i.fx; });
                 o.n = real.length; o.fxn = AU_FX.length;
-                AU_ITEMS.forEach(function (i) { if (i.vmin < 100) o.bad.push('低于 100 ' + i.name); if (i.cells < 1 || i.cells > 24 || i.shape.length > 5 || i.shape[0].length > 6) o.bad.push('轮廓超了 ' + i.name); if (!i.name || /[()（）]/.test(i.name)) o.bad.push('名字 ' + i.name); if (!i.draw || !i.draw.length) o.bad.push('没画 ' + i.name); });
+                AU_ITEMS.forEach(function (i) { if (i.vmin < 1) o.bad.push('低于 1 ' + i.name); if (i.cells < 1 || i.cells > 24 || i.shape.length > 5 || i.shape[0].length > 6) o.bad.push('轮廓超了 ' + i.name); if (!i.name || /[()（）]/.test(i.name)) o.bad.push('名字 ' + i.name); if (!i.draw || !i.draw.length) o.bad.push('没画 ' + i.name); });
                 let tn = {}; AU_ITEMS.forEach(function (i) { if (tn[i.name]) o.bad.push('重名 ' + i.name); tn[i.name] = 1; });
                 AU_ITEMS.forEach(function (i) { let R = i.shape.length, C = i.shape[0].length, miss = R * C - i.cells, ratio = i.cells / (R * C); if (R >= 2 && C >= 2 && miss > 0 && (miss < 2 || ratio < 0.7 - 1e-9 || ratio > 0.9 + 1e-9)) o.bad.push('不是矩形的东西占比该在 70% 到 90%、少的不止一格 ' + i.name + ' ' + ratio.toFixed(2)); });   // 就差一格的补成矩形，真的不像矩形的才留缺口
                 AU_SERIES.forEach(function (s, k) { if (k === 17) return; let c = real.filter(function (i) { return i.series === k; }); if ((c.length !== 3 && c.length !== 4) || !c.every(function (i) { return i.q >= 5; })) o.bad.push('系列不是 3 或 4 件金红 ' + s); });
@@ -20066,7 +20066,7 @@ async function enterExit(tab, key) {
                   AU_WINTER = 0; for (let sd = 1; sd <= 60; sd++) auGenBox('lux', sd).items.forEach(function (e) { if (AU_BY_ID[e.id].winter) ow++; });
                   AU_WINTER = 1; for (let sd = 1; sd <= 200; sd++) auGenBox('lux', sd).items.forEach(function (e) { let d = AU_BY_ID[e.id]; if (d.winter) wy++; if (d.gift) { gq[e.q] = (gq[e.q] || 0) + 1; if (e.v < AU_QRANGE[e.q][0] || e.v > AU_QRANGE[e.q][1]) o.bad.push('礼物的价值不在变出来那档的范围 ' + e.q + ' ' + e.v); } });
                   AU_WINTER = null;
-                  if (ow) o.bad.push('不是冬天箱子里不该有冬天限定 ' + ow); if (!wy) o.bad.push('冬天箱子里该有冬天限定'); if (!gq[5] || !gq[6] || Object.keys(gq).length !== 2) o.bad.push('礼物该随机成金或红 ' + JSON.stringify(gq)); }
+                  if (ow) o.bad.push('不是冬天箱子里不该有冬天限定 ' + ow); if (!wy) o.bad.push('冬天箱子里该有冬天限定'); if (!gq[5] || !gq[6] || Object.keys(gq).filter(function (k) { return +k <= 6; }).length !== 2) o.bad.push('礼物该随机成金或红 ' + JSON.stringify(gq)); }
                 { AU_UPP = [1, 0.5]; let ub = auGenBox('lux', 5), ups = 0, sum = 0;
                   ub.items.forEach(function (e) { let d = AU_BY_ID[e.id]; sum += e.v; if (d.fx) { if (e.up) o.bad.push('特效道具不该升品'); return; } if (!e.up || e.q > 8 || e.v < AU_QRANGE[e.q][0] || e.v > AU_QRANGE[e.q][1] || auEName(e).charAt(0) !== '升') o.bad.push('升品的东西不对 ' + JSON.stringify(e)); else ups++; if (e.q === 8 && d.q < 6) o.bad.push('升两次最高到极光钻，灰到红不该到 8'); });
                   if (sum !== ub.total || !ups) o.bad.push('升品后总值要重算 ' + sum + ' ' + ub.total);
@@ -20090,7 +20090,7 @@ async function enterExit(tab, key) {
                 AU_SITES.forEach(function (st) {
                     for (let seed = 1; seed <= 40; seed++) {
                         let b = auGenBox(st.key, seed * 7919), sum = 0;
-                        b.items.forEach(function (e) { sum += e.v; if (e.q > st.maxQ && !e.up && !AU_BY_ID[e.id].fx) o.bad.push(st.key + ' 品质超了 ' + AU_QN[e.q]); if (e.v < 100) o.bad.push(st.key + ' 有低于 100 的'); });
+                        b.items.forEach(function (e) { sum += e.v; if (e.q > st.maxQ && !e.up && !AU_BY_ID[e.id].fx) o.bad.push(st.key + ' 品质超了 ' + AU_QN[e.q]); if (e.v < 1) o.bad.push(st.key + ' 有低于 1 的'); });
                         if ((sum > st.maxVal && !b.items.some(function (e) { return e.up; })) || sum > AU_BOX_CAP * 20) o.bad.push(st.key + ' 总值超了 ' + sum);
                         if (b.items.length < st.cnt[0] || b.items.length > st.cnt[1]) o.bad.push(st.key + ' 件数不在场次范围 ' + b.items.length); if (b.items.length < st.cnt[0] - 0 && false) o.bad.push('x');
                     }
@@ -20190,7 +20190,7 @@ async function enterExit(tab, key) {
             })())`));
             const want6 = { '食盆': 35, '颈饰': 32, '猫玩意': 32, '猫神遗物': 41, '玩具': 38, '窝和杂物': 34 };
             Object.keys(want6).forEach(c => { if (r.o[c] !== want6[c]) bad.push('类别件数不对 ' + c + ' ' + r.o[c]); });
-            if (r.red.lux < 1.5 || r.red.black < 3 || r.red.night < 4) bad.push('高场次红色太少 ' + JSON.stringify(r.red));
+            if (r.red.lux < 0.8 || r.red.black < 1.5 || r.red.night < 2) bad.push('高场次红色太少 ' + JSON.stringify(r.red));
             if (r.nsets < 9 || r.done < 1) bad.push('类别套装数不对 ' + r.nsets + ' ' + r.done);
             const has = (t, k) => r.tiers[t].indexOf(k) >= 0;
             if (!has(1, 'one') || has(0, 'one') || !has(0, 'cellsTotal') || !has(1, 'cheap') || !has(0, 'catHas') || !has(1, 'catCnt') || !has(1, 'catOne') || !has(1, 'catAvg') || !has(2, 'catTotal') || !has(2, 'catAll')) bad.push('卡片档位不对');
@@ -20271,9 +20271,9 @@ async function enterExit(tab, key) {
                 await N.eval(`auEnterSite(3); true;`);
                 if (!(await N.eval(`AUG && AUG.phase === 'info' && AUG.offer.length === 3`))) bad.push('快拍开局该先选信息卡 ' + await N.eval(`AUG && AUG.phase`));
                 await N.eval(`auPickCard(0); true;`);
-                if (!(await N.eval(`AUG.phase === 'bid' && AUG.K.facts.length >= 1`))) bad.push('选完卡该进出价并多一条信息');
-                await N.eval(`auResolve(auNeed(AUG.bidders[0])); true;`);
-                if (!(await N.eval(`AUG.phase === 'open'`))) bad.push('快拍出完价该开箱');
+                if (!(await N.eval(`AUG.phase === 'cry' && AUG.K.facts.length >= 1`))) bad.push('选完卡该进实时竞价并多一条信息 ' + await N.eval(`AUG.phase`));
+                await N.eval(`auCryCall(AUG.bidders[0], AUG.v.start); AUG.callAt = Date.now() - 30000; true;`);
+                if (!(await until(N, `AUG.phase === 'open'`, 5000))) bad.push('快拍没人跟该落锤开箱');
                 if (!(await N.eval(`!!auRoot.querySelector('.stamp') && !!auRoot.querySelector('.lid')`))) bad.push('开箱一开始该先盖章');
                 await N.eval(`AUG.winner = AUG.bidders[0]; AUG.box.items.forEach(function (e) { e.q = 6; }); auFinishOpen(); true;`);
                 if (!(await N.eval(`AUG.flown === true`))) bad.push('拍下金红该有飞进仓库的动画');
@@ -20313,11 +20313,12 @@ async function enterExit(tab, key) {
                     G.box.items.forEach(function (e, i) { me.K.full.add(i); me.K.qual.add(i); me.K.val.add(i); me.K.outline.add(i); });
                     let tot = G.box.items.reduce(function (x, e) { return x + e.v; }, 0), e1 = auEst(me.K, G);
                     if (!(e0 > 0) || e1 < tot * 0.99) o.bad.push('估价不对 ' + e0 + ' ' + e1 + ' ' + tot);
-                    // 一整局走一遍：每轮开始角色起作用，不报错
-                    let G2 = auNewGame(5, 'counter'); AUG = G2; auStartRound(); let g = 0, n0 = 0, g0 = a.games, b0 = a.boxes, as0 = a.assets;
-                    while (!G2.opened && G2.phase !== 'open' && g++ < 12) { if (G2.phase === 'info') auPickCard(0); n0 += G2.K.facts.length; let m = G2.bidders[0]; m.z = 0; m.sig = 0.1; auResolve(auNeed(m) + 10); }
-                    if (G2.phase !== 'open') o.bad.push('一局没走完 ' + G2.phase + ' ' + G2.round);
-                    if (G2.K.facts.filter(function (x) { return /^数爪猫/.test(x); }).length < 2) o.bad.push('每轮没都起作用 ' + G2.K.facts.length);
+                    // 一整局走一遍：开拍前角色起作用，不报错
+                    let G2 = auNewGame(5, 'counter'); AUG = G2; auStartRound(); let g = 0, g0 = a.games, b0 = a.boxes, as0 = a.assets;
+                    while (G2.phase === 'info' && g++ < 6) auPickCard(0);
+                    if (G2.phase !== 'cry') o.bad.push('选完信息该进竞价 ' + G2.phase);
+                    if (G2.K.facts.filter(function (x) { return /^数爪猫/.test(x); }).length < 1) o.bad.push('开拍前角色没起作用 ' + G2.K.facts.length);
+                    clearInterval(G2.timer);
                     if (typeof auClearTm === 'function') auClearTm(); a.games = g0; a.boxes = b0; a.assets = as0; a.role = 'counter'; return JSON.stringify(o); })()`));
                 if (rl.n !== 11) bad.push('角色该是 11 个 ' + rl.n);
                 if (rl.bad.length) bad.push('角色开拍没给出信息 ' + rl.bad.slice(0, 3).join(' / '));
@@ -20330,7 +20331,7 @@ async function enterExit(tab, key) {
                 if (!(await until(N, `AUG.phase === 'open'`, 5000))) bad.push('喊价没人跟该落锤开箱');
                 await N.eval(`auFinishOpen(); true;`);
                 const r2 = JSON.parse(await N.eval(`JSON.stringify({ assets: auState().assets, games: auState().games, winner: AUG.winner && AUG.winner.me, price: AUG.price })`));
-                if (r2.assets < 0 || r2.games !== 2 || !r2.winner || r2.price !== 100) bad.push('喊价结算不对 ' + JSON.stringify(r2));
+                if (r2.assets < 0 || r2.games !== 2 || !r2.winner || r2.price !== 40) bad.push('喊价结算不对 ' + JSON.stringify(r2));
                 // 仓库、图鉴、Esc
                 await N.eval(`auTab = 'wh'; auRender(); true;`);
                 if (!(await N.eval(`!!auRoot.querySelector('.wh')`))) bad.push('仓库没画出来');

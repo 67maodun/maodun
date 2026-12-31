@@ -6,8 +6,8 @@ const AU_QN = ['灰', '白', '绿', '蓝', '紫', '金', '红', '钻石', '极�
 function auQL(q) { return q >= 7 ? AU_QN[q] : AU_QN[q] + '色'; }
 const AU_QCOL = ['#9e9e9e', '#eceff1', '#66bb6a', '#42a5f5', '#ab47bc', '#ffb300', '#e53935', '#9fd8ff', '#69f0ae'];
 // 每个品质的价值上限：灰低于 1000，白低于 2000，绿低于 5000，蓝低于 1 万，紫低于 5 万，金低于 10 万，红低于 1000 万。低品质比高品质便宜，每个品质最多 2 件例外
-const AU_QRANGE = [[100, 990], [1000, 1990], [2000, 4990], [5000, 9990], [10000, 49000], [50000, 99000], [100000, 9900000], [10000000, 99000000], [100000000, 990000000]];
-const AU_MIN_VALUE = 100, AU_BOX_CAP = 60000000;
+const AU_QRANGE = [[1, 20], [20, 200], [200, 2000], [2000, 9000], [10000, 49000], [50000, 300000], [300000, 9900000], [10000000, 99000000], [100000000, 990000000]];
+const AU_MIN_VALUE = 1, AU_BOX_CAP = 60000000;
 // 轮廓：用字符串行画，# 是占格。长方形 1×1 到 4×6，再加 L、T、U 这类怪形状
 const AU_ODD = [
     ['#.', '#.', '##'], ['.#', '.#', '##'], ['###', '.#.'], ['###', '.#.', '.#.'], ['#.#', '###'], ['##.', '.##'], ['.##', '##.'],
@@ -250,7 +250,8 @@ const AU_FX = [
 // 每件东西的价值只能是两种数：两位有效数字的整数，比如 500、1200、25 万；或者重复数字，比如 666、8888。随机出来的价值吸到最近的这种数上
 const AU_NICE = (function () {
     let set = {}, out = [];
-    for (let k = 1; k <= 7; k++) for (let m = 10; m <= 99; m++) set[m * Math.pow(10, k)] = 1;
+    for (let k = 0; k <= 7; k++) for (let m = 10; m <= 99; m++) set[m * Math.pow(10, k)] = 1;
+    for (let m = 1; m <= 9; m++) set[m] = 1;
     for (let d = 1; d <= 9; d++) for (let n = 3; n <= 8; n++) set[Number(String(d).repeat(n))] = 1;
     Object.keys(set).forEach(function (k) { out.push(Number(k)); });
     return out.sort(function (a, b) { return a - b; });
@@ -273,7 +274,7 @@ const AU_ITEMS = (function () {
         let fv = auNiceVal((auNiceVal(exc ? base2 * 0.85 : Math.max(r[0], base * 0.8)) + auNiceVal(exc ? base2 * 1.15 : Math.min(r[1], base * 1.2))) / 2);
         return { id: 'it' + i, name: d[0], q: d[1], shape: shape, cells: cells, vmin: d[0] === '67 摆件' ? 676767 : fv, vmax: d[0] === '67 摆件' ? 676767 : fv, series: d[3], draw: (typeof AU_ART2 !== 'undefined' && AU_ART2[d[0]]) ? auFit(AU_ART2[d[0]], shape) : auFit(d[4], shape), cat: AU_CAT_OF[d[0]], exc: exc, gift: d[6] === 1, winter: d[3] === 17, desc: d[6] === 1 ? '开箱时随机变成一件金色或红色的东西，值按变出来的算' : undefined };
     });
-    AU_FX.forEach(function (f) { let shape = auShapeOf(f.shape), cells = auCells(shape); a.push({ id: f.id, name: f.name, q: 0, shape: shape, cells: cells, vmin: 100, vmax: 120, series: null, draw: (typeof AU_ART2 !== 'undefined' && AU_ART2[f.name]) ? auFit(AU_ART2[f.name], shape) : auFit(f.d, shape), fx: true, desc: f.desc, cat: '特效' }); });
+    AU_FX.forEach(function (f) { let shape = auShapeOf(f.shape), cells = auCells(shape); a.push({ id: f.id, name: f.name, q: 0, shape: shape, cells: cells, vmin: 10, vmax: 12, series: null, draw: (typeof AU_ART2 !== 'undefined' && AU_ART2[f.name]) ? auFit(AU_ART2[f.name], shape) : auFit(f.d, shape), fx: true, desc: f.desc, cat: '特效' }); });
     return a;
 })();
 const AU_BY_ID = (function () { let m = {}; AU_ITEMS.forEach(function (i) { m[i.id] = i; }); return m; })();
@@ -281,19 +282,19 @@ const AU_BY_ID = (function () { let m = {}; AU_ITEMS.forEach(function (i) { m[i.
 function auEName(e) { return (e.up ? '升' : '') + AU_BY_ID[e.id].name; }
 // 场次。bid: shout 喊价 / round 每轮出价；blind 不亮价
 const AU_SITES = [
-    { key: 'flea', cnt: [6, 9], lo: 500, name: '跳蚤市场', bid: 'shout', tier: '低', need: 0, entry: 0, maxVal: 8000, maxQ: 3, start: 100, steps: [50, 100, 200], info: [0, 0], crush: 0 },
-    { key: 'junk', cnt: [8, 11], lo: 1000, name: '废品回收场', bid: 'shout', tier: '低', need: 2000, entry: 200, maxVal: 15000, maxQ: 4, start: 300, steps: [100, 200, 500], info: [0], crush: 0 },
-    { key: 'normal', cnt: [14, 18], lo: 5000, name: '普通拍卖会', bid: 'shout', tier: '中', need: 10000, entry: 1000, maxVal: 50000, maxQ: 4, start: 1000, steps: [500, 1000, 2000], info: [0, 0, 0], crush: 0 },
-    { key: 'fast', cnt: [15, 20], lo: 10000, name: '快拍场', bid: 'round', tier: '中', need: 20000, entry: 2000, maxVal: 100000, maxQ: 5, rounds: 1, info: [1], crush: 0 },
-    { key: 'blind', cnt: [16, 22], lo: 10000, name: '盲盒场', bid: 'round', blind: true, tier: '中', need: 40000, entry: 4000, maxVal: 200000, maxQ: 5, rounds: 3, info: [], crush: 2.5 },
-    { key: 'antique', cnt: [18, 24], lo: 50000, name: '古董场', bid: 'round', tier: '中高', need: 100000, entry: 10000, maxVal: 500000, maxQ: 5, rounds: 4, info: [1, 3], crush: 2 },
-    { key: 'jewel', cnt: [20, 27], lo: 100000, name: '珠宝场', bid: 'round', tier: '中高', need: 200000, entry: 20000, maxVal: 1000000, maxQ: 6, rounds: 4, info: [2, 3], crush: 2 },
-    { key: 'lux', cnt: [36, 46], lo: 600000, name: '豪华拍卖会', bid: 'round', tier: '高', need: 1000000, entry: 100000, maxVal: 2500000, maxQ: 6, rounds: 4, info: [1, 2, 3], crush: 1.8 },
-    { key: 'black', cnt: [40, 50], lo: 1200000, name: '黑市', bid: 'round', blind: true, tier: '极高', need: 3000000, entry: 300000, maxVal: 3500000, maxQ: 6, rounds: 5, info: [3], crush: 1.6 },
-    { key: 'night', cnt: [42, 52], lo: 1800000, name: '传说夜场', bid: 'round', blind: true, tier: '极高', need: 4000000, entry: 400000, maxVal: 4500000, maxQ: 6, rounds: 5, info: [1, 3, 5], crush: 1.5 },
+    { key: 'flea', cnt: [6, 9], lo: 500, name: '跳蚤市场', bid: 'shout', tier: '低', need: 0, entry: 0, maxVal: 8000, maxQ: 3, start: 40, steps: [50, 100, 200], info: [0, 0], crush: 0 },
+    { key: 'junk', cnt: [8, 11], lo: 1000, name: '废品回收场', bid: 'shout', tier: '低', need: 800, entry: 80, maxVal: 15000, maxQ: 4, start: 120, steps: [100, 200, 500], info: [0], crush: 0 },
+    { key: 'normal', cnt: [14, 18], lo: 5000, name: '普通拍卖会', bid: 'shout', tier: '中', need: 4000, entry: 400, maxVal: 50000, maxQ: 4, start: 400, steps: [500, 1000, 2000], info: [0, 0, 0], crush: 0 },
+    { key: 'fast', cnt: [15, 20], lo: 10000, name: '快拍场', bid: 'shout', tier: '中', need: 20000, entry: 2000, maxVal: 100000, maxQ: 5, rounds: 1, info: [1], crush: 0 , start: 2000},
+    { key: 'blind', cnt: [16, 22], lo: 10000, name: '盲盒场', bid: 'shout', blind: true, tier: '中', need: 40000, entry: 4000, maxVal: 200000, maxQ: 5, rounds: 3, info: [], crush: 2.5 , start: 2000},
+    { key: 'antique', cnt: [18, 24], lo: 50000, name: '古董场', bid: 'shout', tier: '中高', need: 100000, entry: 10000, maxVal: 500000, maxQ: 5, rounds: 4, info: [1, 3], crush: 2 , start: 10000},
+    { key: 'jewel', cnt: [20, 27], lo: 100000, name: '珠宝场', bid: 'shout', tier: '中高', need: 200000, entry: 20000, maxVal: 1000000, maxQ: 6, rounds: 4, info: [2, 3], crush: 2 , start: 20000},
+    { key: 'lux', cnt: [36, 46], lo: 600000, name: '豪华拍卖会', bid: 'shout', tier: '高', need: 1000000, entry: 100000, maxVal: 2500000, maxQ: 6, rounds: 4, info: [1, 2, 3], crush: 1.8 , start: 100000},
+    { key: 'black', cnt: [40, 50], lo: 1200000, name: '黑市', bid: 'shout', blind: true, tier: '极高', need: 3000000, entry: 300000, maxVal: 3500000, maxQ: 6, rounds: 5, info: [3], crush: 1.6 , start: 200000},
+    { key: 'night', cnt: [42, 52], lo: 1800000, name: '传说夜场', bid: 'shout', blind: true, tier: '极高', need: 4000000, entry: 400000, maxVal: 4500000, maxQ: 6, rounds: 5, info: [1, 3, 5], crush: 1.5 , start: 300000},
     // 限时场次：只在 AU_TIMED 里写的时间开。黄金场金色多，土豪夜红色多、升品机会翻倍
-    { key: 'gala', cnt: [38, 48], lo: 900000, name: '金闪闪场', bid: 'round', tier: '高', need: 1500000, entry: 150000, maxVal: 3000000, maxQ: 6, rounds: 4, info: [1, 2, 3], crush: 1.8, timed: true },
-    { key: 'royal', cnt: [44, 56], lo: 2800000, name: '土豪夜', bid: 'round', blind: true, tier: '最高', need: 6000000, entry: 600000, maxVal: 5600000, maxQ: 6, rounds: 5, info: [1, 3, 5], tp: 1, crush: 1.5, timed: true, upMul: 2 }
+    { key: 'gala', cnt: [38, 48], lo: 900000, name: '金闪闪场', bid: 'shout', tier: '高', need: 1500000, entry: 150000, maxVal: 3000000, maxQ: 6, rounds: 4, info: [1, 2, 3], crush: 1.8, timed: true , start: 150000},
+    { key: 'royal', cnt: [44, 56], lo: 2800000, name: '土豪夜', bid: 'shout', blind: true, tier: '最高', need: 6000000, entry: 600000, maxVal: 5600000, maxQ: 6, rounds: 5, info: [1, 3, 5], tp: 1, crush: 1.5, timed: true, upMul: 2 , start: 500000}
 ];
 function auSite(key) { return AU_SITES.filter(function (s) { return s.key === key; })[0]; }
 function auRng(seed) { let a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -349,9 +350,9 @@ function auGenBox(siteKey, seed) {
                 it = pool[Math.floor(rnd() * pool.length)]; let rv = rnd(); v = it.vmin === it.vmax ? it.vmin : auNiceVal(it.vmin + (it.vmax - it.vmin) * rv); iq = it.q;
                 if (it.gift) { iq = site.maxQ >= 6 && rnd() < 0.5 ? 6 : 5; let rg = AU_QRANGE[iq]; v = auNiceVal(Math.max(rg[0], Math.min(rg[1], auQBase(iq, it.cells) * (0.8 + 0.4 * rnd())))); }
                 // 还够放：后面还要放的件数各留一份最低价
-                if (total + v + (n - items.length - 1) * 100 <= site.maxVal) ok = true; else cap = Math.max(0, cap - 1);
+                if (total + v + (n - items.length - 1) * 10 <= site.maxVal) ok = true; else cap = Math.max(0, cap - 1);
             }
-            if (!ok) { it = AU_BY_ID.it0; v = 100; iq = 0; }
+            if (!ok) { it = AU_BY_ID.it0; v = 10; iq = 0; }
             let r0 = Math.floor(rnd() * AU_ROWS), c0 = Math.floor(rnd() * AU_COLS);
             if (!fits(it, r0, c0)) continue;
             for (let r = 0; r < it.shape.length; r++) for (let c = 0; c < it.shape[r].length; c++) if (it.shape[r][c] === '#') grid[r0 + r][c0 + c] = true;
@@ -368,7 +369,23 @@ function auGenBox(siteKey, seed) {
 // 概率只在这里，玩家看不到。测试可以设 AU_UPP = [第一次, 第二次]
 var AU_UP1 = 0.00113, AU_UP2 = 0.095;
 function auUpVal(d, q, rnd) { let r = AU_QRANGE[q], b = auQBase(q, d.cells) * (0.85 + 0.3 * rnd()); return auNiceVal(Math.max(r[0], Math.min(r[1], b))); }
+// 钻石和极光钻：不再一件一件掷，改成一局掷一次。钻石每局约 10%，极光钻每局约 1%，只在入场要 100 万以上的场次，土豪夜翻倍。玩家看不到概率
+var AU_DIA_P = 0.12, AU_SUP_P = 0.012;
 function auRollUp(box, rnd) {
+    if (typeof AU_UPP === 'undefined' || !AU_UPP) {
+        let site = auSite(box.site), mul = site.upMul || 1, t = 0;
+        if (site.maxQ >= 6 && site.need >= 1000000) {
+            let u = rnd(), q2 = u < AU_SUP_P * mul ? 8 : u < AU_DIA_P * mul ? 7 : 0;
+            if (q2) {
+                let hi = box.items.filter(function (e) { return !AU_BY_ID[e.id].fx && e.q >= 5; }), pool = hi.length ? hi : box.items.filter(function (e) { return !AU_BY_ID[e.id].fx; });
+                if (pool.length) { let e = pool[Math.floor(rnd() * pool.length)], d = AU_BY_ID[e.id]; e.up = q2 - e.q; e.q = q2; e.v = auUpVal(d, q2, rnd); }
+            }
+        }
+        box.items.forEach(function (e) { t += e.v; }); box.total = t; return;
+    }
+    auRollUpOld(box, rnd);
+}
+function auRollUpOld(box, rnd) {
     let p1 = (typeof AU_UPP !== 'undefined' && AU_UPP ? AU_UPP[0] : AU_UP1 * (auSite(box.site).upMul || 1)), p2 = typeof AU_UPP !== 'undefined' && AU_UPP ? AU_UPP[1] : AU_UP2, t = 0;
     box.items.forEach(function (e) {
         let d = AU_BY_ID[e.id];
@@ -503,9 +520,16 @@ function auCatSets() {
     });
     return out;
 }
+// 一件展品每小时的收益：价值的 0.4%，钻石和极光钻 3 倍。单格收益 = 除以它占的格数
+function auIncOf(id, q) { let it = AU_BY_ID[id], v = q === it.q ? (it.vmin + it.vmax) / 2 : auQBase(q, it.cells); return Math.round(v * 0.004 * (q >= 7 ? 3 : 1)); }
+function auWhRank() {
+    let a = auState(), seen = {}, out = [];
+    a.wh.forEach(function (p) { if (seen[p.id]) return; seen[p.id] = 1; let it = AU_BY_ID[p.id], q = auPq(p), n = auIncOf(p.id, q); out.push({ id: p.id, q: q, n: n, cells: it.cells, per: n / it.cells }); });
+    return out.sort(function (x, y) { return y.per - x.per; });
+}
 function auIdlePerHour() {
     let a = auState(), seen = {}, per = {}, sum = 0;
-    a.wh.forEach(function (p) { seen[p.id] = 1; let it = AU_BY_ID[p.id], q = auPq(p), v = q === it.q ? (it.vmin + it.vmax) / 2 : auQBase(q, it.cells), n = Math.round(v * 0.004); if (!(per[p.id] > n)) per[p.id] = n; });
+    a.wh.forEach(function (p) { seen[p.id] = 1; let it = AU_BY_ID[p.id], q = auPq(p), v = q === it.q ? (it.vmin + it.vmax) / 2 : auQBase(q, it.cells), n = auIncOf(p.id, q); if (!(per[p.id] > n)) per[p.id] = n; });
     let ser = {}; Object.keys(seen).forEach(function (id) { let s = AU_BY_ID[id].series; if (s !== null && s !== undefined) ser[s] = (ser[s] || 0) + 1; });
     Object.keys(per).forEach(function (id) { let s = AU_BY_ID[id].series, b = (s !== null && s !== undefined) ? auSerBonus(s, ser[s]) : 0; sum += per[id] * (1 + b); });
     let mul = 1; auCatSets().forEach(function (x) { if (x.done) mul += x.bonus; });
