@@ -101,6 +101,8 @@
             border-radius: 12px;
             box-shadow: 0 5px 18px #20343729;
         }
+        #mode-opts { margin-top: 8px; }
+        #mode-opts > #hunt-only, #mode-opts > #night-only { background: rgba(250,248,239,0.96); border-radius: 12px; padding: 8px; box-shadow: 0 5px 18px #20343729; box-sizing: border-box; }
         #lobby-start-btn:not(:disabled) { background: #24744e !important; }
         #screen-lobby button:focus-visible { outline: 2px solid #183f50; outline-offset: 2px; }
         #lobby-bottom {
@@ -1384,6 +1386,9 @@
                 <button id="btn-mode-park" onclick="modePick('park')" style="margin:0; font-size:11px; padding:7px 2px;">猫盾乐园</button>
                 <button id="btn-mode-cake" onclick="modePick('cake')" style="margin:0; font-size:11px; padding:7px 2px;">松饼大作战</button>
             </div>
+            </div>
+        <!-- 每个模式自己的设置和入口（寻宝的 AI 补齐、竞速的地图、追逃选阵营……）：只显示当前选中的那个模式的，不跟着上面的模式列表一起收起来 -->
+        <div id="mode-opts">
 
         <div id="hunt-only">
         <!-- 猫盾寻宝分两个分支：普通、化学。化学分支现在只是进实验室的入口（实验室开着才出现，跟实验室入口同一个开关） -->
@@ -1537,7 +1542,7 @@
             </div>
         </div>
 
-            </div>
+        </div>
         </div>
 
         <!-- 下方：组队 / 联机房间 / 好友 / 麦克风 / 聊天（组队挪到最左边，更显眼） -->
@@ -1984,7 +1989,7 @@
 
     <script>
         // B4：版本号。每次发版手动加一（同一天多次发版就把最后的 -N 加一）。B5 拆文件后，脚本地址也带这个版本号。
-        const GAME_VERSION = '2026.11.5-459';
+        const GAME_VERSION = '2026.11.5-460';
         // B5：脚本拆到 js/ 下面，按这个顺序执行（顺序不能乱，后面的文件要用前面定义的东西）。
         // 地址后面带 ?v=版本号，发新版时浏览器一定拿新文件，不会一半新一半旧。
         // L1：所有文件同时下载（异步），页面上显示"加载中 n/17"；全部到齐、页面也解析完以后再执行。

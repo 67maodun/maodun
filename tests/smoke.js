@@ -2710,36 +2710,50 @@ async function enterExit(tab, key) {
         }
 
         if (want('MI1')) {
-            // MI1 每个模式第一次在大厅点开时弹一次规则卡片（记进存档）；再点不弹；「规则」按钮里能重看；程序里直接 selectGameMode 不弹
+            // MI1 规则卡片（作者 12-31）：点模式按钮不弹；点开始游戏进局时每个模式第一次弹一次（记进存档），再进不弹；
+            // 第一次弹过以后，这个模式的玩法提示（introOnce）只有第一局还出，之后不出；「规则」按钮随时能重看，寻宝的规则卡片多一个重播教程；程序里直接选不弹
             const bad = [];
             const T = await openTab(chrome, url);
-            await T.eval(`gState.modeIntroShown = {}; ${HIDE} true;`);
-            await T.eval(`document.getElementById('btn-mode-blaze').click(); true;`);
-            if (!(await until(T, `introOpen && ${MODAL} === '猫盾竞技 · 规则'`, 15000))) bad.push('第一次点猫盾竞技没弹规则卡片 ' + await T.eval(MODAL));
-            if (!(await T.eval(`gState.modeIntroShown.blaze === true`))) bad.push('没记进 modeIntroShown');
-            await clickModal(T, 0);
-            await until(T, `${MODAL} === null`, 10000);
-            await T.eval(`document.getElementById('btn-mode-hunt').click(); document.getElementById('btn-mode-blaze').click(); true;`);
-            if (!(await until(T, `introOpen && ${MODAL} === '猫盾寻宝 · 规则'`, 15000))) bad.push('第一次点猫盾寻宝没弹规则卡片 ' + await T.eval(MODAL));
-            await clickModal(T, 0); await until(T, `${MODAL} === null`, 10000);
-            // 第二次点猫盾竞技：不再弹
-            await T.eval(`document.getElementById('btn-mode-night').click(); true;`);
-            await until(T, `introOpen`, 15000); await clickModal(T, 0); await until(T, `${MODAL} === null`, 10000);
+            await T.eval(`gState.modeIntroShown = {}; gState.tutSeen = {}; gState.introSeen = {}; ${HIDE} true;`);
             await T.eval(`document.getElementById('btn-mode-blaze').click(); true;`); await frames(T, 40);
-            if (await T.eval(MODAL) !== null) bad.push('第二次点猫盾竞技又弹了');
+            if (await T.eval(MODAL) !== null) bad.push('点模式按钮就弹了卡片 ' + await T.eval(MODAL));
+            if (await T.eval(`!!gState.modeIntroShown.blaze`)) bad.push('点模式按钮就记成看过了');
+            // 开局：第一次弹
+            await T.eval(`showModeIntroIfFirstTime('blaze'); true;`);
+            if (!(await until(T, `introOpen && ${MODAL} === '猫盾竞技 · 规则'`, 15000))) bad.push('第一次开局没弹规则卡片 ' + await T.eval(MODAL));
+            if (!(await T.eval(`gState.modeIntroShown.blaze === true`))) bad.push('没记进 modeIntroShown');
+            // 第一局里的提示还能出
+            await T.eval(`introQ.length = 0; true;`); await clickModal(T, 0); await until(T, `${MODAL} === null`, 10000);
+            await T.eval(`introOnce('blaze.t1', '第一局提示', '甲'); true;`);
+            if (!(await until(T, `introOpen && ${MODAL} === '第一局提示'`, 15000))) bad.push('第一局里的提示没出来');
+            await clickModal(T, 0); await until(T, `${MODAL} === null`, 10000);
+            // 第二次开局：不弹，之后这个模式的提示也不出
+            await T.eval(`showModeIntroIfFirstTime('blaze'); true;`); await frames(T, 40);
+            if (await T.eval(MODAL) !== null) bad.push('第二次开局又弹了');
+            await T.eval(`introOnce('blaze.t2', '第二局提示', '乙'); true;`); await frames(T, 40);
+            if (await T.eval(MODAL) !== null) bad.push('看过规则以后这个模式的提示还在弹');
+            // 别的没看过的模式不受影响
+            await T.eval(`introOnce('race.t3', '别的模式提示', '丙'); true;`);
+            if (!(await until(T, `introOpen && ${MODAL} === '别的模式提示'`, 15000))) bad.push('没看过规则的模式提示被误关了');
+            await clickModal(T, 0); await until(T, `${MODAL} === null`, 10000);
             // 存档带着
             const saved = JSON.parse(await T.eval(`saveProgress(); JSON.stringify(JSON.parse(localStorage.getItem('TH_save_' + gState.id) || '{}').modeIntroShown || null)`));
-            if (!saved || !saved.blaze || !saved.hunt || !saved.night) bad.push('存档里没有 modeIntroShown ' + JSON.stringify(saved));
+            if (!saved || !saved.blaze) bad.push('存档里没有 modeIntroShown ' + JSON.stringify(saved));
             // 规则按钮重看
             await T.eval(`openRules('blaze'); true;`);
             if (!(await until(T, `introOpen && ${MODAL} === '猫盾竞技 · 规则'`, 15000))) bad.push('规则按钮打不开');
             await clickModal(T, 0); await until(T, `${MODAL} === null`, 10000);
+            // 寻宝：大厅里的规则卡片多一个重播教程
+            await T.eval(`openRules('hunt'); true;`);
+            if (!(await until(T, `${MODAL} === '猫盾寻宝 · 规则'`, 15000))) bad.push('寻宝规则打不开');
+            else if (!(await T.eval(`[].slice.call(document.querySelectorAll('#sys-modal-btns button')).some(function (b) { return b.innerText === '重播教程'; })`))) bad.push('寻宝规则卡片没有重播教程');
+            await T.eval(`document.getElementById('sys-modal').classList.add('hidden'); sysModalSync(); true;`);
             // 程序里直接选不弹
             await T.eval(`gState.modeIntroShown = {}; selectGameMode('cake'); true;`); await frames(T, 40);
             if (await T.eval(MODAL) !== null) bad.push('直接 selectGameMode 也弹了');
             if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
             await T.close();
-            report('MI1 每个模式第一次点开弹一次规则卡片：记进存档、再点不弹、规则按钮能重看、程序里直接选不弹', bad.length === 0, bad.join(' / '));
+            report('MI1 规则卡片只在点开始游戏时第一次弹；弹过以后这个模式的提示不再出；规则按钮和重播教程随时能点', bad.length === 0, bad.join(' / '));
         }
 
         if (want('BR1')) {
@@ -3396,6 +3410,25 @@ async function enterExit(tab, key) {
             a = await N.eval(fit); if (a !== 'ok') bad.push('长文字弹窗 ' + a);
             await N.close();
             report('MF1 矮横屏手机弹窗不出屏幕、按钮摸得到', bad.length === 0, bad.join(' / '));
+        }
+        if (want('MD1')) {
+            // MD1 大厅选模式（作者 12-31）：点「选择模式」收起或展开下面的模式列表；每个模式自己的设置（寻宝的 AI 补齐、竞速的地图）在列表外面，列表收起时也看得见，只有选中那个模式才出现
+            const bad = [];
+            const N = await openTab(chrome, url);
+            const st = () => N.eval(`JSON.stringify({ list: !document.getElementById('mode-detail-panel').classList.contains('hidden'), hunt: document.getElementById('hunt-only').offsetParent !== null, ai: document.getElementById('hunt-ai-fill').offsetParent !== null, inList: document.getElementById('mode-detail-panel').contains(document.getElementById('hunt-only')), race: document.getElementById('race-only').offsetParent !== null })`).then(JSON.parse);
+            await N.eval(`nav('screen-lobby'); selectGameMode('hunt'); true;`);
+            let r = await st();
+            if (r.list || !r.hunt || !r.ai || r.inList) bad.push('收起时寻宝设置应看得见 ' + JSON.stringify(r));
+            await N.eval(`document.querySelector('button[onclick="toggleModeDetail()"]').click(); true;`); r = await st();
+            if (!r.list) bad.push('点选择模式没展开');
+            await N.eval(`document.querySelector('button[onclick="toggleModeDetail()"]').click(); true;`); r = await st();
+            if (r.list) bad.push('再点没收起');
+            await N.eval(`selectGameMode('race'); true;`); r = await st();
+            if (r.hunt || r.ai || !r.race) bad.push('选竞速后寻宝设置还在 ' + JSON.stringify(r));
+            await N.eval(`selectGameMode('night'); true;`); r = await st();
+            if (r.hunt || r.ai) bad.push('选追逃后 AI 补齐还在');
+            await N.close();
+            report('MD1 选择模式能收起展开；AI 补齐只在选了寻宝时出现，列表收起也看得见', bad.length === 0, bad.join(' / '));
         }
         if (want('CSH1')) {
             // CSH1 猫脚下的假阴影（作者 12-30，大厅）：一个 InstancedMesh 只多一次绘制；离地越高越小；站在平台上落在平台顶面；远处不画；低画质关；不在大厅不画
@@ -16408,12 +16441,12 @@ async function enterExit(tab, key) {
             const saved = await T.eval(`JSON.parse(localStorage.getItem('TH_save_' + gState.id)).tutSeen.hunt`);
             if (saved !== true) bad.push('tutSeen 没存进存档 ' + saved);
             // 别的模式：第一次点开弹规则卡片、记 tutSeen、Esc 能关；第二次不弹
-            await T.eval(`${HIDE} gState.modeIntroShown = {}; gState.tutSeen = {}; modePick('night'); true;`);
+            await T.eval(`${HIDE} gState.modeIntroShown = {}; gState.tutSeen = {}; modePick('night'); showModeIntroIfFirstTime('night'); true;`);   /* 点模式不弹，点开始进局才弹（作者 12-31）：进局那一步就是 showModeIntroIfFirstTime */
             if (!(await until(T, `sysModalVisible()`, 5000))) bad.push('第一次点猫盾追逃没弹卡片');
             await T.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await T.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
             if (await T.eval(`sysModalVisible()`)) bad.push('Esc 没关卡片');
             if ((await T.eval(`gState.tutSeen.night`)) !== true) bad.push('猫盾追逃卡片没记 tutSeen');
-            await T.eval(`modePick('night'); true;`); await W(900);
+            await T.eval(`modePick('night'); showModeIntroIfFirstTime('night'); true;`); await W(900);
             if (await T.eval(`sysModalVisible()`)) bad.push('第二次点开不该再弹');
             // 设置里重播：每个模式一行；点猫盾追逃重播弹卡片；点猫盾寻宝重播进教程
             await T.eval(`openSettings('游戏'); true;`); await W(200);

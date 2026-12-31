@@ -122,9 +122,14 @@
             return '<div style="text-align:left; max-height:62vh; overflow-y:auto; font-size:14px; line-height:1.75;">' +
                 R.lines().map(function (l) { return '<div style="padding:3px 0; border-bottom:1px dashed #eee;">' + l + '</div>'; }).join('') + '</div>';
         }
-        function openRules(key) {
+        function openRules(key, fromStart) {
             key = key || gState.gameMode || 'hunt';
             let R = MODE_RULES[key]; if (!R) return;
+            // 大厅里随时能点：有教程的模式（寻宝，还有登记过的）规则卡片上多一个「重播教程」
+            if (!fromStart && !isPlaying && !gState.tutorial && (key === 'hunt' || (typeof TUT_PLAYERS !== 'undefined' && TUT_PLAYERS[key])) && typeof tutReplay === 'function') {
+                showSysModal(R.title + ' · 规则', rulesHtml(key), [{ label: '重播教程', color: '#00897b', onClick: function () { setTimeout(function () { tutReplay(key); }, 100); } }, { label: '知道了' }]);
+                return;
+            }
             introPush(R.title + ' · 规则', rulesHtml(key));
         }
         // 弹卡片排队：同时碰到好几样新东西，一张一张来，不互相盖掉。
@@ -198,23 +203,27 @@
         }
         // 单人的时候弹卡片会把这一局停住（旧名字，escape 在用）
         function introPaused() { return introHolds(); }
+        const INTRO_FIRST_RUN = {};   // 这个模式的规则卡片是这一次开局弹的（第一局），这一局里的提示还能出
+        function introModeOfKey(key) { let m = String(key).split('.')[0]; return m === 'esc' ? 'escape' : m; }
         function introOnce(key, title, text) {
             if (!gState.introSeen || typeof gState.introSeen !== 'object') gState.introSeen = {};
             if (gState.introSeen[key] || SETTINGS.tips === false) return;
+            // 作者 12-31：一个模式第一次弹过规则以后，之后不再用任何形式讲玩法（卡片、提示条、角落提示）。只有第一局那一次还能碰到这些提示；要看随时点「规则」或设置里的重播
+            let md = introModeOfKey(key);
+            if (md && !gState.tutorial && tutSeenMap()[md] && !INTRO_FIRST_RUN[md]) return;
             gState.introSeen[key] = 1; saveProgress();
             introPush(title, '<div style="text-align:left; font-size:14px; line-height:1.75;">' + text + '</div>');
         }
         // 玩家在大厅里点模式按钮：选中，而且每个模式第一次点开弹一次规则卡片（记进存档 modeIntroShown，之后在「规则」按钮里重看）。
         // 程序里直接调 selectGameMode 不弹（开机默认选中、测试、邀请进房）；新手教程里不弹。
         function modePick(k) {
-            selectGameMode(k);
-            if (!gState.tutorial) showModeIntroIfFirstTime(k);
+            selectGameMode(k);   // 规则卡片等点了「开始游戏」才弹（作者 12-31），不在点模式的时候弹
         }
         function showModeIntroIfFirstTime(key) {
             if (!gState.modeIntroShown) gState.modeIntroShown = {};
-            if (gState.modeIntroShown[key]) return;
-            gState.modeIntroShown[key] = true; tutMark(key);
-            if (MODE_RULES[key]) setTimeout(function () { openRules(key); }, 400);
+            if (gState.modeIntroShown[key] || tutSeenMap()[key]) { delete INTRO_FIRST_RUN[key]; return; }   // 看过了：这一局什么都不弹
+            gState.modeIntroShown[key] = true; tutMark(key); INTRO_FIRST_RUN[key] = true;
+            if (MODE_RULES[key]) setTimeout(function () { openRules(key, true); }, 400);
         }
 
         // ── 通用匹配等待：给没组队直接点"开始"的人用——先等最多 15 秒看房间里还有
