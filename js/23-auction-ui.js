@@ -33,7 +33,11 @@ const AUI_CSS = '.au{--bg:#fff;--ink:#16130f;--mute:#6b645b;--line:#e4dfd7;--pan
     '.au .lid{position:absolute;inset:0;background:repeating-linear-gradient(90deg,#6b4a2b 0 22px,#5a3d23 22px 24px);border-bottom:6px solid #3d2a18;z-index:4;animation:aulid .7s ease-in both;pointer-events:none}' +
     '.au .stamp{position:absolute;left:50%;top:50%;font-size:clamp(32px,9vw,64px);font-weight:900;color:var(--acc);border:6px solid var(--acc);border-radius:14px;padding:0 24px;background:rgba(255,255,255,.92);pointer-events:none;letter-spacing:.1em;white-space:nowrap;z-index:5;animation:austamp 2.4s cubic-bezier(.2,1.3,.4,1) .5s both}.au .stamp.cr{color:#9b5cf6;border-color:#9b5cf6}' +
     '.au .legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mute);margin:6px 0 0}.au .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px}' +
-    '.au .abody{display:grid;gap:12px;margin-top:12px}@media(min-width:760px){.au .abody{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}}' +
+    '.au .abody{display:grid;gap:12px;margin-top:12px}' +
+    '.au .cdrow{display:flex;align-items:center;gap:12px;margin:8px 0}.au .cdrow .cdw{flex:1}.au .bigcd{min-width:76px;text-align:center;font-size:34px;font-weight:900;line-height:1;padding:8px 6px;border-radius:14px;background:#fff;border:3px solid var(--line);font-variant-numeric:tabular-nums}.au .bigcd.hot{background:var(--acc);border-color:#b53a0d;color:#fff;font-size:28px}.au .bigcd.tick{animation:aubump .3s}' +
+    '.au .boxw{border:7px solid #7a5230;border-radius:18px;box-shadow:inset 0 0 0 2px #a8773e,0 10px 26px #0005,0 0 0 2px #3b2814;background:#5a3d23}.au .boxw:before,.au .boxw:after{content:"";position:absolute;top:3px;width:8px;height:8px;border-radius:50%;background:radial-gradient(#e9c98f,#8a6a35);z-index:3;pointer-events:none}.au .boxw:before{left:3px}.au .boxw:after{right:3px}' +
+    '.au .aucols{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}.au .aucols .abody{margin-top:0}.au .aucols .aubx{order:2}' +
+    '@media(min-width:900px){.au .aucols{grid-template-columns:minmax(0,1fr) 340px;align-items:start}.au .aucols .aubx{order:0}.au .aucols .abody{position:sticky;top:8px;max-height:calc(100vh - 16px);overflow:auto}.au .seats{margin:10px 0 8px}.au .seat svg.cat{width:40px;height:38px}}' +
     '.au .panel{background:var(--panel);border-radius:16px;padding:12px}.au .cards3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}' +
     '.au .card{text-align:left;display:flex;flex-direction:column;justify-content:space-between;gap:6px;min-height:110px;border-width:2px;border-radius:14px;padding:10px;background:var(--bg);font-size:14px;line-height:1.35}.au .card small{font-size:12px;font-weight:900}.au .card .gl{height:6px;border-radius:3px}' +
     '.au .t0{border-color:#9b948a}.au .t1{border-color:#3b82f6}.au .t2{border-color:#e0a400}.au .t0 .gl{background:#9b948a}.au .t1 .gl{background:#3b82f6}.au .t2 .gl{background:linear-gradient(90deg,#f2b200,#ee3a35)}' +
@@ -504,7 +508,7 @@ function auLotEnd() {
         else { for (let k = 0; k < l.n; k++) { let t = l.t >= 0 ? l.t : auWpick(AUI_TIERW[AUI_TIER[G.vi]]), c = auPick(auOffer(t)); auApplyCard(c, G.box, w.K, G.occ); w.cards.push(c.name); } }
         G.log.push(w.name + ' 拍到' + l.name + '，' + auFmt(G.price)); auSay(w, '拿下' + l.name);
     } else G.log.push(l.name + '没人要，流拍');
-    G.lot = null; G.price = 0; G.leader = null; G.lotNote = w ? (w.me ? '你拍到了' + l.name : w.name + '拍到了' + l.name) : l.name + '流拍';
+    G.bidders.forEach(function (b) { b.bid = 0; }); G.lot = null; G.price = 0; G.leader = null; G.lotNote = w ? (w.me ? '你拍到了' + l.name : w.name + '拍到了' + l.name) : l.name + '流拍';
     if (G.lots.length) auStartLot(); else auStartRound();
     auRender();
 }
@@ -581,9 +585,11 @@ function auCryCall(b, add) {
 }
 function auCryLeft() { let G = AUG, now = Date.now(); if (G.lot) return Math.max(0, (G.leader ? 4 : 8) - (now - G.callAt) / 1000); let l = (G.leader ? AUI_CRY_SEC : AUI_CRY_FIRST) - (now - G.callAt) / 1000; if (G.t0 && (now - G.t0) / 1000 > AUI_CRY_MAX) l = Math.min(l, 3 - ((now - G.t0) / 1000 - AUI_CRY_MAX)); return Math.max(0, l); }
 function auCdText(l) { let G = AUG, hid = G.v.blind && !G.lot; if (!G.leader) return '起拍 ' + auFmt((G.lot || G.v).start) + '，没人要的话 ' + Math.ceil(l) + ' 秒后流拍'; return l > 3 ? '没人加的话 ' + Math.ceil(l) + ' 秒后落锤' : l > 1.5 ? (hid ? '' : auFmt(G.price) + '，') + '一次' : l > 0.5 ? (hid ? '' : auFmt(G.price) + '，') + '两次' : '三次'; }
+function auBigText(l) { let G = AUG; if (!G.leader || l > 3) return String(Math.ceil(l)); return l > 1.5 ? '一次' : l > 0.5 ? '两次' : '三次'; }
 function auUpdCry() {
     let l = auCryLeft(), b = auRoot && auRoot.querySelector('#au-cdbar'), t = auRoot && auRoot.querySelector('#au-cd'), G = AUG;
-    if (b) b.style.width = Math.min(100, l / (G.leader ? AUI_CRY_SEC : AUI_CRY_FIRST) * 100) + '%';
+    if (b) b.style.width = Math.min(100, l / (G.lot ? (G.leader ? 4 : 8) : (G.leader ? AUI_CRY_SEC : AUI_CRY_FIRST)) * 100) + '%';
+    let bg = auRoot && auRoot.querySelector('#au-big'); if (bg) { let x = auBigText(l); if (bg.textContent !== x) { bg.textContent = x; bg.classList.toggle('hot', !!G.leader && l <= 3); bg.classList.remove('tick'); void bg.offsetWidth; bg.classList.add('tick'); } }
     if (t) { let x = auCdText(l); if (t.textContent !== x) { t.textContent = x; if (G.leader && l <= 3) { t.style.color = 'var(--acc)'; t.style.fontWeight = '800'; t.classList.remove('shake'); void t.offsetWidth; t.classList.add('shake'); } } }
 }
 function auCryTick() {
@@ -636,6 +642,7 @@ function auOpenBox() {
     after.forEach(function (k) { if (G.before.roles.indexOf(k) < 0) G.unlock.push('解锁角色：' + AU_ROLES.filter(function (r) { return r.key === k; })[0].name); });
     G.relief = auBankruptOffer(G.v.key);
     auClearTm();
+    if (typeof AUH !== 'undefined' && AUH) setTimeout(function () { if (AUG === G && typeof AUH !== 'undefined' && AUH && typeof auHallToggle === 'function') auHallToggle(); }, 2200);   // 落槌盖章看完，收起 3D 大厅，开箱要看箱子
     G.ovAt = Date.now();
     if (auRM()) { let bg = G.box.items.filter(function (e) { return e.q >= 7 && !AU_BY_ID[e.id].fx; }).sort(function (x, y) { return y.q - x.q; })[0]; if (bg) auLuxBanner(auQL(bg.q), auEName(bg), bg.q); auFinishOpen(); return; }
     // 排期：品质越高亮得越慢。时间都按「虚拟毫秒」排，正常速度是 1.5 倍，点加速变 3 倍，已经过去的不重放
@@ -837,7 +844,7 @@ function auVBox() {
         let it = AU_BY_ID[e.id], r0 = e.r, c0 = e.c, r1 = e.r + it.shape.length - 1, c1 = e.c + it.shape[0].length - 1;
         ic += '<div class="ico pop' + (i === G.spot ? ' spi' : '') + '" data-a="dexs" data-v="' + i + '" data-i="' + i + '" style="grid-area:' + (r0 + 2) + '/' + (c0 + 2) + '/' + (r1 + 3) + '/' + (c1 + 3) + ';">' + auSvgOf(it, true, e.q, done) + auArrow(G, i, e) + '</div>';
     });
-    return '<div class="boxw"><div class="box' + (G.spot !== undefined && G.spot !== null ? ' spot' : '') + (done ? ' done' : '') + '">' + h + ic + '</div></div><div class="legend">' + AU_QN.map(function (q, i) { return '<span><i class="' + (i >= 8 ? 'qs' : i >= 7 ? 'qd' : '') + '" style="' + (i >= 7 ? '' : 'background:' + AU_QCOL[i]) + '"></i>' + q + '</span>'; }).join('') + '<span><i style="background:#4a453e;outline:2px solid #f4efe7;outline-offset:-2px"></i>只知道轮廓，点了查图鉴</span><span><i style="background:repeating-linear-gradient(45deg,#24211e 0 3px,#34302a 3px 6px)"></i>确定是空的</span></div>';
+    return '<div class="boxw"><div class="box' + (G.spot !== undefined && G.spot !== null ? ' spot' : '') + (done ? ' done' : '') + '">' + h + ic + '</div></div><div class="legend">' + AU_QN.map(function (q, i) { return '<span><i class="' + (i >= 8 ? 'qs' : i >= 7 ? 'qd' : '') + '" style="' + (i >= 7 ? '' : 'background:' + AU_QCOL[i]) + '"></i>' + q + '</span>'; }).join('') + '<span><i style="background:#4a453e;outline:2px solid #f4efe7;outline-offset:-2px"></i>只知道轮廓，点一下看价值</span><span><i style="background:repeating-linear-gradient(45deg,#24211e 0 3px,#34302a 3px 6px)"></i>确定是空的</span></div>';
 }
 // 开箱一开始就盖章：箱盖掀开，盖上成交、碾压或流拍。重画时按已过去的时间接着播，不重来
 function auOv() {
@@ -869,14 +876,14 @@ function auVAuc() {
     } else if (G.phase === 'cry') {
         let opts = auCryNext(), room = G.budget - G.price, l = auCryLeft(), lead = G.leader && G.leader.me, hid = v.blind && !G.lot;
         let lab = function (x, k) { return hid ? ['小加', '中加', '大加'][k] : (G.price ? '加 ' : '起拍 ') + auFmt(x); };
-        act = '<h3>' + (G.lot ? '道具拍卖：' + G.lot.name : '实时竞价') + '</h3>' + (G.lot ? '<p class="mute" style="margin:0 0 6px">' + G.lot.desc + '</p>' : '') + '<div class="price"><span class="' + (G.priceFlash ? 'bump' : '') + '">' + (G.price ? (hid ? '？？？' : auFmt(G.price)) : '等人起拍') + '</span></div><p class="mute" style="margin:4px 0 8px">' + (G.leader ? (hid ? (lead ? '你领先，价格不亮' : '有人领先，价格不亮') : '现在最高：' + G.leader.name) : '起拍价 ' + auFmt((G.lot || v).start)) + '</p><div class="cdw"><div id="au-cdbar" style="width:' + Math.min(100, l / (G.leader ? AUI_CRY_SEC : AUI_CRY_FIRST) * 100) + '%"></div></div><p class="mute" id="au-cd" style="margin:6px 0 10px">' + auCdText(l) + '</p>' +
+        act = '<h3>' + (G.lot ? '道具拍卖：' + G.lot.name : '实时竞价') + '</h3>' + (G.lot ? '<p class="mute" style="margin:0 0 6px">' + G.lot.desc + '</p>' : '') + '<div class="price"><span class="' + (G.priceFlash ? 'bump' : '') + '">' + (G.price ? (hid ? '？？？' : auFmt(G.price)) : '等人起拍') + '</span></div><p class="mute" style="margin:4px 0 8px">' + (G.leader ? (hid ? (lead ? '你领先，价格不亮' : '有人领先，价格不亮') : '现在最高：' + G.leader.name) : '起拍价 ' + auFmt((G.lot || v).start)) + '</p><div class="cdrow"><div class="bigcd' + (G.leader && l <= 3 ? ' hot' : '') + '" id="au-big">' + auBigText(l) + '</div><div class="cdw"><div id="au-cdbar" style="width:' + Math.min(100, l / (G.lot ? (G.leader ? 4 : 8) : (G.leader ? AUI_CRY_SEC : AUI_CRY_FIRST)) * 100) + '%"></div></div></div><p class="mute" id="au-cd" style="margin:6px 0 10px">' + auCdText(l) + '</p>' +
             (lead ? '<p style="margin:0;font-weight:800">你是最高价，等别人跟</p>' : '<div class="incs">' + opts.map(function (x, k) { return '<button data-a="cry" data-v="' + x + '" ' + (x <= room ? '' : 'disabled') + '>' + lab(x, k) + '</button>'; }).join('') + '</div>' +
                 '<div class="row" style="margin-top:8px"><input class="padin" type="number" id="au-cryin" inputmode="numeric" min="' + (G.price + 1) + '" placeholder="自己填一个价" style="font-size:20px;flex:1"><button class="main" data-a="cryfree">出价</button></div><p class="mute" style="margin:6px 0 0">' + (opts[0] <= room ? '想出多少出多少，要比最高价高。一口气叫到现价 4 倍直接成交。你最多能出 ' + auFmt(G.budget) : '钱不够跟了') + '</p>');
     } else act = auVRes();
     let status = G.phase === 'open' ? '开箱了' : G.shout ? (G.phase === 'info' ? '开喊前选信息，还剩 ' + G.picks + ' 次' : '喊价中') : '第 ' + G.round + ' 轮，共 ' + v.rounds + ' 轮';
-    return '<div class="ahead"><b>' + v.name + '</b><span class="tier md">' + (G.shout ? '喊价' : '每轮出价') + '</span>' + (v.blind ? '<span class="tier">不亮价</span>' : '') + '<span>' + status + '</span><button class="sp" data-a="dexopen">图鉴</button></div>' + auPickBar() + auVSeats() + '<div class="ovwrap" style="position:relative;border-radius:14px;overflow:hidden"><div id="au-boxhost">' + auVBox() + '</div>' + auOv() + '</div>' +
-        '<div class="abody"><div class="panel">' + act + '</div><div><div class="panel"><h3>你知道的</h3>' + (G.K.facts.length ? '<ul>' + G.K.facts.map(function (f, k) { return '<li class="' + (k >= (G.factSeen || 0) ? 'fadeup' : '') + '">' + f + '</li>'; }).join('') + '</ul>' : '<p class="mute" style="margin:0">还什么都不知道</p>') + '</div>' +
-        '<details style="margin-top:12px" ' + (G.phase === 'open' ? '' : 'open') + '><summary>记录</summary>' + (G.log.length ? '<ol>' + G.log.map(function (l) { return '<li>' + l + '</li>'; }).join('') + '</ol>' : '<p class="mute" style="margin:6px 0 0">还没人出价</p>') + '</details></div></div>';
+    return '<div class="ahead"><b>' + v.name + '</b><span class="tier md">' + (G.shout ? '喊价' : '每轮出价') + '</span>' + (v.blind ? '<span class="tier">不亮价</span>' : '') + '<span>' + status + '</span><button class="sp" data-a="dexopen">图鉴</button></div>' + auPickBar() + auVSeats() + '<div class="aucols"><div class="aubx"><div class="ovwrap" style="position:relative;border-radius:14px;overflow:hidden"><div id="au-boxhost">' + auVBox() + '</div>' + auOv() + '</div></div>' +
+        '<div class="abody"><div class="panel actp">' + act + '</div><div><div class="panel"><h3>你知道的</h3>' + (G.K.facts.length ? '<ul>' + G.K.facts.map(function (f, k) { return '<li class="' + (k >= (G.factSeen || 0) ? 'fadeup' : '') + '">' + f + '</li>'; }).join('') + '</ul>' : '<p class="mute" style="margin:0">还什么都不知道</p>') + '</div>' +
+        '<details style="margin-top:12px" ' + (G.phase === 'open' ? '' : 'open') + '><summary>记录</summary>' + (G.log.length ? '<ol>' + G.log.map(function (l) { return '<li>' + l + '</li>'; }).join('') + '</ol>' : '<p class="mute" style="margin:6px 0 0">还没人出价</p>') + '</details></div></div></div>';
 }
 function auVRes() {
     let G = AUG, w = G.winner, res = G.res, me = w && w.me;
