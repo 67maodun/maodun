@@ -20235,14 +20235,9 @@ async function enterExit(tab, key) {
                 if (!(await N.eval(`AUH.pos.z < ${x0} - 8`))) bad.push('按 W 你的猫没往前走');
                 await N.eval(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'e' })); true;`);
                 if (!(await until(N, `Math.hypot(AUH.pos.x - AUH.me.seat.x, AUH.pos.z - AUH.me.seat.z) < 0.6 && AUH.me.sit > 0.9`, 6000))) bad.push('按 E 没走回座位坐下');
-                // 第 2 步：走到台前竖耳朵听、用爪子量，结果写进"你知道的"，每样一次
-                const f0 = await N.eval(`AUG.K.facts.length`);
-                await N.eval(`auHallAct('ear'); true;`);
-                if (!(await until(N, `AUG.hall && AUG.hall.ear && AUG.K.facts.length === ${f0} + 1`, 12000))) bad.push('竖耳朵没走到台前出结果');
-                await N.eval(`auHallAct('meas'); true;`);
-                if (!(await until(N, `AUG.hall && AUG.hall.meas && AUG.K.facts.length === ${f0} + 2`, 8000))) bad.push('用爪子量没出结果');
-                await N.eval(`auHallAct('ear'); true;`);
-                if (await N.eval(`AUH.act`)) bad.push('竖耳朵一局只能听一次');
+                // 第 2 步：竖耳朵听和用爪子量已删（作者 12-31），按钮不该再有，翻图鉴还在
+                if (await N.eval(`!!document.querySelector('#au-hallbar [data-v="ear"], #au-hallbar [data-v="meas"]')`)) bad.push('竖耳朵听、用爪子量的按钮该删掉');
+                if (!(await N.eval(`!!document.querySelector('#au-hallbar [data-v="book"]')`))) bad.push('翻图鉴按钮该留着');
                 // 第 3 步：有人出价就举牌冒气泡，落槌盖章
                 await N.eval(`auSay(AUG.bidders[1], '加 100'); true;`);
                 if (!(await N.eval(`AUH.S.cats[1].upT === 1 && !!AUH.S.cats[1].bub`))) bad.push('有人出价该举牌冒气泡');

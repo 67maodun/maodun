@@ -1,7 +1,7 @@
 // 拍卖厅（Code1，12-19）：拍卖行的 3D 大厅。自己一个小场景和小画布，不碰主游戏的相机。
 // 你的猫坐在前排，旁边坐着 3 只 AI 猫，都戴商店外观、手里有号码牌；台上有拍卖官和箱子。
 // 能用 WASD 或方向键在厅里走，按 E 回座位。旧的点卡片界面不动，大厅放在它上面。
-// 第 2 步：竖耳朵、用爪子量、翻图鉴；第 3 步：举牌、气泡、落槌；第 4 步：细画。
+// 第 2 步：翻图鉴（竖耳朵和用爪子量 12-31 作者让删了，信息改由信息卡给）；第 3 步：举牌、气泡、落槌；第 4 步：细画。
 var AUH = null;
 const AUH_CSS = '.au.hallon{background:#1a1018;overflow:hidden;--panel:rgba(255,255,255,.5);--notebg:rgba(255,241,233,.8)}.au.hallon #au-hallhost{position:fixed;left:0;top:0;width:100%;height:100vh;margin:0;border-radius:0;z-index:0;box-shadow:none}.au.hallon .wrap{position:relative;z-index:1;background:transparent;max-width:1100px;padding-top:6px}.au.hallon header,.au.hallon #au-note,.au.hallon #au-hallbar{position:relative;z-index:2}.au.hallon header{margin:0 0 4px;gap:2px 12px}.au.hallon header h1{font-size:20px;margin:0;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.8)}.au.hallon header .money{color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.8)}.au.hallon header .money b{font-size:20px}.au.hallon header .money span{color:#ddd}.au.hallon .tabs button{padding:3px 12px;font-size:14px;background:rgba(255,255,255,.88);color:#16130f}.au.hallon .tabs button.on{background:var(--acc);color:#fff}.au.hallon .tabs button:disabled{opacity:.55}.au.hallon #au-hallbar{position:fixed;left:8px;top:80px;flex-direction:column;align-items:stretch;gap:4px;margin:0;z-index:4}.au.hallon #au-hallbar .mute{display:none}@media (max-height:520px){.au.hallon #au-hallbar{flex-direction:row;flex-wrap:wrap;max-width:58vw;top:84px}}.au.hallon #au-hallbar button{background:rgba(255,255,255,.9);color:#16130f;border-color:transparent;padding:4px 8px;font-size:13px}.au.hallon #au-view{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:min(1100px,100%);max-height:40vh;overflow-y:auto;margin:0;background:rgba(250,248,244,.5);backdrop-filter:blur(8px);border-radius:16px 16px 0 0;padding:10px 12px 14px;z-index:3}@media (max-width:640px){.au.hallon #au-view{max-height:42vh;padding:8px 8px 12px}.au.hallon #au-hallbar{top:92px;left:4px;gap:3px}.au.hallon #au-hallbar button{white-space:nowrap;font-size:11px;padding:3px 6px;opacity:.85}}.au.hallon .price{line-height:1.3;padding-top:6px}.au.hallon #au-view{padding-top:10px}.au #au-hallhost{position:relative;height:min(44vh,380px);margin:0 0 10px;border-radius:12px;overflow:hidden;background:#1a1018;box-shadow:0 6px 18px rgba(0,0,0,.25)}.au #au-hallbar{margin:0 0 6px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}.au #au-hallbar button:disabled{opacity:.4}.au #au-hallbar button.used{text-decoration:line-through}.au #au-hallbar button{padding:5px 10px;border:1px solid var(--line);background:var(--panel);border-radius:8px;font-weight:700}.au .hpad{position:fixed;right:12px;bottom:var(--hb,150px);display:none;gap:14px;align-items:flex-end;z-index:6}.au .hjoy{position:relative;width:116px;height:116px;border-radius:50%;background:rgba(255,255,255,.28);border:2px solid rgba(255,255,255,.55);pointer-events:auto;touch-action:none}.au .hjoy i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(255,255,255,.75);box-shadow:0 2px 6px rgba(0,0,0,.35)}.au .hbtn{display:flex;gap:12px;pointer-events:auto}.au .hbtn button{width:64px;height:64px;border:0;border-radius:50%;background:rgba(255,255,255,.65);font-size:18px;font-weight:800;touch-action:none}.au .hbtn .sit{background:rgba(255,226,138,.9)}@media (pointer:coarse){.au .hpad{display:flex}}';
 const AUH_OFF = 'au_hall_off';
@@ -282,7 +282,7 @@ function auHallSync() {
     host.style.display = show ? '' : 'none';
     auRoot.classList.toggle('hallon', show);
     let bar = auRoot.querySelector('#au-hallbar'); if (bar) bar.style.display = (AUG && auTab === 'auc' && typeof THREE !== 'undefined') ? '' : 'none';
-    if (bar) { ['ear', 'meas', 'book'].forEach(function (k) { let b = bar.querySelector('[data-v="' + k + '"]'); if (b) { b.disabled = !show || !AUG || AUG.phase === 'open' || auHallUsed(k) || (AUH && !!AUH.act); b.classList.toggle('used', auHallUsed(k)); } }); }
+    if (bar) { ['book'].forEach(function (k) { let b = bar.querySelector('[data-v="' + k + '"]'); if (b) { b.disabled = !show || !AUG || AUG.phase === 'open' || auHallUsed(k) || (AUH && !!AUH.act); b.classList.toggle('used', auHallUsed(k)); } }); }
     if (bar) bar.querySelector('[data-a="hall"]').textContent = auHallOff() ? '开 3D 大厅' : '关 3D 大厅';
     if (!show) { auhStop(); return; }
     if (AUH && AUH.G !== AUG) auhStop();
@@ -327,9 +327,7 @@ function auHallAct(k) {
 }
 function auhRun(k) {
     let A = AUH, S = A.S; if (!A) return;
-    A.act = { k: k, t0: performance.now(), dur: k === 'ear' ? 2600 : k === 'meas' ? 2400 : 1800, fx: [] };
-    if (k === 'ear') { for (let i = 0; i < 3; i++) { let r = new THREE.Mesh(new THREE.TorusGeometry(1, 0.12, 6, 28), new THREE.MeshBasicMaterial({ color: 0xfff1b0, transparent: true, opacity: 0 })); r.position.set(24, 11, -96); S.scene.add(r); A.act.fx.push(r); } }
-    if (k === 'meas') { let rl = new THREE.Mesh(new THREE.BoxGeometry(1, 1.1, 0.5), new THREE.MeshLambertMaterial({ color: 0xffd54f })); rl.position.set(24, 12.6, -89.6); S.scene.add(rl); A.act.fx.push(rl); let tk = []; for (let i = 0; i <= 8; i++) { let b = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.7, 0.55), new THREE.MeshBasicMaterial({ color: 0x3e2723 })); b.visible = false; b.position.set(16 + i * 2, 12.4, -89.6); S.scene.add(b); tk.push(b); } A.act.tk = tk; }
+    A.act = { k: k, t0: performance.now(), dur: 1800, fx: [] };
     if (k === 'book') { let bk = new THREE.Group(); let cov = new THREE.Mesh(new THREE.BoxGeometry(6, 8, 1.2), new THREE.MeshLambertMaterial({ color: 0x1e5fae })); bk.add(cov); let pg = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 7.2), new THREE.MeshBasicMaterial({ color: 0xfff8e1, side: THREE.DoubleSide })); pg.position.set(0, 0, 0.7); bk.add(pg); bk.userData.pg = pg; A.me.m.add(bk); bk.position.set(0, 8, 5); A.act.bk = bk; }
 }
 function auhActTick(A, S, m, t, dt) {
@@ -339,14 +337,7 @@ function auhActTick(A, S, m, t, dt) {
     let p = (performance.now() - ac.t0) / ac.dur, k = ac.k;
     A.face += (Math.PI - A.face) * Math.min(1, dt * 9);   // 转向箱子
     m.rotation.y = A.face; m.position.y = 0;
-    if (k === 'ear') {
-        ears.forEach(function (e, i) { e.rotation.z = (i ? -1 : 1) * 0.28 * Math.min(1, p * 5); e.scale.y = 1 + 0.35 * Math.min(1, p * 5); e.position.y = 12.5 + 0.8 * Math.min(1, p * 5); });
-        ac.fx.forEach(function (r, i) { let q = ((p * 2.4 - i * 0.28) % 1 + 1) % 1; let on = p * 2.4 > i * 0.28; r.visible = on; r.scale.setScalar(2 + q * 22); r.material.opacity = on ? 0.55 * (1 - q) : 0; r.rotation.y = 0; });
-    } else if (k === 'meas') {
-        let g = Math.min(1, p * 2.2); let rl = ac.fx[0]; rl.scale.x = Math.max(0.01, 16 * g); rl.position.x = 16 + 8 * g;
-        ac.tk.forEach(function (b, i) { b.visible = g > i / 8; });
-        arms.forEach(function (a) { a.rotation.x = -1.5 * Math.min(1, p * 4) + Math.sin(t * 14) * 0.05; });
-    } else if (k === 'book') {
+    if (k === 'book') {
         let bk = ac.bk; bk.position.y = 8 + Math.sin(Math.min(1, p * 2) * 1.57) * 4; bk.rotation.x = -0.25;
         bk.userData.pg.rotation.y = (p * 4 % 1) * 3.14; arms.forEach(function (a) { a.rotation.x = -1.2 * Math.min(1, p * 4); });
     }
@@ -360,9 +351,7 @@ function auhActDone(k) {
     let G = AUG, A = AUH; if (!G || !A) return; G.hall = G.hall || {}; G.hall[k] = true;
     let b = G.box, items = b.items.length;
     let txt;
-    if (k === 'ear') { let lo = Math.max(1, items - 3), hi = items + 3; txt = '听着有 ' + lo + ' 到 ' + hi + ' 件东西'; G.K.facts.push('竖耳朵：箱子里有 ' + lo + ' 到 ' + hi + ' 件东西'); }
-    else if (k === 'meas') { let occ = 0; G.occ.forEach(function (row) { row.forEach(function (v) { if (v >= 0) occ++; }); }); let tot = G.occ.length * G.occ[0].length, pc = Math.round(occ / tot * 20) * 5; txt = '量出来占了 ' + pc + '% 的格子'; G.K.facts.push('用爪子量：东西占了大约 ' + pc + '% 的格子'); }
-    else { txt = '翻开图鉴看看'; setTimeout(function () { if (typeof auCatalogOpen === 'function') auCatalogOpen(); }, 250); }
+    txt = '翻开图鉴看看'; setTimeout(function () { if (typeof auCatalogOpen === 'function') auCatalogOpen(); }, 250);
     let sp = auhBubble(txt); sp.position.set(0, 24, 0); A.me.m.add(sp); A.bub = { sp: sp, t0: performance.now() };
     if (typeof sfxPlay === 'function') sfxPlay([660, 880], 0.12, 0.06, 'sine');
     if (typeof auRender === 'function') auRender();
