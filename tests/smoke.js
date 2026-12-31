@@ -2991,15 +2991,17 @@ async function enterExit(tab, key) {
                 const r = JSON.parse(await N.eval(`(async function () {
                     let o = { fr: [] }, sl = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
                     hub.p.set(100, 0, 100); hub.vy = 0; hub.knock = null; propEquip('shoes'); keys['w'] = true;
-                    // 走着，在一蹦的不同时刻按跳：几帧内 vy 要冲到整跳的力度
+                    // 走着，在一蹦的不同时刻按跳：按下后 vy 要冲到整跳的力度。手动步进，不靠真实时间和帧率
                     for (let k = 0; k < 5; k++) {
-                        await sl(250 + k * 90);
-                        if (!hub.props.eq) propEquip('shoes'); if (hub.p.z < -60) { hub.p.set(100, 0, 100); hub.vy = 0; }
-                        if (hub.props.eq !== 'shoes') { propEquip('shoes'); }
+                        hub.p.set(100, 0, 100); hub.vy = 0; hub.knock = null; hub.bounce = null; hub.tele = null; if (hub.props.eq !== 'shoes') propEquip('shoes');   /* 每次从同一个起点走，不会一路走出地图 */
+                        keys['w'] = true; let g = 0;
+                        while (!(hub.props.autoHop === true) && g++ < 600) hubTestStep(1, 1 / 60);
+                        for (let i = 0; i < k * 5; i++) hubTestStep(1, 1 / 60);
+                        let t0 = hub.gt || 0, ok = false, f = 0;
                         window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space' }));
-                        let f = 0, ok = false; await new Promise(function (res) { function st() { f++; if ((hub.vy > 38 || (hub.props.autoHop === false && hub.vy > 8)) && hub.props.eq === 'shoes') ok = true; if (ok || f > 6) res(); else requestAnimationFrame(st); } requestAnimationFrame(st); });
+                        for (; f < 12 && !ok; f++) { hubTestStep(1, 1 / 60); if ((hub.vy > 38 || (hub.props.autoHop === false && hub.vy > 8)) && hub.props.eq === 'shoes') ok = true; }
                         o.fr.push(ok ? f : -f);
-                        await sl(1200);
+                        g = 0; while (!(hub.p.y <= 0.6 && (hub.vy || 0) <= 0) && g++ < 900) hubTestStep(1, 1 / 60);   /* 等这一跳落地 */
                     }
                     keys['w'] = false; propUnequip(true);
                     // 离台 0.16 秒内还能跳
@@ -20436,7 +20438,7 @@ async function enterExit(tab, key) {
         }
         {
             const before = A.errors.length;
-            await A.eval(`${HIDE} delete gState.modeIntroShown.cake; selectGameMode('cake'); cakeBegin(); true;`);
+            await A.eval(`${HIDE} delete gState.modeIntroShown.cake; delete gState.tutSeen.cake; selectGameMode('cake'); cakeBegin(); true;`);
             await W(1500);
             const t = await A.eval(MODAL);
             await A.eval(CLICK_OK); await W(300);

@@ -130,7 +130,7 @@
             let R = MODE_RULES[key]; if (!R) return;
             // 大厅里随时能点：有教程的模式（寻宝，还有登记过的）规则卡片上多一个「重播教程」
             if (!fromStart && !isPlaying && !gState.tutorial && (key === 'hunt' || (typeof TUT_PLAYERS !== 'undefined' && TUT_PLAYERS[key])) && typeof tutReplay === 'function') {
-                showSysModal(R.title + ' · 规则', rulesHtml(key), [{ label: '重播教程', color: '#00897b', onClick: function () { setTimeout(function () { tutReplay(key); }, 100); } }, { label: '知道了' }]);
+                showSysModal(R.title + ' · 规则', rulesHtml(key), [{ label: '知道了' }, { label: '重播教程', color: '#00897b', onClick: function () { setTimeout(function () { tutReplay(key); }, 100); } }]);
                 return;
             }
             introPush(R.title + ' · 规则', rulesHtml(key));
