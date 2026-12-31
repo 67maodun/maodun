@@ -43,6 +43,16 @@ function simGame(site, strat, nCards) {
     return { won: !!leader.me, paid: price, total: res.total, entry: site.entry, est: est };
 }
 `);
+if (process.argv[4] === 'calib') {
+    run('AU_SITES').forEach(function (site) {
+        if (only && only.indexOf(site.key) < 0) return;
+        ctx.__s = site; let P = 0, T = 0, E = 0, w = 0;
+        for (let k = 0; k < N; k++) { const r = run('simGame(__s,"minraise",0)'); if (r.won) { w++; P += r.paid; T += r.total; E += r.entry; } }
+        const r0 = -0.02, sc = (T - E * (1 + r0)) / (P * (1 + r0));
+        console.log(site.key, 'pm', sc.toFixed(3), '现在回报', ((T - P - E) / (P + E) * 100).toFixed(1) + '%');
+    });
+    process.exit(0);
+}
 const strats = [['always-high', 'high', 0], ['min-raise', 'minraise', 0], ['random', 'random', 0], ['clue-self-est(2张)', 'est', 2], ['clue-self-est(全部)', 'est', 9]];
 const rows = [];
 run('AU_SITES').forEach(function (site, si) {
@@ -54,8 +64,11 @@ run('AU_SITES').forEach(function (site, si) {
             ctx.__r = null; const r = run('simGame(__s,"' + st[1] + '",' + st[2] + ')');
             if (r.won) { w++; paid += r.paid; got += r.total; ent += r.entry; if (r.total < r.paid) loss++; }
         }
+        (global.AGG = global.AGG || {})[st[0]] = global.AGG[st[0]] || { paid: 0, got: 0, ent: 0, w: 0, loss: 0, n: 0 }; const ag = global.AGG[st[0]]; ag.paid += paid; ag.got += got; ag.ent += ent; ag.w += w; ag.loss += loss; ag.n += N;
         const ret = paid + ent > 0 ? (got - paid - ent) / (paid + ent) : 0;
         line.push((ret * 100).toFixed(1) + '% 赢' + (w / N * 100).toFixed(0) + '% 亏' + (w ? (loss / w * 100).toFixed(0) : '-') + '%');
     });
     console.log(line.join(' | '));
 });
+
+console.log('AGG ' + JSON.stringify(global.AGG));

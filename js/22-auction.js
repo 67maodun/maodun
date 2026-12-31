@@ -280,21 +280,22 @@ const AU_ITEMS = (function () {
 const AU_BY_ID = (function () { let m = {}; AU_ITEMS.forEach(function (i) { m[i.id] = i; }); return m; })();
 // 箱子里一件东西的名字：升过品的前面加个升字
 function auEName(e) { return (e.up ? '升' : '') + AU_BY_ID[e.id].name; }
+// pm：AI 出价的整体倍数，用 tools/auction-self-play.js 对打量出来的，让「总加最小」的收益率落在 0 附近。
 // 场次。bid: shout 喊价 / round 每轮出价；blind 不亮价
 const AU_SITES = [
-    { key: 'flea', cnt: [6, 9], lo: 500, name: '跳蚤市场', bid: 'shout', tier: '低', need: 0, entry: 0, maxVal: 8000, maxQ: 3, start: 40, steps: [50, 100, 200], info: [0, 0], crush: 0 },
-    { key: 'junk', cnt: [8, 11], lo: 1000, name: '废品回收场', bid: 'shout', tier: '低', need: 800, entry: 80, maxVal: 15000, maxQ: 4, start: 120, steps: [100, 200, 500], info: [0], crush: 0 },
-    { key: 'normal', cnt: [14, 18], lo: 5000, name: '普通拍卖会', bid: 'shout', tier: '中', need: 4000, entry: 400, maxVal: 50000, maxQ: 4, start: 400, steps: [500, 1000, 2000], info: [0, 0, 0], crush: 0 },
-    { key: 'fast', cnt: [15, 20], lo: 10000, name: '快拍场', bid: 'shout', tier: '中', need: 20000, entry: 2000, maxVal: 100000, maxQ: 5, rounds: 1, info: [1], crush: 0 , start: 2000},
-    { key: 'blind', cnt: [16, 22], lo: 10000, name: '盲盒场', bid: 'shout', blind: true, tier: '中', need: 40000, entry: 4000, maxVal: 200000, maxQ: 5, rounds: 3, info: [], crush: 2.5 , start: 2000},
-    { key: 'antique', cnt: [18, 24], lo: 50000, name: '古董场', bid: 'shout', tier: '中高', need: 100000, entry: 10000, maxVal: 500000, maxQ: 5, rounds: 4, info: [1, 3], crush: 2 , start: 10000},
-    { key: 'jewel', cnt: [20, 27], lo: 100000, name: '珠宝场', bid: 'shout', tier: '中高', need: 200000, entry: 20000, maxVal: 1000000, maxQ: 6, rounds: 4, info: [2, 3], crush: 2 , start: 20000},
-    { key: 'lux', cnt: [36, 46], lo: 600000, name: '豪华拍卖会', bid: 'shout', tier: '高', need: 1000000, entry: 100000, maxVal: 2500000, maxQ: 6, rounds: 4, info: [1, 2, 3], crush: 1.8 , start: 100000},
-    { key: 'black', cnt: [40, 50], lo: 1200000, name: '黑市', bid: 'shout', blind: true, tier: '极高', need: 3000000, entry: 300000, maxVal: 3500000, maxQ: 6, rounds: 5, info: [3], crush: 1.6 , start: 200000},
-    { key: 'night', cnt: [42, 52], lo: 1800000, name: '传说夜场', bid: 'shout', blind: true, tier: '极高', need: 4000000, entry: 400000, maxVal: 4500000, maxQ: 6, rounds: 5, info: [1, 3, 5], crush: 1.5 , start: 300000},
+    { key: 'flea', cnt: [6, 9], lo: 500, name: '跳蚤市场', bid: 'shout', tier: '低', need: 0, entry: 0, maxVal: 8000, maxQ: 3, start: 40, steps: [50, 100, 200], info: [0, 0], crush: 0, pm: 1.1 },
+    { key: 'junk', cnt: [8, 11], lo: 1000, name: '废品回收场', bid: 'shout', tier: '低', need: 800, entry: 80, maxVal: 15000, maxQ: 4, start: 120, steps: [100, 200, 500], info: [0], crush: 0, pm: 1.23 },
+    { key: 'normal', cnt: [14, 18], lo: 5000, name: '普通拍卖会', bid: 'shout', tier: '中', need: 4000, entry: 400, maxVal: 50000, maxQ: 4, start: 400, steps: [500, 1000, 2000], info: [0, 0, 0], crush: 0, pm: 1.17 },
+    { key: 'fast', cnt: [15, 20], lo: 10000, name: '快拍场', bid: 'shout', tier: '中', need: 20000, entry: 2000, maxVal: 100000, maxQ: 5, rounds: 1, info: [1], crush: 0 , start: 2000, pm: 1.352 },
+    { key: 'blind', cnt: [16, 22], lo: 10000, name: '盲盒场', bid: 'shout', blind: true, tier: '中', need: 40000, entry: 4000, maxVal: 200000, maxQ: 5, rounds: 3, info: [], crush: 2.5 , start: 2000, pm: 1.346 },
+    { key: 'antique', cnt: [18, 24], lo: 50000, name: '古董场', bid: 'shout', tier: '中高', need: 100000, entry: 10000, maxVal: 500000, maxQ: 5, rounds: 4, info: [1, 3], crush: 2 , start: 10000, pm: 1.414 },
+    { key: 'jewel', cnt: [20, 27], lo: 100000, name: '珠宝场', bid: 'shout', tier: '中高', need: 200000, entry: 20000, maxVal: 1000000, maxQ: 6, rounds: 4, info: [2, 3], crush: 2 , start: 20000, pm: 1.183 },
+    { key: 'lux', cnt: [36, 46], lo: 600000, name: '豪华拍卖会', bid: 'shout', tier: '高', need: 1000000, entry: 100000, maxVal: 2500000, maxQ: 6, rounds: 4, info: [1, 2, 3], crush: 1.8 , start: 100000, pm: 1.301 },
+    { key: 'black', cnt: [40, 50], lo: 1200000, name: '黑市', bid: 'shout', blind: true, tier: '极高', need: 3000000, entry: 300000, maxVal: 3500000, maxQ: 6, rounds: 5, info: [3], crush: 1.6 , start: 200000, pm: 1.059 },
+    { key: 'night', cnt: [42, 52], lo: 1800000, name: '传说夜场', bid: 'shout', blind: true, tier: '极高', need: 4000000, entry: 400000, maxVal: 4500000, maxQ: 6, rounds: 5, info: [1, 3, 5], crush: 1.5 , start: 300000, pm: 1.268 },
     // 限时场次：只在 AU_TIMED 里写的时间开。黄金场金色多，土豪夜红色多、升品机会翻倍
-    { key: 'gala', cnt: [38, 48], lo: 900000, name: '金闪闪场', bid: 'shout', tier: '高', need: 1500000, entry: 150000, maxVal: 3000000, maxQ: 6, rounds: 4, info: [1, 2, 3], crush: 1.8, timed: true , start: 150000},
-    { key: 'royal', cnt: [44, 56], lo: 2800000, name: '土豪夜', bid: 'shout', blind: true, tier: '最高', need: 6000000, entry: 600000, maxVal: 5600000, maxQ: 6, rounds: 5, info: [1, 3, 5], tp: 1, crush: 1.5, timed: true, upMul: 2 , start: 500000}
+    { key: 'gala', cnt: [38, 48], lo: 900000, name: '金闪闪场', bid: 'shout', tier: '高', need: 1500000, entry: 150000, maxVal: 3000000, maxQ: 6, rounds: 4, info: [1, 2, 3], crush: 1.8, timed: true , start: 150000, pm: 1.117 },
+    { key: 'royal', cnt: [44, 56], lo: 2800000, name: '土豪夜', bid: 'shout', blind: true, tier: '最高', need: 6000000, entry: 600000, maxVal: 5600000, maxQ: 6, rounds: 5, info: [1, 3, 5], tp: 1, crush: 1.5, timed: true, upMul: 2 , start: 500000, pm: 1.04 }
 ];
 function auSite(key) { return AU_SITES.filter(function (s) { return s.key === key; })[0]; }
 function auRng(seed) { let a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
