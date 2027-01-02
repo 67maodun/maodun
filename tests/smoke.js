@@ -3600,16 +3600,26 @@ async function enterExit(tab, key) {
                         for (let j = 0; j < 90; j++) { camera.rotation.set(rx, ry, 0); camera.updateMatrixWorld(); townCamera(P, 1 / 60); camera.rotation.copy(town.userEuler); if (j < 89) camera.updateMatrixWorld(); }
                         camera.rotation.set(rx, ry, 0); camera.updateMatrixWorld(); townCamera(P, 1 / 60); camera.updateMatrixWorld(); camera.updateProjectionMatrix();
                         let c = camera.position, ok = town.body.visible, ys = [];
-                        [0.5, 5.5, 11].forEach(function (h) {
+                        [0.5, 5.5, 12].forEach(function (h) {
                             let t = [P.p.x - c.x, P.p.y + h - c.y, P.p.z - c.z];
-                            if (h > 1 && townRay([c.x, c.y, c.z], t, camList, 0) < 0.999) { ok = false; o.why = 'occ' + h; }   // 猫身上这点和镜头之间有东西挡着
+                            if (h > 1 && townRay([c.x, c.y, c.z], t, camList, 0) < 0.999) { ok = false; o.why = 'occ' + h + JSON.stringify(camList.filter(function (q) { return townRay([c.x, c.y, c.z], t, [q], 0) < 0.999; })); }   // 猫身上这点和镜头之间有东西挡着
                             V.set(P.p.x, P.p.y + h, P.p.z).project(camera); if (Math.abs(V.x) > 0.97 || Math.abs(V.y) > 0.97 || V.z > 1) { ok = false; o.why = 'scr' + h + ' ' + V.x.toFixed(2) + ' ' + V.y.toFixed(2) + ' ' + V.z.toFixed(2); } ys.push(V.y);
                         });
                         if (!ok) { camBad++; o.camInfo = [k, P.p.x | 0, P.p.z | 0, town.camOff, o.why, [c.x | 0, c.y | 0, c.z | 0], [rx, ry]]; }
                         worst = Math.max(worst, (ys[2] - ys[0]) / 2);
                         camera.rotation.copy(town.userEuler);
                     }
-                    o.camOk = camBad === 0 && hits > 60; o.camBig = worst < 0.62;   /* 贴四面墙、转各个方向：猫身上三个点都在画面里、没被挡，猫最多占画面高度六成 */
+                    o.camOk = camBad === 0 && hits > 60; o.camBig = worst < 0.5;   /* 贴四面墙、转各个方向：猫身上三个点都在画面里、没被挡，猫最多占画面高度六成 */
+                    // 空地上正常走：猫身（脚到耳朵）占屏幕高度 25% 到 35%；离墙后镜头平滑回来，不是一帧跳回
+                    reset(0, 240); town.camOff = 0; town.camK = 1; camera.rotation.set(-0.2, 0, 0); camera.updateMatrixWorld();
+                    for (let j = 0; j < 90; j++) { camera.rotation.set(-0.2, 0, 0); camera.updateMatrixWorld(); townCamera(P, 1 / 60); camera.rotation.copy(town.userEuler); }
+                    camera.rotation.set(-0.2, 0, 0); camera.updateMatrixWorld(); townCamera(P, 1 / 60); camera.updateMatrixWorld();
+                    { let a = new THREE.Vector3(P.p.x, 0, P.p.z).project(camera), b2 = new THREE.Vector3(P.p.x, 12, P.p.z).project(camera), fr = (b2.y - a.y) / 2; o.camSize = fr >= 0.25 && fr <= 0.35; o.camFr = fr; }
+                    camera.rotation.copy(town.userEuler);
+                    { let wb = town.world.boxes[0]; reset(wb.x0 - 3.2, (wb.z0 + wb.z1) / 2); town.camOff = 0; town.camK = 1; for (let j = 0; j < 60; j++) { camera.rotation.set(-0.2, 1.571, 0); camera.updateMatrixWorld(); townCamera(P, 1 / 60); camera.rotation.copy(town.userEuler); } let offNear = town.camOff;
+                      reset(0, 240); camera.rotation.set(-0.2, 1.571, 0); camera.updateMatrixWorld(); townCamera(P, 1 / 60); camera.rotation.copy(town.userEuler); let offNext = town.camOff;
+                      for (let j = 0; j < 90; j++) { camera.rotation.set(-0.2, 1.571, 0); camera.updateMatrixWorld(); townCamera(P, 1 / 60); camera.rotation.copy(town.userEuler); }
+                      o.camSmooth = Math.abs(offNear) > 0.3 && Math.abs(offNext) > Math.abs(offNear) * 0.6 && Math.abs(town.camOff) < 0.05; o.camSm = [offNear, offNext, town.camOff]; }
                     // 最高楼 40 米，楼顶有猫盾
                     let top = town.world.roofs.reduce(function (a, q) { return Math.max(a, q.y); }, 0) / U; o.tall = Math.abs(top - 40) < 1 && !!town.cat67 && Math.abs(town.cat67.position.y - top * U) < 0.01;
                     o.chunk = townChunkActive(0, 0) && townChunkActive(-1, -1) && !townChunkActive(1, 0) && townChunkOf(-1, 5).cx === -1 && townChunkOf(0, 0).cx === 0;
@@ -3628,7 +3638,7 @@ async function enterExit(tab, key) {
                     o.fpsInfo = JSON.stringify(dist);
                     townExit(); o.exit = town === null && !scene.children.some(function (c) { return c === undefined; });
                     return JSON.stringify(o); })()`));
-                Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('TW1 ' + k + ' 不对' + (k === 'fps' ? ' ' + r.fpsInfo : '') + (k === 'camOk' && r.camInfo ? ' ' + JSON.stringify(r.camInfo) : '')); });
+                Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('TW1 ' + k + ' 不对' + (k === 'fps' ? ' ' + r.fpsInfo : '') + (k === 'camOk' && r.camInfo ? ' ' + JSON.stringify(r.camInfo) : '') + (k === 'camSize' ? ' ' + r.camFr : '') + (k === 'camSmooth' ? ' ' + JSON.stringify(r.camSm) : '')); });
             }
             if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
             await N.close();

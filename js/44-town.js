@@ -7,7 +7,7 @@
         const TOWN_HALF = 100 * TOWN_U;                 // 初始区域 200x200 米，半边 600 单位
         const TOWN_CHUNK = 100 * TOWN_U;                // 分块 100x100 米，初始区域是中心四块
         const TOWN_CFG = { walk: 30, run: 46, accel: 10, brake: 14, airCtl: 0.55, jumpV: 42, grav: 125, cut: 0.5, coyote: 0.1, buffer: 0.12,
-            radius: 3, height: 11, camMin: 16, camGood: 28, step: 2.7, turn: 16, head: 9 };
+            radius: 3, height: 11, camMin: 16, camGood: 24, step: 2.7, turn: 16, head: 9 };
         // 主路网按 800x800 米一次定死（米）：十字主路宽 12，两条次路在 ±60、宽 8，外环在 ±300、宽 12。
         // 初始区域只画用得到的那一段；以后扩建只填块，不改路。
         const TOWN_ROADS = {
@@ -254,7 +254,7 @@
         // 镜头：从头部沿鼠标方向往后、往上退；碰到楼或树冠就收近，收到最小距离后不再近，
         // 改成抬高、并把镜头朝向慢慢转到对准猫（挤得越紧越对准），所以猫整只都在画面里。鼠标设的朝向存着，画完还原。
         function townCamera(P, dt) {
-            let C = TOWN_CFG, dir0 = chaseCamDir(), back = 40, up = 6;
+            let C = TOWN_CFG, dir0 = chaseCamDir(), back = 30, up = 5;
             town.userEuler = camera.rotation.clone();
             let hx = P.p.x, hy = P.p.y + C.head, hz = P.p.z, list = town.world.boxes.concat(town.world.camBoxes);
             let rot = function (off) { let c = Math.cos(off), s = Math.sin(off); return { x: dir0.x * c + dir0.z * s, y: dir0.y, z: -dir0.x * s + dir0.z * c }; };
