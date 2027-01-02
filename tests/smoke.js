@@ -68,7 +68,11 @@ const W = (ms) => new Promise((r) => setTimeout(r, ms));
 // 等条件成立（表达式在页面里算），不靠固定等待
 async function until(T, expr, ms) {
     const t0 = Date.now();
-    while (Date.now() - t0 < (ms || 10000)) { if (await T.eval(`!!(${expr})`)) return true; await W(80); }
+    while (Date.now() - t0 < (ms || 10000)) {
+        try { if (await T.eval(`!!(${expr})`)) return true; }
+        catch (e) { if (!/navigated or closed|Execution context was destroyed|Cannot find context|Target closed/i.test(String(e && e.message || e))) throw e; }   // 页面正在刷新或跳转，语句撞上了：等一下接着问，不算脚本出错
+        await W(80);
+    }
     return false;
 }
 // 触屏猫盾工业：从大厅点开始进工业，等玩法选择卡片出来点硬核，再等卡片消失（机器慢时卡片出得晚，不能固定等）
