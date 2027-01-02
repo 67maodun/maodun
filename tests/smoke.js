@@ -3060,7 +3060,7 @@ async function enterExit(tab, key) {
                     o.egg = !!achState().eggs['发电机'];
                     { let tw = performance.now(); while (CATPOWER.glowA <= 0.01 && performance.now() - tw < 30000) await sl(100); } o.screen = CATPOWER.glowA > 0.01 && CATPOWER.glowA <= 0.2 && parseFloat(document.getElementById('hub-glow').style.opacity) > 0;
                     // 联机字段
-                    let nf = catPowerNetFields(); o.net = !!nf && nf.length === 3 && nf[2] > 0 && NET_PROTO === 26;
+                    let nf = catPowerNetFields(); o.net = !!nf && nf.length === 3 && nf[2] > 0 && NET_PROTO === 27;
                     // 关亮度
                     catGlowToggle(); { let tw = performance.now(); while (CATPOWER.glowA >= 0.03 && performance.now() - tw < 30000) await sl(100); } o.off = CATPOWER.glowA < 0.03; catGlowToggle();
                     // 停手慢慢暗
