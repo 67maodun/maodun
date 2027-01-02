@@ -1406,12 +1406,15 @@ function towerBoardClose() { document.getElementById('tower-board').classList.ad
             },
             spawns: function (g, n) {
                 let out = [];
-                for (let i = 0; i < n; i++) out.push({ x: (i - (n - 1) / 2) * 6, z: 70, y: 0, facing: Math.PI / 2 });
+                // 开局朝第一、二块台子中间看（以前固定朝 +x，第一跳的台子在侧前方，镜头对着柱子和白墙，不知道往哪跳）
+                let s1 = g.steps && g.steps[1], s2 = g.steps && g.steps[2], fc = Math.PI / 2;
+                if (s1 && s2) fc = Math.atan2(-((s1.x + s2.x) / 2 - 0), -((s1.z + s2.z) / 2 - 70)) - Math.PI;
+                for (let i = 0; i < n; i++) out.push({ x: (i - (n - 1) / 2) * 6, z: 70, y: 0, facing: fc });
                 return out;
             },
             initActor: function (g, a) { a.best = 0; a.si = 0; a.skill = Math.random(); a.pauseT = 0; a.cp = 0; a.falls = 0; a.cpWarned = false; },
             speedMul: function (g, a) { return a.isPlayer || a.netId ? 1 : 0.62 + a.skill * 0.22; },   // AI 别比人快太多
-            camYaw: function () { return -Math.PI / 2; },   // 塔是逆时针往上盘的，开局朝 +x 看第一块
+            camYaw: function (g) { return g.me.facing + Math.PI; },   // 开局朝第一、二块台子看，方向在 spawns 里算
             groundAt: function (g, x, z, prevY) {
                 let best = -1e9;
                 g.steps.forEach(function (s) {

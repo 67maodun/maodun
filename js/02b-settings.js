@@ -260,7 +260,7 @@ function setKeyResetAll() { keyResetAll(); setMsg = '全部恢复了'; setRender
 function setTabHtml(t) {
     let touchOn = gState.control === 'pad';
     if (t === '声音') {
-        return setBuiltinRow('总音量', 'set-volMaster') + setBuiltinRow('音乐', 'set-volMusic') + setBuiltinRow('音效', 'set-volSfx') + setBuiltinRow('语音，别人说话', 'set-volVoice') +
+        return (audioMuted() ? '<div style="font-size:13px; color:#c62828; padding:4px 0 6px;">现在是静音，下面的音量都暂时听不到</div>' : '') + setBuiltinRow('总音量', 'set-volMaster') + setBuiltinRow('音乐', 'set-volMusic') + setBuiltinRow('音效', 'set-volSfx') + setBuiltinRow('队友语音音量', 'set-volVoice') +
             setRow('静音', setToggle('set-mute', audioMuted(), '静音', '有声')) + setRow('切走窗口时静音', setToggle('set-muteBg', !!SETTINGS.muteBg, '开', '关')) +
             '<div style="font-size:12px; color:#888; padding:4px 0 6px;">' + kTxt('按 <b>' + keyShow(keyOf('all', 'mute')) + '</b> 一键静音，再按恢复。', '电脑上按键盘能一键静音。') + '</div>' + setRegRows('声音');
     }

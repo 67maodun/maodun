@@ -3397,6 +3397,27 @@ async function enterExit(tab, key) {
             await N.close();
             report('BK1 竞技按键：空格跳、左键普攻、Q E 技能', bad.length === 0, bad.join(' / '));
         }
+        if (want('TWC1')) {
+            // TWC1 爬塔出生镜头：换十个种子，开局镜头朝向跟「出生点到第一块台子」的夹角都在 15 度以内，不再对着柱子
+            const bad = [];
+            const N = await openTab(chrome, url);
+            await N.eval(`nav('screen-lobby'); true;`);
+            if (!(await until(N, `typeof nmBegin === 'function'`, 30000))) bad.push('没加载');
+            else {
+                const r = JSON.parse(await N.eval(`(function () {
+                    let out = [];
+                    for (let sd = 1; sd <= 10; sd++) {
+                        nmBegin('tower', [{ id: gState.id }], gState.id, sd * 7, { kind: 'solo' });
+                        let s1 = nm.steps[1], p = nm.me.p, yaw = camera.rotation.y, fx = -Math.sin(yaw), fz = -Math.cos(yaw), dx = s1.x - p.x, dz = s1.z - p.z, d = Math.hypot(dx, dz) || 1;
+                        out.push(+(Math.acos(Math.max(-1, Math.min(1, (fx * dx + fz * dz) / d))) * 180 / Math.PI).toFixed(0)); nmExit();
+                    }
+                    return JSON.stringify(out); })()`));
+                r.forEach(function (a, i) { if (a > 15) bad.push('种子 ' + (i + 1) * 7 + ' 夹角 ' + a + ' 度'); });
+            }
+            if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
+            await N.close();
+            report('TWC1 爬塔出生镜头朝着第一块台子', bad.length === 0, bad.join(' / '));
+        }
         if (want('GL1')) {
             // GL1 眼镜对准眼睛：每种表情、眼镜和墨镜，镜片中心离脸贴图上眼睛的位置不超过 0.3（脸片 4.2 宽，约 4.5 像素）；两种眼镜都戴得上
             const bad = [];
