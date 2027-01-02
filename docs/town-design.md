@@ -73,3 +73,27 @@ Code2 提供给 Code1 的：`econCan(pid, 动作)`（比如体力为 0 还能不
 1. 阶段 0 丑版要不要就带猫盾身体，还是方块（我倾向方块，按规矩）。
 2. 爬塔那种「爬墙」是按住前进贴墙爬，还是要有落脚点才能爬。我倾向贴墙爬，省事。
 3. 小车是阶段 1 做还是等阶段 2。
+
+
+## 九 作者和 Code2 定下的（2027-01-02，以这一节为准，上面有冲突的按这里）
+**地图**：先 200x200，从一开始按 800x800 规划，是未来大地图的一个正式区域；道路和区域连接提前规划，分区加载，以后扩建不重写。第一版：建筑 12 到 16 栋，能进 5 到 8 栋，最高 40 米，NPC 8 到 12 个，公交站 2 个一条线，隐藏星星 10 个，纯娱乐彩蛋 3 到 5 个，玩家住宅 1 栋，水域 1 片。建筑必须能爬，屋顶可探索，保留通往未来区域的路，少量敬请期待。手机稳定 30 帧，从最高楼往下看也要测性能。扩建顺序：200 丑版，400 基础，800 正式初版，以后 1600。
+**角色**：阶段 0 直接用猫盾身体，不用方块猫。复用现有模型和动画，保留碰撞体，不加尾巴，NPC 也是猫盾身体。建筑道路环境可以先用方块。
+**攀爬**：自由攀爬，几乎所有固定物体都能爬。靠墙长按空格 0.2 秒开始爬，W S 上下，A D 横向，Shift 加速，再按空格跳离，到顶自动翻上去。不耗体力，无摔落伤害，支持绕建筑外角。手机用摇杆加跳跃键，不加攀爬按钮。阶段 0 先做平墙、转角、翻顶、跳离，攀爬动画以后补。
+**小车**：阶段 0 后半就做一辆测试车，因为车影响路宽、转弯半径和建筑间距。免费召唤，不要车库，同时只有一辆，模型不用精细。
+**阶段**：
+- 0A 地图、移动、跳跃、镜头（猫盾身体）。
+- 0B 攀爬、建筑碰撞。
+- 0C 一辆测试车：驾驶、上下车、召唤。阶段 0 还带 Code2 的一个职业工位和 `econEarn`（钱和体力小桩在 `js/44-town-econ.js`，我的文件排在它前面）。
+- 1 Code1 做完整 200（建筑、屋顶、水域、NPC 走路、星星彩蛋、镜头），Code2 同时做钱、体力、5 个经济职业、手机、商店数据；正式车辆购买和车型界面在这一阶段。
+- 2 Code2 做 NPC 买东西、房屋家具、休闲职业；Code1 做公交（多人乘坐同步放联机）和水域。
+- 3 隐藏内容、水下、扩建 400。
+- 4 联机。
+作者强调：丑版可以丑，基础手感不能糊弄。
+
+**和 Code2 对齐的接口**（两边都认）：
+- 存档 `gState.town`：我写 `pos`、`veh`（`owned`、`out`）、`found`（`stars`、`eggs`、`shops`）、`bus`，其中 pos、veh 放 pub；Code2 写 `money`（整数）、`stamina {cur,max,n,day}`、`jobs {id:{lv,xp}}`、`bag {物品id:数量}` 加 `bagSize`、`house {id,lv,furniture}`、`phone {apps}`、`shopsUnlocked`。
+- Code1 提供：`townPlayerPos`、`townNearest`、`townNpcs`、`townShopAt(建筑id)` 返回店 id（格式 `shop:N`）、`townWorkspot(职业id)` 返回 `{buildingId,x,z,ry}`、`townDoor`、`townVehicle`、`townAddFound(kind,id)`、`townEmit`。玩家走进店门口范围时调 `townAddFound('shop', 店id)`，写 `found.shops`，Code2 订阅事件把店加进手机和 `shopsUnlocked`（第 7 条现实里找到才解锁）。
+- Code2 提供：`econEarn(pid, gross, cost)` 返回实际净收益（体力公式在里面）、`econSpend(pid, n)`、`econBalance(pid)` 仅本人、`econTick(world, dt)`、`npcThink(world, npcId, dt)` 返回去哪买什么、`econBuy(pid, 'veh', 车型)` 返回成败，成功了我往 `veh.owned` 里加，价格表 `TOWN_PRICE['veh:车型']`，自行车滑板车 0。
+- `econCan(pid, 'work')` 永远可以：体力为 0 还能干活，速度、操作、售价都不变，只有净收益按公式变少。所以我的移动和画面不能因为体力 0 变慢。
+- 事件总线：Code2 订阅 `enterShop`、`bought`、`rideBus`、`climbRoof`；Code2 发 `earned`、`spent`、`levelUp`，我可以订。
+- 两页合并时以本页为主，Code2 的经济部分（水龙头水槽、防通胀、`tools/town-econ-sim.js`）拷成一节。
