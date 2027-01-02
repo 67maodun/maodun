@@ -8,9 +8,14 @@
         // 音量走 bgm.master（0.42 乘 audioVol('music')），BGM_ENABLED 开关照旧。
         const BGM_STYLES = {
             // 大厅、乐园、密室：慢，轻，C 大调五声
+            // 四段共 32 小节，约一分半才回头：A 主题、A' 加钢琴琶音、B 走到 F 和 Dm 换色、A'' 收回来，B 段旋律换成木琴
             calm: { bpm: 88, sc: [0, 2, 4, 7, 9], root: 60, md: 0.32, ml: [3, 6], mw: 'triangle', bw: 'triangle', bq: 420, mq: 2200,
-                prog: [[48, [0, 4, 7]], [45, [0, 3, 7]], [41, [0, 4, 7]], [43, [0, 4, 7]]], bass: '1.....2.1.....3.',
-                k: 'o.......o.......', s: '................', h: '................', sh: 'x.x.x.x.x.x.x.x.' },
+                prog: [[48, [0, 4, 7]], [45, [0, 3, 7]], [41, [0, 4, 7]], [43, [0, 4, 7]], [48, [0, 4, 7]], [45, [0, 3, 7]], [41, [0, 4, 7]], [43, [0, 4, 7]],
+                       [48, [0, 4, 7]], [45, [0, 3, 7]], [41, [0, 4, 7]], [43, [0, 4, 7]], [48, [0, 4, 7]], [45, [0, 3, 7]], [41, [0, 4, 7]], [43, [0, 4, 7]],
+                       [41, [0, 4, 7]], [43, [0, 4, 7]], [40, [0, 3, 7]], [45, [0, 3, 7]], [38, [0, 3, 7]], [43, [0, 4, 7]], [48, [0, 4, 7]], [48, [0, 4, 7]],
+                       [41, [0, 4, 7]], [43, [0, 4, 7]], [40, [0, 3, 7]], [45, [0, 3, 7]], [38, [0, 3, 7]], [43, [0, 4, 7]], [48, [0, 4, 7]], [43, [0, 4, 7]]],
+                bass: '1.....2.1.....3.', arp: '1.2.3.2.1.2.3.2.', marBars: [16, 24],
+                k: 'o.......o.......', s: '................', h: '..............o.', sh: 'x.x.x.x.x.x.x.x.' },
             // 猫盾追逃没人追：A 小调，更暗更稀
             nightcalm: { bpm: 72, sc: [0, 3, 5, 7, 10], root: 57, md: 0.26, ml: [3, 7], mw: 'sine', bw: 'triangle', bq: 380, mq: 1800,
                 prog: [[45, [0, 3, 7]], [41, [0, 4, 7]], [48, [0, 4, 7]], [43, [0, 4, 7]]], bass: '1.......2.......',
@@ -59,6 +64,16 @@
             o.connect(g); g.connect(dest); o.start(t); o.stop(t + len + 0.05);
             if (log) log.push({ t: t, v: name, f: f });
         }
+        // 钢琴和木琴：一个音一下敲出来就衰减，不是一直拉长的电子音。钢琴是三角波加高八度正弦，拖得长；木琴是正弦加四倍频，很短
+        function bgmPluck(B, kind, f, t, peak, log) {
+            let ctx = B.ctx, piano = kind === 'piano', len = piano ? 1.3 : 0.4, dest = piano ? B.padLP : B.melLP;
+            [[f, 'triangle', 1], [f * (piano ? 2 : 4), 'sine', piano ? 0.35 : 0.3]].forEach(function (x) {
+                let o = ctx.createOscillator(), g = ctx.createGain(); o.type = x[1]; o.frequency.setValueAtTime(x[0], t);
+                g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak * x[2], t + 0.006); g.gain.exponentialRampToValueAtTime(0.0005, t + len * (x[2] < 1 ? 0.6 : 1));
+                o.connect(g); g.connect(dest); o.start(t); o.stop(t + len + 0.05);
+            });
+            if (log) log.push({ t: t, v: kind, f: f });
+        }
         function bgmHit(B, t, kind, amp, log) {
             let ctx = B.ctx, g = ctx.createGain();
             if (kind === 'kick') {
@@ -82,7 +97,7 @@
         function bgmSchedStep(B, id, t, log) {
             let st = BGM_STYLES[id], S = B.S, ctx = B.ctx;
             if (S.style !== id) { S.style = id; S.step = 0; S.melEnd = 0; S.deg = st.sc.length; }
-            let sd = 60 / st.bpm / 4, k = S.step % 16, bar = Math.floor(S.step / 16), ch = st.prog[bar % 4], rng = S.rng;
+            let sd = 60 / st.bpm / 4, k = S.step % 16, bar = Math.floor(S.step / 16), ch = st.prog[bar % st.prog.length], rng = S.rng;
             // 低音线
             let bc = st.bass.charAt(k);
             if (bc !== '.') {
@@ -95,6 +110,10 @@
                 ch[1].forEach(function (iv, i) {
                     bgmVoice(B, B.padLP, 'triangle', bgmFreq(ch[0] + 12 + iv + (i === 2 ? 0 : 0)), t + i * 0.012, sd * 15, 0.024, 0.35, log, 'pad');
                 });
+            }
+            // 钢琴琶音：第二段起每个八分音符弹一个和弦音，第一遍主题里不弹，听着有层次
+            if (st.arp && st.arp.charAt(k) !== '.' && bar % st.prog.length >= 8) {
+                let ai = +st.arp.charAt(k) - 1; bgmPluck(B, 'piano', bgmFreq(ch[0] + 24 + ch[1][ai]), t, 0.03, log);
             }
             // 旋律：音阶上上下走，小节头往和弦音靠
             if (t >= S.melEnd - 1e-6) {
@@ -113,7 +132,8 @@
                     let len = st.ml[0] + Math.floor(rng() * (st.ml[1] - st.ml[0] + 1));
                     S.melEnd = t + sd * len - 1e-6;
                     B.melLP.frequency.value = st.mq;
-                    bgmVoice(B, B.melLP, st.mw, bgmFreq(pitch(S.deg)), t, sd * len * 1.15, 0.05, 0.012, log, 'mel');
+                    if (st.marBars && bar % st.prog.length >= st.marBars[0] && bar % st.prog.length < st.marBars[1]) { bgmPluck(B, 'marimba', bgmFreq(pitch(S.deg) + 12), t, 0.06, log); if (log) log.push({ t: t, v: 'mel', f: bgmFreq(pitch(S.deg)) }); }
+                    else bgmVoice(B, B.melLP, st.mw, bgmFreq(pitch(S.deg)), t, sd * len * 1.15, 0.05, 0.012, log, 'mel');
                 }
             }
             // 打击
