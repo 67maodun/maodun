@@ -2188,8 +2188,9 @@
             let corners = [[-x + r, -y], [x - r, -y], [x, -y + r], [x, y - r],
                 [x - r, y], [-x + r, y], [-x, y - r], [-x, -y + r]];
             let shape = new THREE.Shape(corners.map(p => new THREE.Vector2(...p)));
+            let q = 1; try { q = graphicsQuality(); } catch (e) { }   // 高档起倒角分两段，斜切变圆弧；倒角宽度不变，脸那一面的平面一点没动
             let geo = new THREE.ExtrudeGeometry(shape, { depth: d - bevel * 2, bevelSize: bevel,
-                bevelThickness: bevel, bevelSegments: 1, steps: 1 }).translate(0, 0, bevel - d / 2);
+                bevelThickness: bevel, bevelSegments: q >= 2 ? 2 : 1, steps: 1 }).translate(0, 0, bevel - d / 2);
             return catColorGeometry(geo, (x0, y0) => 0.80 + 0.20 * (y0 / h + 0.5));
         }
         function catEarGeometry() {

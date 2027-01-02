@@ -59,8 +59,9 @@
             if (cake) { try { cakeExit(); } catch (e) { } }
             ensureScene();
             clearMazeMeshes();
-            scene.background = new THREE.Color(def.sky);
-            scene.fog = new THREE.FogExp2(def.sky, def.fog || 0.0012);
+            let skyC = def.sky; try { if (def.skyHi && graphicsQuality() >= 2) skyC = def.skyHi; } catch (e) { }   // 高档起用偏粉彩的天色
+            scene.background = new THREE.Color(skyC);
+            scene.fog = new THREE.FogExp2(skyC, def.fog || 0.0012);
             gameSeed = seed;
             nm = {
                 mode: mode, def: def, opt: opt, over: false, clock: 0, actors: [], fx: [], meshes: [],
@@ -1216,7 +1217,34 @@ function towerBoardClose() { document.getElementById('tower-board').classList.ad
             }
             const tex = new THREE.CanvasTexture(cv); towerDeckMaps.set(kind, tex); return tex;
         }
+        // 圆角台子（作者 2027-01-02 美术方向，高档和超高档才用）：俯视是圆角方形，边上倒一圈圆角，底部顶点色压暗当假环境光，
+        // 贴图还是原来那张：顶面用左半张，侧面用右半张。低档和中档还是原来的盒子
+        function towerSoftDeckGeo(half) {
+            let bev = 0.55, h = 3, a = half - bev, r = Math.min(0.9, a * 0.2);   // 形状缩进一个倒角宽，挤出加上倒角正好跟原来的盒子一样大
+            let sh = new THREE.Shape();
+            sh.moveTo(-a + r, -a); sh.lineTo(a - r, -a); sh.quadraticCurveTo(a, -a, a, -a + r); sh.lineTo(a, a - r); sh.quadraticCurveTo(a, a, a - r, a);
+            sh.lineTo(-a + r, a); sh.quadraticCurveTo(-a, a, -a, a - r); sh.lineTo(-a, -a + r); sh.quadraticCurveTo(-a, -a, -a + r, -a);
+            let geo = new THREE.ExtrudeGeometry(sh, { depth: h - bev * 2, bevelEnabled: true, bevelSize: bev, bevelThickness: bev, bevelSegments: 2, steps: 1, curveSegments: 3 });
+            geo.rotateX(-Math.PI / 2);   // 挤出方向 z 转成向上 y
+            geo.computeBoundingBox(); let bb = geo.boundingBox, cy = (bb.max.y + bb.min.y) / 2; geo.translate(0, -cy, 0);
+            let pos = geo.attributes.position, nor = geo.attributes.normal, n = pos.count, uv = new Float32Array(n * 2), col = new Float32Array(n * 3);
+            let ex = Math.max(bb.max.x, -bb.min.x), ez = Math.max(bb.max.z, -bb.min.z), yt = bb.max.y - cy, yb = bb.min.y - cy;
+            for (let i = 0; i < n; i++) {
+                let x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), top = nor.getY(i) > 0.8, k = (y - yb) / ((yt - yb) || 1);
+                if (top) { uv[i * 2] = 0.006 + 0.488 * (x / ex * 0.5 + 0.5); uv[i * 2 + 1] = z / ez * 0.5 + 0.5; }
+                else { let ang = Math.atan2(z, x) / (Math.PI * 2) + 0.5; uv[i * 2] = 0.506 + 0.488 * ang; uv[i * 2 + 1] = k; }
+                let c = nor.getY(i) < -0.5 ? 0.72 : (top ? 1 : 0.8 + 0.2 * k);
+                col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = c;
+            }
+            geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+            return geo;
+        }
         function towerDeck(s, kind) {
+            let q = 1; try { q = graphicsQuality(); } catch (e) { }
+            if (q >= 2) {
+                let mat = new THREE.MeshLambertMaterial({ map: towerDeckMap(kind), vertexColors: true });
+                return new THREE.Mesh(towerSoftDeckGeo(s.half), mat);
+            }
             let geo = new THREE.BoxGeometry(s.half * 2, 3, s.half * 2);
             let uv = geo.attributes.uv, n = geo.attributes.normal;
             for (let i = 0; i < uv.count; i++) uv.setX(i, (n.getY(i) > 0.8 ? 0.006 : 0.506) + 0.488 * uv.getX(i));
@@ -1259,7 +1287,7 @@ function towerBoardClose() { document.getElementById('tower-board').classList.ad
             towerDeckMaps.set('lava', tex); return tex;
         }
         NM_DEFS.tower = {
-            sky: 0x3e3455, fog: 0.0016, speed: TOWER.speed, jumpV: TOWER.jumpV, gravity: TOWER.gravity,
+            sky: 0x3e3455, skyHi: 0x6a5f96, fog: 0.0016, speed: TOWER.speed, jumpV: TOWER.jumpV, gravity: TOWER.gravity,
             camBack: 36, camUp: 16, fxY: 0,
             count: function (opt) { return opt.kind === 'solo' ? 1 : opt.kind === 'duo' ? 2 : 6; },
             build: function (g) {

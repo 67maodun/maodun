@@ -3463,6 +3463,31 @@ async function enterExit(tab, key) {
             await N.close();
             report('DU1 落地小灰尘和压扁量', bad.length === 0, bad.join(' / '));
         }
+        if (want('ST3D')) {
+            // ST3D 软风格（作者 2027-01-02）：高档猫身倒角分两段，脸那一面（最前面的平面）的顶点和包围盒跟低档完全一样，不动脸、不动碰撞箱；高档爬塔台子跟原来的盒子一样大
+            const bad = [];
+            const N = await openTab(chrome, url);
+            await N.eval(`nav('screen-lobby'); true;`);
+            if (!(await until(N, `typeof catRoundedBodyGeometry === 'function' && typeof towerSoftDeckGeo === 'function'`, 30000))) bad.push('没加载');
+            else {
+                const r = JSON.parse(await N.eval(`(function () {
+                    let o = {}, old = graphicsQuality, face = function (g) { let p = g.attributes.position, mz = -1e9, s = []; for (let i = 0; i < p.count; i++) mz = Math.max(mz, p.getZ(i)); for (let i = 0; i < p.count; i++) if (Math.abs(p.getZ(i) - mz) < 1e-4) s.push(p.getX(i).toFixed(4) + ',' + p.getY(i).toFixed(4)); return s.sort().filter(function (v, i, a) { return a.indexOf(v) === i; }).join('|') + '@' + mz.toFixed(4); };
+                    let bb = function (g) { g.computeBoundingBox(); let b = g.boundingBox; return [b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z].map(function (v) { return +v.toFixed(4); }).join(','); };
+                    [[6, 11, 4], [8, 10, 8], [9, 12, 6]].forEach(function (d, i) {
+                        graphicsQuality = function () { return 1; }; let a = catRoundedBodyGeometry(d[0], d[1], d[2]);
+                        graphicsQuality = function () { return 2; }; let b = catRoundedBodyGeometry(d[0], d[1], d[2]);
+                        o['face' + i] = face(a) === face(b); o['box' + i] = bb(a) === bb(b); o['more' + i] = b.attributes.position.count > a.attributes.position.count;
+                    });
+                    graphicsQuality = old;
+                    let dk = towerSoftDeckGeo(8.8); dk.computeBoundingBox(); let b = dk.boundingBox;
+                    o.deckSize = Math.abs(b.max.x - 8.8) < 0.01 && Math.abs(b.min.x + 8.8) < 0.01 && Math.abs(b.max.z - 8.8) < 0.01 && Math.abs(b.max.y - 1.5) < 0.01 && Math.abs(b.min.y + 1.5) < 0.01;
+                    return JSON.stringify(o); })()`));
+                Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('ST3D ' + k + ' 不对'); });
+            }
+            if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
+            await N.close();
+            report('ST3D 高档猫身倒角不动脸和包围盒，爬塔圆角台子跟原盒子一样大', bad.length === 0, bad.join(' / '));
+        }
         if (want('GL1')) {
             // GL1 眼镜对准眼睛：每种表情、眼镜和墨镜，镜片中心离脸贴图上眼睛的位置不超过 0.3（脸片 4.2 宽，约 4.5 像素）；两种眼镜都戴得上
             const bad = [];
@@ -16991,14 +17016,14 @@ async function enterExit(tab, key) {
             if (sh[0][0] || sh[0][1] || sh[1][0] || sh[1][1]) bad.push('低、中档不该有影子 ' + JSON.stringify(sh.slice(0, 2)));
             if (!sh[2][0] || !sh[2][1] || sh[2][2] !== 2048 || sh[2][3] || !sh[2][4] || !sh[2][5] || sh[2][6] || !sh[2][7]) bad.push('高档影子不对 ' + JSON.stringify(sh[2]));
             if (!sh[3][0] || !sh[3][1] || sh[3][2] <= 2048 || !sh[3][3]) bad.push('超高档影子贴图不比高大或没开柔边 ' + JSON.stringify(sh[3]));
-            // 超高独有：材质换成带高光的 Phong、冷色补光、太阳光晕；回到高全还原；低档像素比 0.6
+            // 高档起材质换成软高光 Phong（2027-01-02）；超高独有冷色补光、太阳光晕；回到中档全还原；低档像素比 0.6
             const ux = [];
             for (const i of [3, 2, 3, 0]) {
                 await T.eval(`settingsSet('gfx_quality', ${i}); gfxLookQ = -1; gfxShadowAt = 0; window.gfxLastRender = 0; renderer.render(scene, camera); true;`); await W(300);
                 await T.eval(`gfxLastRender = 0; gfxShadowAt = 0; renderer.render(scene, camera); true;`);
                 ux.push(JSON.parse(await T.eval(`JSON.stringify([!!scene.getObjectByName('gfxbox').material.isMeshPhongMaterial, !!(gfxRim && gfxRim.parent), !!(gfxGlow && gfxGlow.parent), renderer.getPixelRatio()])`)));
             }
-            if (!(ux[0][0] && ux[0][1] && ux[0][2]) || ux[1][0] || ux[1][1] || ux[1][2] || !(ux[2][0] && ux[2][1] && ux[2][2]) || ux[3][0] || ux[3][1] || ux[3][3] !== 0.6) bad.push('超高的高光材质、补光、光晕没开或没还原 ' + JSON.stringify(ux));
+            if (!(ux[0][0] && ux[0][1] && ux[0][2]) || !ux[1][0] || ux[1][1] || ux[1][2] || !(ux[2][0] && ux[2][1] && ux[2][2]) || ux[3][0] || ux[3][1] || ux[3][3] !== 0.6) bad.push('超高的高光材质、补光、光晕没开或没还原 ' + JSON.stringify(ux));
             await T.eval(`settingsSet('gfx_quality', 1); true;`);
             // 视野：雾和相机 far
             await T.eval(`settingsSet('gfx_view', 0); scene.fog = new THREE.Fog(0x888888, 100, 400); gfxApplyView(); true;`);

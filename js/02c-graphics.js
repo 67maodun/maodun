@@ -200,17 +200,19 @@ function gfxMakeGlow() {
 }
 // 超高：会受光的 Lambert 材质换成带高光的 Phong（颜色、贴图、自发光是同一个对象，游戏里改颜色照样跟着变）；离开超高换回来
 const GFX_PHONG_KEYS = ['transparent', 'opacity', 'side', 'vertexColors', 'flatShading', 'fog', 'depthWrite', 'depthTest', 'alphaTest', 'polygonOffset', 'polygonOffsetFactor', 'polygonOffsetUnits', 'visible'];
+// 软高光：高档（作者 2027-01-02）弱一点、散一点，像橡胶；超高档亮一点
+function gfxPhongTune(p, q) { if (q >= 3) { p.specular.setHex(0x262626); p.shininess = 45; } else { p.specular.setHex(0x1a1a1a); p.shininess = 28; } }
 function gfxPhongOf(m) {
     if (!m.userData) m.userData = {};
     if (m.userData.__gfxP) return m.userData.__gfxP;
-    let p = new THREE.MeshPhongMaterial({ specular: 0x262626, shininess: 45 });
+    let p = new THREE.MeshPhongMaterial({ specular: 0x262626, shininess: 45 }); gfxPhongTune(p, graphicsQuality());
     p.color = m.color; if (m.map) p.map = m.map; if (m.alphaMap) p.alphaMap = m.alphaMap; if (m.emissive) p.emissive = m.emissive; p.emissiveIntensity = m.emissiveIntensity;
     GFX_PHONG_KEYS.forEach(function (k) { if (m[k] !== undefined) p[k] = m[k]; });
     p.userData.__gfxFrom = m; m.userData.__gfxP = p; return p;
 }
 function gfxUpgradeMesh(o, up) {
     if (up) {
-        if (o.userData.__gfxM0) return;
+        if (o.userData.__gfxM0) { let q0 = graphicsQuality(); [].concat(o.material).forEach(function (m) { if (m && m.isMeshPhongMaterial && m.userData && m.userData.__gfxFrom) gfxPhongTune(m, q0); }); return; }
         let ms = [].concat(o.material); if (!ms.some(function (m) { return m && m.isMeshLambertMaterial; })) return;
         o.userData.__gfxM0 = o.material; gfxPhongOn = true;
         let n = ms.map(function (m) { return m && m.isMeshLambertMaterial ? gfxPhongOf(m) : m; });
@@ -223,7 +225,7 @@ function gfxShadowTick(r) {
     if (typeof scene === 'undefined' || !scene || !r.shadowMap) return;
     let q = graphicsQuality(), on = q >= 2, now = performance.now();
     gfxLook(r, q);
-    if (q !== 3 && gfxPhongOn) { gfxPhongOn = false; scene.traverse(function (o) { if (o.isMesh) gfxUpgradeMesh(o, false); }); }   // 离开超高：材质换回来（低、中档没有影子，走不到下面的扫描）
+    if (q < 2 && gfxPhongOn) { gfxPhongOn = false; scene.traverse(function (o) { if (o.isMesh) gfxUpgradeMesh(o, false); }); }   // 离开超高：材质换回来（低、中档没有影子，走不到下面的扫描）
     if (gfxShadowOn !== on) {
         gfxShadowOn = on; r.shadowMap.enabled = on; gfxShadowAt = 0;
         scene.traverse(function (o) { if (o.material) [].concat(o.material).forEach(function (m) { m.needsUpdate = true; }); });
@@ -250,7 +252,7 @@ function gfxShadowTick(r) {
         gfxShadowAt = now;
         scene.traverse(function (o) {
             if (!o.isMesh || o.userData.__gfxS === q) return;
-            gfxUpgradeMesh(o, q === 3);
+            gfxUpgradeMesh(o, q >= 2);
             let ms = [].concat(o.material), lit = ms.length && ms.every(gfxLit); o.userData.__gfxS = q;
             ms.forEach(function (m) { if (m && m.map && m.map.anisotropy !== Math.min(gfxAniso(q), r.capabilities.getMaxAnisotropy())) { m.map.anisotropy = Math.min(gfxAniso(q), r.capabilities.getMaxAnisotropy()); m.map.needsUpdate = true; } });
             if (!lit) return;
