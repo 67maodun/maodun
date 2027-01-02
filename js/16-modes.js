@@ -1287,7 +1287,7 @@ function towerBoardClose() { document.getElementById('tower-board').classList.ad
             towerDeckMaps.set('lava', tex); return tex;
         }
         NM_DEFS.tower = {
-            sky: 0x3e3455, skyHi: 0x6a5f96, fog: 0.0016, speed: TOWER.speed, jumpV: TOWER.jumpV, gravity: TOWER.gravity,
+            sky: 0x3e3455, skyHi: 0xa395d2, fog: 0.0016, speed: TOWER.speed, jumpV: TOWER.jumpV, gravity: TOWER.gravity,
             camBack: 36, camUp: 16, fxY: 0,
             count: function (opt) { return opt.kind === 'solo' ? 1 : opt.kind === 'duo' ? 2 : 6; },
             build: function (g) {
@@ -1431,6 +1431,20 @@ function towerBoardClose() { document.getElementById('tower-board').classList.ad
                 let lava = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200), new THREE.MeshBasicMaterial({ map: towerLavaMap() }));
                 lava.rotation.x = -Math.PI / 2; lava.position.y = g.lavaY; nmAdd(lava); g.lava = lava;
                 let glow = new THREE.PointLight(0xff7043, 1.2, 160); nmAdd(glow); g.glow = glow;
+                // 高档起（作者 2027-01-02 美术 P0、P2）：渐变天空球，地平线浅、头顶稍深；岩浆上面一圈橙红的柔光带，只在远处显出来，不会整屏泛红
+                let q = 1; try { q = graphicsQuality(); } catch (e) { }
+                if (q >= 2) {
+                    let sg = new THREE.SphereGeometry(1000, 20, 12), sp = sg.attributes.position, sc3 = [], top = new THREE.Color(0x4f4794), hor = new THREE.Color(0xb5a7e2), c = new THREE.Color();
+                    for (let i = 0; i < sp.count; i++) { let t = Math.max(0, sp.getY(i) / 1000); c.copy(hor).lerp(top, Math.pow(t, 0.55)); sc3.push(c.r, c.g, c.b); }
+                    sg.setAttribute('color', new THREE.Float32BufferAttribute(sc3, 3));
+                    let sky = new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }));
+                    sky.renderOrder = -10; sky.frustumCulled = false; nmAdd(sky); g.sky = sky;
+                    let hg = new THREE.CylinderGeometry(300, 300, 80, 32, 1, true), hp = hg.attributes.position, hc = [], base = new THREE.Color(0x4c2410);
+                    for (let i = 0; i < hp.count; i++) { let k = hp.getY(i) > 0 ? 0 : 1; hc.push(base.r * k, base.g * k, base.b * k); }
+                    hg.setAttribute('color', new THREE.Float32BufferAttribute(hc, 3));
+                    let haze = new THREE.Mesh(hg, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false }));
+                    haze.renderOrder = -5; haze.frustumCulled = false; nmAdd(haze); g.haze = haze;
+                }
             },
             spawns: function (g, n) {
                 let out = [];
@@ -1507,6 +1521,8 @@ function towerBoardClose() { document.getElementById('tower-board').classList.ad
                 g.lava.position.y = g.lavaY;
                 g.lava.material.map.offset.set(g.clock * 0.014, -g.clock * 0.008);
                 g.glow.position.set(g.me.p.x, g.lavaY + 20, g.me.p.z);
+                if (g.sky) g.sky.position.copy(camera.position);
+                if (g.haze) g.haze.position.set(g.me.p.x, g.lavaY + 40, g.me.p.z);
                 // 易碎台：踩上去 1 秒后掉，再过 5 秒长回来（掉落时间按局内时钟算，大家看到的一样）
                 g.steps.forEach(function (s) {
                     if (s.kind === 'crumble') {

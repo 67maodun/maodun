@@ -2191,7 +2191,15 @@
             let q = 1; try { q = graphicsQuality(); } catch (e) { }   // 高档起倒角分两段，斜切变圆弧；倒角宽度不变，脸那一面的平面一点没动
             let geo = new THREE.ExtrudeGeometry(shape, { depth: d - bevel * 2, bevelSize: bevel,
                 bevelThickness: bevel, bevelSegments: q >= 2 ? 2 : 1, steps: 1 }).translate(0, 0, bevel - d / 2);
-            return catColorGeometry(geo, (x0, y0) => 0.80 + 0.20 * (y0 / h + 0.5));
+            catColorGeometry(geo, (x0, y0) => 0.80 + 0.20 * (y0 / h + 0.5));
+            if (q >= 2) {   // 边缘亮边（作者 2027-01-02 美术 P1）：倒角那一圈的顶点亮 14%，不用后期，不描边
+                let nr = geo.attributes.normal, cl = geo.attributes.color;
+                for (let i = 0; i < nr.count; i++) {
+                    let m = Math.max(Math.abs(nr.getX(i)), Math.abs(nr.getY(i)), Math.abs(nr.getZ(i)));
+                    if (m < 0.96) { cl.setXYZ(i, cl.getX(i) * 1.14, cl.getY(i) * 1.14, cl.getZ(i) * 1.14); }
+                }
+            }
+            return geo;
         }
         function catEarGeometry() {
             let shape = new THREE.Shape([
