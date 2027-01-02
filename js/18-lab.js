@@ -545,12 +545,12 @@
             if (k === ' ') { lab.k.jump = true; e.preventDefault(); return; }
             if (e.repeat) return;
             if (k === 'escape') { labCloseAll(); return; }   // 作者 11-19：Esc 一次关掉所有窗口
-            if (k === 'b' && lab.panel === 'bag') { labPanelClose(); return; }
+            if ((k === 'b' || k === 'e') && lab.panel === 'bag') { labPanelClose(); return; }
             if (lab.panel || document.getElementById('lab-book')) return;
-            if (k === 'b') { labPanelBag(); return; }
+            if (k === 'b' || k === 'e') { labPanelBag(); return; }   // 12-31 统一成工业那套：E 和 B 都开背包，互动归 F
             if (k === 'f' && e.shiftKey) { labPickAll(); return; }
             if (k === 'q' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); labStoreHeld(); }
-            else if (k === 'q' || k === 'g') { if (e.shiftKey) labPut(true); else labHoldStart('Q'); } else if (k === 'f') labPick(); else if (k === 'r') labUse('L'); else if (k === 'e') labInteract(); else if (k === 't') labThrow();
+            else if (k === 'q' || k === 'g') { if (e.shiftKey) labPut(true); else labHoldStart('Q'); } else if (k === 'f') labFAct(); else if (k === 'r') labUse('L'); else if (k === 't') labThrow();
             else if (/^[1-6]$/.test(k)) labSelIdx(+k - 1);
         }
         function labKeyUp(e) {
@@ -1645,6 +1645,14 @@
             if (!lab.bag[e.key] && Object.keys(lab.bag).length >= LAB_BAG_CAP) { labFlash('身上放不下了'); return false; }
             labKill(e); labAdd(lab.bag, e.key, 1); labSyncSel();
             return true;
+        }
+        // F：对着台子或设备就互动，对着地上的东西或身边有东西就捡，都没有再试着跟近处的台子互动（原来的 E 并进来）
+        function labFAct() {
+            let a = labAim();
+            if (a.dev) return labDevClick(a.dev);
+            if (a.station && !a.item) return labInteractWith(a.station);
+            if (labNearestItem(LAB_T.pickR)) return labPick();
+            return labInteractWith(labNearStation());
         }
         function labPick() { return labPickEntity(labNearestItem(LAB_T.pickR)); }
         // Shift+左键：身边 2.4 米内地上的东西一下全捡起来（气体不算；身上放不下的那种留在地上）
