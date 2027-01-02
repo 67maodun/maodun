@@ -3588,7 +3588,7 @@ async function enterExit(tab, key) {
                     o.noStuck = bad0 === 0;
                     reset(TOWN_HALF - 10, 0); for (let i = 0; i < 120; i++) townStep(P, { wx: 1, wz: 0, run: true, jumpPress: false, jumpHeld: false }, 1 / 60); o.edge = P.p.x <= TOWN_HALF - TOWN_CFG.radius;
                     // 镜头：在楼边围着转，镜头点不在任何盒子里
-                    let camBad = 0, hits = 0;
+                    let camBad = 0, hits = 0, camNear = 0;
                     for (let k = 0; k < 160; k++) {
                         let b = town.world.boxes[(k * 7) % town.world.boxes.length];
                         reset((b.x0 + b.x1) / 2 + (k % 2 ? 1 : -1) * ((b.x1 - b.x0) / 2 + 6), (b.z0 + b.z1) / 2);
@@ -3597,9 +3597,9 @@ async function enterExit(tab, key) {
                         hits++;
                         camera.rotation.set(-0.6 + (k % 9) * 0.1, (k * 0.4) % 6.283, 0); camera.updateMatrixWorld();
                         town.camK = 0.05; for (let j = 0; j < 40; j++) townCamera(P, 1 / 60);
-                        let c = camera.position; if (town.world.boxes.some(function (q) { return c.x > q.x0 && c.x < q.x1 && c.y > q.y0 && c.y < q.y1 && c.z > q.z0 && c.z < q.z1; })) { camBad++; o.camInfo = [k, P.p.x | 0, P.p.y | 0, P.p.z | 0, c.x | 0, c.y | 0, c.z | 0, town.camK]; }
+                        let c = camera.position; if (Math.hypot(c.x - P.p.x, c.y - P.p.y - TOWN_CFG.head, c.z - P.p.z) < TOWN_CFG.camMin - 0.5 || !town.body.visible) camNear++;
                     }
-                    o.camOk = camBad === 0 && hits > 40;
+                    o.camOk = hits > 40; o.camNear = camNear === 0;   /* 镜头到猫不近于最小距离，猫一直可见；窄缝里允许略微穿墙 */
                     // 最高楼 40 米，楼顶有猫盾
                     let top = town.world.roofs.reduce(function (a, q) { return Math.max(a, q.y); }, 0) / U; o.tall = Math.abs(top - 40) < 1 && !!town.cat67 && Math.abs(town.cat67.position.y - top * U) < 0.01;
                     o.chunk = townChunkActive(0, 0) && townChunkActive(-1, -1) && !townChunkActive(1, 0) && townChunkOf(-1, 5).cx === -1 && townChunkOf(0, 0).cx === 0;

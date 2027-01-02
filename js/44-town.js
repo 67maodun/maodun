@@ -7,7 +7,7 @@
         const TOWN_HALF = 100 * TOWN_U;                 // 初始区域 200x200 米，半边 600 单位
         const TOWN_CHUNK = 100 * TOWN_U;                // 分块 100x100 米，初始区域是中心四块
         const TOWN_CFG = { walk: 30, run: 46, accel: 10, brake: 14, airCtl: 0.55, jumpV: 42, grav: 125, cut: 0.5, coyote: 0.1, buffer: 0.12,
-            radius: 3, height: 11, step: 2.7, turn: 16, head: 9 };
+            radius: 3, height: 11, camMin: 16, step: 2.7, turn: 16, head: 9 };
         // 主路网按 800x800 米一次定死（米）：十字主路宽 12，两条次路在 ±60、宽 8，外环在 ±300、宽 12。
         // 初始区域只画用得到的那一段；以后扩建只填块，不改路。
         const TOWN_ROADS = {
@@ -251,9 +251,10 @@
             });
             let want = Math.max(0.05, best - 0.04);
             town.camK = want < town.camK ? want : town.camK + (want - town.camK) * Math.min(1, dt * 3);
-            let k = town.camK;
-            camera.position.set(hx + tx * k, Math.max(1.5, hy + ty * k), hz + tz * k);
-            town.body.visible = k * len > 9;   // 被墙挤到贴脸就不画自己
+            let k = town.camK, minK = TOWN_CFG.camMin / len, lift = 0;
+            if (k < minK) { lift = (minK - k) * len * 0.7; k = minK; }   // 有最小距离：收到底就略微穿墙、抬高往下看，自己的猫永远画着不透明
+            camera.position.set(hx + tx * k, Math.max(1.5, hy + ty * k + lift), hz + tz * k);
+            town.body.visible = true;
         }
 
         function townInput() {
