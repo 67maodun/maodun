@@ -7,7 +7,7 @@
         const TOWN_HALF = 100 * TOWN_U;                 // 初始区域 200x200 米，半边 600 单位
         const TOWN_CHUNK = 100 * TOWN_U;                // 分块 100x100 米，初始区域是中心四块
         const TOWN_CFG = { walk: 30, run: 46, accel: 10, brake: 14, airCtl: 0.55, jumpV: 42, grav: 125, cut: 0.5, coyote: 0.1, buffer: 0.12,
-            radius: 3, height: 11, camMin: 16, step: 2.7, turn: 16, head: 9 };
+            radius: 3, height: 11, camMin: 16, camGood: 28, step: 2.7, turn: 16, head: 9 };
         // 主路网按 800x800 米一次定死（米）：十字主路宽 12，两条次路在 ±60、宽 8，外环在 ±300、宽 12。
         // 初始区域只画用得到的那一段；以后扩建只填块，不改路。
         const TOWN_ROADS = {
@@ -101,9 +101,9 @@
             let W = town.world, U = TOWN_U;
             let gt = townGroundTexture();
             let ground = new THREE.Mesh(new THREE.PlaneGeometry(TOWN_HALF * 2, TOWN_HALF * 2), new THREE.MeshLambertMaterial({ map: gt }));
-            ground.rotation.x = -Math.PI / 2; ground.position.y = 0.02; town.group.add(ground); town.meshes.push(ground);
+            ground.rotation.x = -Math.PI / 2; ground.position.y = 0; ground.material.polygonOffset = true; ground.material.polygonOffsetFactor = -2; ground.material.polygonOffsetUnits = -2; ground.frustumCulled = false; ground.renderOrder = 1; town.group.add(ground); town.meshes.push(ground);
             let skirt = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000), new THREE.MeshLambertMaterial({ color: 0x8fd3a6 }));
-            skirt.rotation.x = -Math.PI / 2; skirt.position.y = 0; town.group.add(skirt); town.meshes.push(skirt);
+            skirt.rotation.x = -Math.PI / 2; skirt.position.y = -2; town.group.add(skirt); town.meshes.push(skirt);
             let win = townWindowTexture();
             let sideMats = TOWN_COLORS.map(function (c) { return new THREE.MeshLambertMaterial({ color: c, map: win }); });
             let roofMats = TOWN_COLORS.map(function (c) { return new THREE.MeshLambertMaterial({ color: new THREE.Color(c).multiplyScalar(0.82) }); });
@@ -116,7 +116,7 @@
                     let w = t[0] * U, d = t[1] * U, h = t[2] * U;
                     townBox({ w: w, h: h, d: d, x: cx, y: y, z: cz, mat: mats((ci + k) % 6), uvScale: true });
                     townBox({ w: w + 2, h: 1.6, d: d + 2, x: cx, y: y + h - 1.6, z: cz, mat: trimMat });   // 楼层顶上一圈檐口，比墙宽一点
-                    if (k === 0) townBox({ w: w * 0.32, h: 2.4 * U / 2, d: 4, x: cx, y: y + 6, z: cz + d / 2 + 2, mat: new THREE.MeshLambertMaterial({ color: 0xe58aa6 }), solid: false });   // 入口雨棚
+                    if (k === 0) townBox({ w: w * 0.32, h: 4, d: 4, x: cx, y: y + 15, z: cz + d / 2 + 2, mat: new THREE.MeshLambertMaterial({ color: 0xe58aa6 }) });   // 雨棚抬到猫头顶以上，也有碰撞   // 入口雨棚
                     y += h;
                 });
                 // 屋顶：空调机和水塔，大楼更多
@@ -130,22 +130,23 @@
             [0.5, 1, 1.5, 2, 3].forEach(function (hm, i) { townBox({ w: 16, h: hm * U, d: 16, x: -60 + i * 22, y: 0, z: 290, mat: stepMat }); });
             // 街边的东西：路灯、树、长椅
             let r = townLcg(31), lampG = new THREE.CylinderGeometry(0.7, 0.9, 30, 6), lampH = new THREE.SphereGeometry(2.6, 8, 6);
-            let treeTrunk = new THREE.CylinderGeometry(1.1, 1.5, 11, 6), treeCrown = new THREE.IcosahedronGeometry(7, 1);
+            let treeTrunk = new THREE.CylinderGeometry(1.1, 1.5, 16, 6), treeCrown = new THREE.IcosahedronGeometry(7, 1);
             let spots = [];
-            [-60, 0, 60].forEach(function (p) { for (let t = -90; t <= 90; t += 30) { spots.push([p + 9.2, t]); spots.push([t, p + 9.2]); } });
-            spots = spots.filter(function (s) { return Math.abs(Math.abs(s[0]) - 0) > 9 || Math.abs(s[1]) > 9; });
+            [-60, 0, 60].forEach(function (p) { let off = p === 0 ? 10.4 : 9.2; for (let t = -90; t <= 90; t += 30) { spots.push([p + off, t, t]); spots.push([t, p + off, t]); } });
+            spots = spots.filter(function (s) { return [-60, 0, 60].every(function (q) { return Math.abs(s[2] - q) > 7.6; }); });   // 沿路的那一格不能落在别的路和斑马线上
             let nTrees = spots.length, trunkI = new THREE.InstancedMesh(treeTrunk, new THREE.MeshLambertMaterial({ color: 0x8b6a4a }), nTrees), crownI = new THREE.InstancedMesh(treeCrown, new THREE.MeshLambertMaterial({ color: 0xffffff }), nTrees);
             let mtx = new THREE.Matrix4(), col = new THREE.Color();
             spots.forEach(function (s, i) {
                 let x = s[0] * U, z = s[1] * U, sc = 0.85 + r() * 0.45;
-                mtx.makeScale(sc, sc, sc).setPosition(x, 5.5 * sc, z); trunkI.setMatrixAt(i, mtx);
-                mtx.makeScale(sc, sc * 0.92, sc).setPosition(x, 14 * sc, z); crownI.setMatrixAt(i, mtx);
+                mtx.makeScale(sc, sc, sc).setPosition(x, 8 * sc, z); trunkI.setMatrixAt(i, mtx);
+                mtx.makeScale(sc, sc * 0.92, sc).setPosition(x, 22 * sc, z); crownI.setMatrixAt(i, mtx);
                 crownI.setColorAt(i, col.setHex([0x399b69, 0x4fb37a, 0x2f8a5d, 0x63c486][i % 4]));
-                W.boxes.push({ x0: x - 1.6, x1: x + 1.6, y0: 0, y1: 11 * sc, z0: z - 1.6, z1: z + 1.6 });
+                W.boxes.push({ x0: x - 1.6, x1: x + 1.6, y0: 0, y1: 16 * sc, z0: z - 1.6, z1: z + 1.6 });
+                W.camBoxes.push({ x0: x - 6 * sc, x1: x + 6 * sc, y0: 15.5 * sc, y1: 29 * sc, z0: z - 6 * sc, z1: z + 6 * sc });   // 树冠：不挡人，但挡镜头
             });
             town.group.add(trunkI, crownI); town.meshes.push(trunkI, crownI);
-            let lampPos = []; [-60, 0, 60].forEach(function (p) { for (let t = -84; t <= 84; t += 42) { lampPos.push([p - 9.6, t + 6]); lampPos.push([t + 6, p - 9.6]); } });
-            lampPos = lampPos.filter(function (s) { return Math.abs(s[0]) > 8 || Math.abs(s[1]) > 8; });
+            let lampPos = []; [-60, 0, 60].forEach(function (p) { for (let t = -84; t <= 84; t += 42) { let off = p === 0 ? 10.8 : 9.6; lampPos.push([p - off, t + 6, t + 6]); lampPos.push([t + 6, p - off, t + 6]); } });
+            lampPos = lampPos.filter(function (s) { return [-60, 0, 60].every(function (q) { return Math.abs(s[2] - q) > 7.6; }); });
             let poleI = new THREE.InstancedMesh(lampG, new THREE.MeshLambertMaterial({ color: 0x6b7686 }), lampPos.length), headI = new THREE.InstancedMesh(lampH, new THREE.MeshBasicMaterial({ color: 0xfff1c4 }), lampPos.length);
             lampPos.forEach(function (s, i) {
                 let x = s[0] * U, z = s[1] * U;
@@ -235,13 +236,12 @@
         }
 
         // 镜头：从头部往后、往上退，碰到盒子就收近，离开再慢慢退回去
-        function townCamera(P, dt) {
-            let C = TOWN_CFG, dir = chaseCamDir(), back = 40, up = 6;
-            let hx = P.p.x, hy = P.p.y + C.head, hz = P.p.z;
-            let tx = -dir.x * back, ty = -dir.y * back + up, tz = -dir.z * back, len = Math.hypot(tx, ty, tz);
+        // 线段（起点 o，方向 d，长度 0 到 1）对盒子列表，返回最近的相交位置，没有返回 1。e 是盒子放大量
+        function townRay(o, d, list, e0) {
             let best = 1;
-            town.world.boxes.forEach(function (b) {   // 线段对盒子（放大一点）的相交，取最近的
-                let e = (hx > b.x0 - 1.2 && hx < b.x1 + 1.2 && hy > b.y0 - 1.2 && hy < b.y1 + 1.2 && hz > b.z0 - 1.2 && hz < b.z1 + 1.2) ? 0.02 : 1.2, lo = 0, hi = 1, o = [hx, hy, hz], d = [tx, ty, tz], mn = [b.x0 - e, b.y0 - e, b.z0 - e], mx = [b.x1 + e, b.y1 + e, b.z1 + e];
+            list.forEach(function (b) {
+                let e = (e0 > 0 && o[0] > b.x0 - e0 && o[0] < b.x1 + e0 && o[1] > b.y0 - e0 && o[1] < b.y1 + e0 && o[2] > b.z0 - e0 && o[2] < b.z1 + e0) ? 0.02 : e0, lo = 0, hi = 1,
+                    mn = [b.x0 - e, b.y0 - e, b.z0 - e], mx = [b.x1 + e, b.y1 + e, b.z1 + e];
                 for (let a = 0; a < 3; a++) {
                     if (Math.abs(d[a]) < 1e-6) { if (o[a] < mn[a] || o[a] > mx[a]) return; continue; }
                     let t1 = (mn[a] - o[a]) / d[a], t2 = (mx[a] - o[a]) / d[a]; if (t1 > t2) { let s = t1; t1 = t2; t2 = s; }
@@ -249,11 +249,40 @@
                 }
                 if (lo > 0.001 && lo < best) best = lo;
             });
-            let want = Math.max(0.05, best - 0.04);
-            town.camK = want < town.camK ? want : town.camK + (want - town.camK) * Math.min(1, dt * 3);
-            let k = town.camK, minK = TOWN_CFG.camMin / len, lift = 0;
-            if (k < minK) { lift = (minK - k) * len * 0.7; k = minK; }   // 有最小距离：收到底就略微穿墙、抬高往下看，自己的猫永远画着不透明
+            return best;
+        }
+        // 镜头：从头部沿鼠标方向往后、往上退；碰到楼或树冠就收近，收到最小距离后不再近，
+        // 改成抬高、并把镜头朝向慢慢转到对准猫（挤得越紧越对准），所以猫整只都在画面里。鼠标设的朝向存着，画完还原。
+        function townCamera(P, dt) {
+            let C = TOWN_CFG, dir0 = chaseCamDir(), back = 40, up = 6;
+            town.userEuler = camera.rotation.clone();
+            let hx = P.p.x, hy = P.p.y + C.head, hz = P.p.z, list = town.world.boxes.concat(town.world.camBoxes);
+            let rot = function (off) { let c = Math.cos(off), s = Math.sin(off); return { x: dir0.x * c + dir0.z * s, y: dir0.y, z: -dir0.x * s + dir0.z * c }; };
+            let shoot = function (off) { let d = rot(off), tx = -d.x * back, ty = -d.y * back + up, tz = -d.z * back; return { tx: tx, ty: ty, tz: tz, len: Math.hypot(tx, ty, tz), t: Math.min(townRay([hx, hy, hz], [tx, ty, tz], list, 1.2), townRay([hx, P.p.y + 3, hz], [tx, ty, tz], list, 1.2)) }; };   // 头和腰两个起点都得通，猫身才不会被矮一点的东西挡住
+            // 先看鼠标方向后面够不够宽敞；不够就从近到远试着往两边转，转到能退到足够远的那个方向（镜头绕到猫的侧面，而不是钻进墙）
+            let want = 0, r0 = shoot(0);
+            if (r0.t * r0.len < C.camGood) {
+                let bestOff = 0, bestLen = r0.t * r0.len, found = false;
+                [0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4, 1.75, -1.75, 2.1, -2.1, 2.5, -2.5].some(function (off) {
+                    let r = shoot(off), l = r.t * r.len;
+                    if (l > bestLen + 0.5) { bestLen = l; bestOff = off; }
+                    if (l >= C.camGood) { want = off; found = true; return true; }
+                });
+                if (!found) want = bestOff;
+                if (town.camWant !== undefined && Math.abs(town.camWant - want) < 0.36 && Math.abs(want) > 0) want = town.camWant;   // 别在两个方向之间来回跳
+            }
+            town.camWant = want;
+            town.camOff = (town.camOff || 0) + (want - (town.camOff || 0)) * Math.min(1, dt * 5);
+            let off = town.camOff, r = shoot(off), tx = r.tx, ty = r.ty, tz = r.tz, len = r.len;
+            let wantK = Math.max(0.05, r.t - 0.04);
+            town.camK = wantK < town.camK ? wantK : town.camK + (wantK - town.camK) * Math.min(1, dt * 3);
+            let k = town.camK, minK = C.camMin / len, blend = Math.min(1, Math.abs(off) * 2), lift = 0;
+            if (k < minK) { let sq = (minK - k) / minK; lift = Math.min(26, sq * len * 0.9); blend = Math.max(blend, Math.min(1, sq * 2.2)); k = minK; }
             camera.position.set(hx + tx * k, Math.max(1.5, hy + ty * k + lift), hz + tz * k);
+            if (blend > 0) {
+                let qU = camera.quaternion.clone(); camera.lookAt(P.p.x, P.p.y + 5.5, P.p.z);
+                let qL = camera.quaternion.clone(); camera.quaternion.copy(qU.slerp(qL, blend));
+            }
             town.body.visible = true;
         }
 
@@ -281,7 +310,7 @@
             if (nm) { try { nmTeardown(); } catch (e) { } }
             ensureScene(); clearMazeMeshes();
             scene.background = new THREE.Color(0x9fd3f2); scene.fog = new THREE.FogExp2(0xbfe3f5, 0.0008);
-            town = { on: true, group: new THREE.Group(), meshes: [], world: { boxes: [], roofs: [] }, raf: null, last: performance.now(), camK: 1, jumpWas: false, hudT: 0, animT: 0, spd: 0 };
+            town = { on: true, group: new THREE.Group(), meshes: [], world: { boxes: [], camBoxes: [], roofs: [] }, raf: null, last: performance.now(), camK: 1, jumpWas: false, hudT: 0, animT: 0, spd: 0 };
             scene.add(town.group);
             townBuildScene();
             let sp = townSpawn();
@@ -305,7 +334,11 @@
             if (!town) return;
             town.raf = requestAnimationFrame(townLoop);
             if (introFrozen()) { town.last = performance.now(); return; }
-            let now = performance.now(), dt = Math.min(0.1, (now - town.last) / 1000); town.last = now;
+            let now = performance.now(), dt = Math.min(0.5, (now - town.last) / 1000); town.last = now;   // 卡的时候按真实经过时间补，最多补半秒；物理一直按 1/60 秒一步
+            townFrame(dt, false);
+        }
+        function townFrame(dt, noRender) {
+            dt = Math.min(0.5, dt);
             let inp = townInput(), n = Math.max(1, Math.ceil(dt / (1 / 60))), h = dt / n, P = town.P;
             for (let i = 0; i < n; i++) { townStep(P, i === 0 ? inp : { wx: inp.wx, wz: inp.wz, run: inp.run, jumpPress: false, jumpHeld: inp.jumpHeld }, h); }
             town.spd = Math.hypot(P.v.x, P.v.z);
@@ -319,7 +352,8 @@
             let m = town.world.mark67; if (m) { let d = Math.hypot(P.p.x - m.x, P.p.z - m.z, (P.p.y - m.y) * 0.5); town.say67 = d < 60; if (town.say67 && !town.bubble) { town.bubble = nightMakeLabel('67', 0xffd45a, false); town.bubble.position.set(m.x, m.y + 22, m.z); town.group.add(town.bubble); town.meshes.push(town.bubble); } if (town.bubble) town.bubble.visible = town.say67; }
             town.hudT -= dt;
             if (town.hudT <= 0) { town.hudT = 0.25; let e = document.getElementById('blaze-round'); if (e) e.innerText = '位置 ' + Math.round(P.p.x / TOWN_U) + ', ' + Math.round(P.p.z / TOWN_U) + ' 米　高 ' + (P.p.y / TOWN_U).toFixed(1) + ' 米　速度 ' + (town.spd / TOWN_U).toFixed(1) + ' 米每秒'; }
-            renderer.render(scene, camera);
+            if (!noRender) renderer.render(scene, camera);
+            if (town.userEuler) camera.rotation.copy(town.userEuler);
         }
         function townExit() {
             if (!town) return;
