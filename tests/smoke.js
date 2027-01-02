@@ -5498,6 +5498,8 @@ async function enterExit(tab, key) {
             await LBENTER(T);
             const key = (k, o) => T.eval(`labKeyDown(Object.assign({ key: '${k}', target: document.body, preventDefault: function () {}, repeat: false }, ${JSON.stringify(o || {})})); labKeyUp({ key: '${k}' }); true;`);
             await T.eval(`labClear(); lab.bag = {}; lab.p.x = 0; lab.p.z = 2; for (let i = 0; i < 5; i++) labSpawn('coal', 0.3 * i, 2.5); labSpawn('sand', -1, 2); labSpawn('iron', 0, 4); labSpawn('salt', 0, 6); true;`);
+            await key('e'); if ((await T.eval(`lab.panel`)) !== 'bag') bad.push('实验室 E 该开背包（和工业一样）');
+            await key('e'); if (await T.eval(`!!lab.panel`)) bad.push('实验室再按 E 该关背包');
             await key('f', { shiftKey: true });
             let r = JSON.parse(await T.eval(`JSON.stringify({ bag: lab.bag, left: lab.ground.map(function (e) { return e.key; }) })`));
             if (r.bag.coal !== 5 || r.bag.sand !== 1 || r.bag.iron !== 1 || r.bag.salt || r.left.join() !== 'salt') bad.push('Shift+F：身边 2.4 米内全捡、远的不捡 ' + JSON.stringify(r));
