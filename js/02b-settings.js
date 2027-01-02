@@ -133,7 +133,7 @@ function keyCodeOf(k) {
 ['hunt', 'bag', 'e', '背包'], ['hunt', 'map', 'tab', '大地图'], ['hunt', 'throw', 'q', '扔东西'], ['hunt', 'skill', 'r', '角色技能'], ['hunt', 'lamp', 'l', '开关灯，化学寻宝'], ['hunt', 'act', 'f', '开箱，捡东西，互动'],
 ['night', 'act', 'f', '互动，普攻'], ['night', 'brk', 'e', '破坏板子，追捕者'], ['night', 'swap', 'q', '切换目标，追捕者'],
 ['race', 'skill', 'e', '技能'], ['race', 'item', 'q', '道具'],
-['escape', 'act', 'e', '互动'],
+['escape', 'act', 'f', '互动'],
 ['sumo', 'push', 'e', '推'], ['sumo', 'item', 'q', '道具'], ['tower', 'push', 'e', '推'], ['tower', 'item', 'q', '道具']].forEach(function (a) {
     keyRegister(a[0], a[1], a[2], a[3], null, { legacy: true });
 });

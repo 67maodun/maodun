@@ -870,9 +870,9 @@
             if (cw) cw.innerText = '猫盾币 ' + coinsShow() + (gState.streak && gState.streak.blaze ? '　连胜 ' + gState.streak.blaze : '');
             let c = BLAZE_CHARS[gState.blazeChar];
             document.getElementById('blaze-detail').innerHTML =
-                '<b style="color:' + c.css + ';">' + kTxt('空格', '普攻') + '</b>　' + c.atk +
-                '<br><b style="color:' + c.css + ';">' + kTxt('左键', '1技能') + '</b>　' + c.act +
-                '<br><b style="color:' + c.css + ';">' + kTxt('右键', '2技能') + '</b>　' + c.act2 +
+                '<b style="color:' + c.css + ';">' + kTxt('左键', '普攻') + '</b>　' + c.atk +
+                '<br><b style="color:' + c.css + ';">' + kTxt('Q', '1技能') + '</b>　' + c.act +
+                '<br><b style="color:' + c.css + ';">' + kTxt('E / 右键', '2技能') + '</b>　' + c.act2 +
                 '<br><b style="color:' + c.css + ';">被动</b>　' + c.pas +
                 (function () {
                     let m = blazeMasteryOf(gState.blazeChar), next = m.w < BLAZE_MASTERY_AT.hand ? BLAZE_MASTERY_AT.hand : m.w < BLAZE_MASTERY_AT.gold ? BLAZE_MASTERY_AT.gold : m.w < BLAZE_MASTERY_AT.master ? BLAZE_MASTERY_AT.master : 0;
@@ -1868,12 +1868,12 @@
                     // 鼠标没锁住（按了 Esc、或者刚从面板里出来）：顺手锁回去，
                     // 但不要把这次操作吞掉，不然「退出鼠标」会白白打断一次出招
                     if (!document.pointerLockElement) { safeLockPointer(); }
-                    if (e.button === 0) blazeAimStart(1);
+                    if (e.button === 0) blazeAimStart(0);
                     else if (e.button === 2) blazeAimStart(2);
                 };
                 document.body.onmouseup = function (e) {
                     if (!blaze || blaze.over) return;
-                    if (e.button === 0) blazeAimRelease(1);
+                    if (e.button === 0) blazeAimRelease(0);
                     else if (e.button === 2) blazeAimRelease(2);
                 };
             }
@@ -4663,14 +4663,14 @@
         }
 
         // 普攻按住不放就一直打：冷却一好立刻再来一下。
-        // 键盘空格、平板的「攻」按钮、技能条上的普攻图标都走这一个开关。
-        // Shift 跳。空格是普攻，不能占；跳跃纯粹是位移表达，不参与任何命中判定。
+        // 鼠标左键、平板的「攻」按钮、技能条上的普攻图标都走这一个开关。
+        // 空格跳；跳跃纯粹是位移表达，不参与任何命中判定。
         function blazeJumpKeyTick(dt) {
             if (!blaze || blaze.over || !blaze.me) return;
             // 落地前一点按的跳，缓冲住，落地那一帧补上（不然按早了就是白按）
-            if (keys['shift'] || touchBtn.jump) {
+            if (keys[' '] || touchBtn.jump) {
                 blaze.jumpBuf = 0.16;
-                keys['shift'] = false; touchBtn.jump = false;
+                keys[' '] = false; touchBtn.jump = false;
             }
             if (blaze.jumpBuf > 0) {
                 blaze.jumpBuf -= (dt || 1 / 60);
@@ -5038,14 +5038,21 @@
 
         window.addEventListener('keydown', function (e) {
             if (!blaze || blaze.over) return;
-            if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) blazeAimStart(0); }
-            if (BLAZE_TEST_SKIP_KEY && (e.key === 'q' || e.key === 'Q')) { e.preventDefault(); blazeSkipRound(); }
+            // 作者 2027-01-02：空格跳，左键普攻，Q 1 技能，E 2 技能（右键也是 2 技能）。按住瞄准，松手放
+            if (e.code === 'Space') e.preventDefault();
+            if (!e.repeat && !(e.target && e.target.tagName === 'INPUT') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                if (e.code === 'KeyQ') blazeAimStart(1);
+                else if (e.code === 'KeyE') blazeAimStart(2);
+            }
+            if (BLAZE_TEST_SKIP_KEY && (e.key === 'p' || e.key === 'P')) { e.preventDefault(); blazeSkipRound(); }
             if (blaze.ffa && (e.key === 'c' || e.key === 'C')) { e.preventDefault(); blazeFfaCardToggle(); }
             if (e.key === 'Escape') blazeExit();
         });
 
         window.addEventListener('keyup', function (e) {
             if (!blaze || blaze.over) return;
-            if (e.code === 'Space') { e.preventDefault(); blazeAimRelease(0); }
+            if (e.code === 'Space') e.preventDefault();
+            if (e.code === 'KeyQ') blazeAimRelease(1);
+            else if (e.code === 'KeyE') blazeAimRelease(2);
         });
 

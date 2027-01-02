@@ -1091,10 +1091,10 @@
             if ((keys[' '] || touchBtn.jump) && a.p.y <= 0.01) a.vy = ESCAPE.jumpV;
             keys[' '] = false; touchBtn.jump = false;
             escGravity(a, dt);
-            // 走上密码台就自动弹出键盘（以前要再按 E / 「互动」，好多人不知道）；关掉以后走开再回来才会再弹
+            // 走上密码台就自动弹出键盘（以前要再按 F / 「互动」，好多人不知道）；关掉以后走开再回来才会再弹
             let padM = R.mechs.filter(function (m) { return m.def.type === 'code' && !m.done && Math.hypot(a.p.x - m.def.pad.x, a.p.z - m.def.pad.z) < ESCAPE.padR; })[0];
-            let tap = keys['e'] || touchBtn.interact;
-            keys['e'] = false; touchBtn.interact = false;
+            let tap = keys['f'] || touchBtn.interact;
+            keys['f'] = false; touchBtn.interact = false;
             if (padM && (tap || R.padIn !== padM.idx)) escCodeOpen(padM);
             R.padIn = padM ? padM.idx : -1;
         }

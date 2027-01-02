@@ -129,7 +129,7 @@
         // 所有测试用的开关都收在这里，游戏里随时按反引号键呼出来改，不用回去改代码。
         const TEST_TOGGLES = [
             { get: function () { return BLAZE_TEST_NO_CD; }, set: function (v) { BLAZE_TEST_NO_CD = v; }, label: '猫盾竞技：你自己无冷却' },
-            { get: function () { return BLAZE_TEST_SKIP_KEY; }, set: function (v) { BLAZE_TEST_SKIP_KEY = v; }, label: '猫盾竞技：Q 跳过本局' },
+            { get: function () { return BLAZE_TEST_SKIP_KEY; }, set: function (v) { BLAZE_TEST_SKIP_KEY = v; }, label: '猫盾竞技：P 跳过本局' },
             { get: function () { return BLAZE_TEST_NO_PERK_TIMER; }, set: function (v) { BLAZE_TEST_NO_PERK_TIMER = v; }, label: '猫盾竞技：选卡不计时' },
             { get: function () { return SFX_ENABLED; }, set: function (v) { SFX_ENABLED = v; }, label: '通用：音效，击杀播报等' },
             {

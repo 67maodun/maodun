@@ -3370,6 +3370,33 @@ async function enterExit(tab, key) {
             await N.close();
             report('MA1 鼠标左右键：爬塔推和道具，竞速不重复接，拖动和按钮上不算', bad.length === 0, bad.join(' / '));
         }
+        if (want('BK1')) {
+            // BK1 竞技按键（作者 2027-01-02）：空格跳、左键普攻（按住连打）、Q 1 技能、E 2 技能按住瞄准松手放；Shift 不再跳
+            const bad = [];
+            const N = await openTab(chrome, url);
+            await N.eval(`nav('screen-lobby'); true;`);
+            if (!(await until(N, `typeof blazeBegin === 'function' && typeof blazePlan === 'function'`, 30000))) bad.push('没加载');
+            else {
+                await N.eval(`gState.control = 'laptop'; blazeBegin(blazePlan([{ id: gState.id, key: 'bow' }, { id: 'fakeB', key: 'sword' }]), gState.id, false); true;`);
+                await until(N, `!!blaze && !!blaze.me`, 20000);
+                const r = JSON.parse(await N.eval(`(function () {
+                    let o = {}, kd = function (code, key) { let e = new KeyboardEvent('keydown', { code: code, key: key, bubbles: true }); window.dispatchEvent(e); }, ku = function (code, key) { window.dispatchEvent(new KeyboardEvent('keyup', { code: code, key: key, bubbles: true })); };
+                    blaze.phase = 'live'; blaze.me.jy = 0; blaze.me.jvy = 0; blaze.me.alive = true; blaze.me.stunT = 0; blaze.me.dash = null; blaze.jumpBuf = 0;
+                    keys['shift'] = true; blazeJumpKeyTick(1 / 60); o.shiftNoJump = !(blaze.me.jvy > 0); keys['shift'] = false;
+                    keys[' '] = true; blazeJumpKeyTick(1 / 60); o.spaceJump = blaze.me.jvy > 0; keys[' '] = false;
+                    blaze.aiming = null; kd('KeyQ', 'q'); o.qAim = blaze.aiming === 1; ku('KeyQ', 'q'); o.qRelease = blaze.aiming === null;
+                    kd('KeyE', 'e'); o.eAim = blaze.aiming === 2; ku('KeyE', 'e'); o.eRelease = blaze.aiming === null;
+                    document.body.onmousedown({ button: 0, target: document.body }); o.leftAtk = blaze.atkHold === true && blaze.aiming === 0;
+                    document.body.onmouseup({ button: 0 }); o.leftRelease = blaze.atkHold === false;
+                    kd('Space', ' '); o.spaceNotAtk = blaze.atkHold === false; ku('Space', ' ');
+                    return JSON.stringify(o); })()`));
+                Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('BK1 ' + k + ' 不对'); });
+                await N.eval(`blazeExit(); true;`);
+            }
+            if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
+            await N.close();
+            report('BK1 竞技按键：空格跳、左键普攻、Q E 技能', bad.length === 0, bad.join(' / '));
+        }
         if (want('GL1')) {
             // GL1 眼镜对准眼睛：每种表情、眼镜和墨镜，镜片中心离脸贴图上眼睛的位置不超过 0.3（脸片 4.2 宽，约 4.5 像素）；两种眼镜都戴得上
             const bad = [];
