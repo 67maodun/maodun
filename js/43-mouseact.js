@@ -1,6 +1,6 @@
 // ── 鼠标左右键当操作键（作者 12-30）：用道具、互动、技能能点鼠标就别非要按键。键盘老按键全留着，设置里登记的按键照旧。
 // 左键只有「按下和松开几乎没移动」才算点击；拖动照旧是转视角或瞄准。点在按钮、格子、弹窗、聊天框上不算。
-// 竞速：左键用道具，右键用技能（原来 Q、E）。推推乐、爬塔：右键用道具（原来 Q），爬塔左键推（E，推推乐左键本来就是推）。
+// 竞速不在这里：竞速自己的 onmousedown 早就有，左键冲刺、右键技能、中键道具，规则卡片也是这么写的，这里再接一份会一次点击做两件事。推推乐、爬塔：右键用道具（原来 Q），爬塔左键推（E，推推乐左键本来就是推）。
 // 大厅：左键摸猫喂猫，没猫就不做事，不会误用手里的道具（原来 V）；右键的拉伸和盾在 42-catpower.js。
 // 没接的模式：寻宝、夜晚（左键已经是攻击和瞄准）、竞技、监狱、躲避球、松饼、合作密室，见 docs/mouse-actions.md。
 const MOUSEACT = { down: null, moved: 0 };
@@ -9,7 +9,6 @@ function mouseActUiTarget(t) {
 }
 function mouseActLeft() {
     if (typeof introHolds === 'function' && introHolds()) return;
-    if (typeof race !== 'undefined' && race && !race.over) { touchBtn.item = true; return; }
     if (typeof nm !== 'undefined' && nm && !nm.over) { if (nm.mode === 'tower') touchBtn.nmAct = true; return; }
     if (typeof hub !== 'undefined' && hub && typeof SLEEPCAT !== 'undefined') {
         if (typeof sleepCatPetNear === 'function') sleepCatPetNear();
@@ -17,7 +16,6 @@ function mouseActLeft() {
 }
 function mouseActRight() {
     if (typeof introHolds === 'function' && introHolds()) return false;
-    if (typeof race !== 'undefined' && race && !race.over) { touchBtn.interact = true; return true; }
     if (typeof nm !== 'undefined' && nm && !nm.over) { touchBtn.item = true; return true; }
     return false;
 }
@@ -34,6 +32,6 @@ function mouseActRight() {
         if (!far && performance.now() - d.t < 350) mouseActLeft();
     });
     window.addEventListener('contextmenu', function (e) {
-        if (typeof race !== 'undefined' && race && !race.over || typeof nm !== 'undefined' && nm && !nm.over) e.preventDefault();
+        if (typeof nm !== 'undefined' && nm && !nm.over) e.preventDefault();
     });
 })();

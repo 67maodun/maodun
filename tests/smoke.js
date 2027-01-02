@@ -3356,10 +3356,10 @@ async function enterExit(tab, key) {
                     let o = {}, tgt = document.body, ev = function (type, b, x, y, t) { (t || tgt).dispatchEvent(new MouseEvent(type, { button: b, clientX: x, clientY: y, bubbles: true, cancelable: true })); };
                     let click = function (t) { ev('mousedown', 0, 100, 100, t); ev('mouseup', 0, 101, 101, t); };
                     race = { over: false }; touchBtn.item = false; touchBtn.interact = false;
-                    click(); o.raceLeft = touchBtn.item === true; touchBtn.item = false;
-                    ev('mousedown', 0, 100, 100); ev('mousemove', 0, 160, 100); ev('mouseup', 0, 160, 100); o.drag = touchBtn.item === false;
-                    let btn = document.createElement('button'); document.body.appendChild(btn); click(btn); o.onButton = touchBtn.item === false; btn.remove();
-                    ev('mousedown', 2, 100, 100); o.raceRight = touchBtn.interact === true; touchBtn.interact = false; race = null;
+                    click(); o.raceLeftNotItem = touchBtn.item === false; touchBtn.item = false;
+                    ev('mousedown', 2, 100, 100); o.raceRightNotDouble = touchBtn.interact === false; touchBtn.interact = false; race = null;
+                    nm = { over: false, mode: 'tower', def: {} }; touchBtn.nmAct = false; ev('mousedown', 0, 100, 100); ev('mousemove', 0, 160, 100); ev('mouseup', 0, 160, 100); o.drag = touchBtn.nmAct === false;
+                    let btn = document.createElement('button'); document.body.appendChild(btn); click(btn); o.onButton = touchBtn.nmAct === false; btn.remove();
                     nm = { over: false, mode: 'tower', def: {} }; touchBtn.nmAct = false; touchBtn.item = false;
                     click(); o.towerPush = touchBtn.nmAct === true; ev('mousedown', 2, 100, 100); o.towerItem = touchBtn.item === true;
                     nm = { over: false, mode: 'sumo', def: { charge: true } }; touchBtn.nmAct = false; click(); o.sumoLeftNotDouble = touchBtn.nmAct === false;
@@ -3368,7 +3368,7 @@ async function enterExit(tab, key) {
             }
             if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
             await N.close();
-            report('MA1 鼠标左右键：竞速、爬塔的道具技能推，拖动和按钮上不算', bad.length === 0, bad.join(' / '));
+            report('MA1 鼠标左右键：爬塔推和道具，竞速不重复接，拖动和按钮上不算', bad.length === 0, bad.join(' / '));
         }
         if (want('GL1')) {
             // GL1 眼镜对准眼睛：每种表情、眼镜和墨镜，镜片中心离脸贴图上眼睛的位置不超过 0.3（脸片 4.2 宽，约 4.5 像素）；两种眼镜都戴得上
