@@ -1587,8 +1587,8 @@
     </div>
 
     <div id="screen-calib" class="screen hidden">
-        <h1 style="font-size:28px; color:#666; margin-bottom:6px;">接线盒校准练习</h1>
-        <div style="font-size:13px; color:#888; margin-bottom:18px;"><span id="calib-help-keys"></span>红区最佳，白区一般，灰区/漏掉 = 倒扣并眩晕。</div>
+        <h1 style="font-size:28px; color:#666; margin-bottom:6px;">接线盒接线练习</h1>
+        <div style="font-size:13px; color:#888; margin-bottom:18px;"><span id="calib-help-keys"></span>左边每个线头连到右边同色的线头。连得快奖励多，按错或超时火花炸一下，不扣进度。</div>
 
         <div style="display:flex; align-items:center; gap:40px;">
             <div style="text-align:center;">
@@ -1599,7 +1599,7 @@
                 </div>
                 <div id="calib-status" style="font-size:14px; margin-top:12px; min-height:22px; color:#666;"></div>
             </div>
-            <canvas id="calib-canvas" width="70" height="240" style="background:#fff; border:1px solid #ccc;"></canvas>
+            <canvas id="calib-canvas" width="220" height="220" style="background:#fff; border:1px solid #ccc;"></canvas>
         </div>
 
         <div id="calib-stats" style="font-size:13px; color:#666; margin-top:18px; text-align:center; line-height:1.7;"></div>
@@ -1804,7 +1804,7 @@
         <div id="night-bar-wrap" style="position:absolute; bottom:80px; left:50%; transform:translateX(-50%); width:240px; height:16px; background:rgba(0,0,0,0.5); border:1px solid #888; border-radius:8px; overflow:hidden; display:none;">
             <div id="night-bar" style="width:0%; height:100%; background:#5cb85c;"></div>
         </div>
-        <canvas id="night-calib" width="70" height="240" style="position:absolute; right:40px; top:50%; transform:translateY(-50%); background:rgba(255,255,255,0.95); border:1px solid #ccc; display:none;"></canvas>
+        <canvas id="night-calib" width="220" height="220" style="position:absolute; right:190px; top:50%; transform:translateY(-50%); background:rgba(255,255,255,0.95); border:1px solid #ccc; display:none;"></canvas>
         <div id="night-msg" style="position:absolute; top:38%; left:50%; transform:translate(-50%,-50%); font-size:20px; font-weight:bold; color:#fff; text-shadow:0 2px 6px #000; display:none;"></div>
         <div id="night-crosshair" style="position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:18px; height:18px; pointer-events:none;">
             <div style="position:absolute; left:8px; top:0; width:2px; height:6px; background:rgba(255,255,255,0.85);"></div>
@@ -1991,7 +1991,7 @@
 
     <script>
         // B4：版本号。每次发版手动加一（同一天多次发版就把最后的 -N 加一）。B5 拆文件后，脚本地址也带这个版本号。
-        const GAME_VERSION = '2026.11.5-474';
+        const GAME_VERSION = '2026.11.5-475';
         // B5：脚本拆到 js/ 下面，按这个顺序执行（顺序不能乱，后面的文件要用前面定义的东西）。
         // 地址后面带 ?v=版本号，发新版时浏览器一定拿新文件，不会一半新一半旧。
         // L1：所有文件同时下载（异步），页面上显示"加载中 n/17"；全部到齐、页面也解析完以后再执行。

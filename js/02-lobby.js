@@ -25,7 +25,7 @@
                 '<b>逃生者</b>：修好 5 个接线盒，撤离口就能开，从撤离口跑出去。',
                 '被打两下会倒地，倒地被吸上磁力桩就出局，队友能救你。',
                 '<b>追捕者</b>：把人打倒、吸上磁力桩。',
-                kTxt('<b>左键</b> 互动 / 普攻　<b>空格</b> 动作，校准、抓人、吸上磁力桩　<b>E</b> 破坏货架　<b>Q</b> 切换', '按钮名字会跟着你在做的事变'),
+                kTxt('<b>左键</b> 互动 / 普攻　<b>空格</b> 动作，连线、抓人、吸上磁力桩　<b>E</b> 破坏货架　<b>Q</b> 切换', '按钮名字会跟着你在做的事变'),
                 '屏幕中间会提示现在能做什么。'
             ]; } },
             blaze: { title: '猫盾竞技', lines: function () { return [
@@ -436,7 +436,7 @@
             let set = function (id, html) { let e = document.getElementById(id); if (e) e.innerHTML = html; };
             let ct = document.getElementById('chat-toggle');
             if (ct && (typeof chatMode === 'undefined' || chatMode === 0)) ct.innerText = gState.control === 'pad' ? '发言' : '发言，回车';
-            set('calib-help-keys', kTxt('按 <b>空格</b> 校准。', '点屏幕任意处校准。'));
+            set('calib-help-keys', kTxt('按 <b>空格</b> 连线，光点停在同色线头上时按。', '点屏幕任意处连线，光点停在同色线头上时点。'));
         }
 
         // 起名撞车是真正的问题根源（联机全靠 ID 认人）——单靠事后踢人治标不治本，
@@ -1149,6 +1149,7 @@
                 if (o && m.st === 1 && o.state === 'up') nightDropPallet(o, true);
                 else if (o && m.st === 2 && o.state !== 'broken') nightBreakPallet(o);
             }
+            else if (m.ev === 'spark') { let mm = gState.machines[m.i]; if (mm) nightSpark(mm, true); }
             else if (m.ev === 'stun') { nightStunHunter(m.sec, null, true); }
             else if (m.ev === 'c3') { if (a) nightC3Cast(a, true, { x: m.x, z: m.z, gy: m.gy, faceA: m.faceA }); }
             else if (m.ev === 'end') { endNightGame(m.text, true); }
@@ -1402,6 +1403,62 @@
             return -5;
         }
 
+        // 连同色电路（追逃原创化第 2 批，作者 2027-01-02）：接线盒面板上左边 3 个彩色线头，右边 3 个同色线头打乱顺序；
+        // 一个光点在右边线头之间轮流跳，光点停在跟当前左线头同色的线头时按一下，连上；连完 3 条这一段就修好了。
+        // 按错或超时：火花炸了，不扣进度、不眩晕，这个接线盒的位置亮出来给追捕者看 3 秒。一个按键，电脑点触屏都行。
+        const CIRCUIT = { colors: ['#ff5a6a', '#4aa8ff', '#ffd45a', '#54d68a'], step: 0.62, limit: 7, fast: 4.5 };
+        function circuitNew() {
+            let pool = [0, 1, 2, 3], left = [];
+            while (left.length < 3) left.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+            let right = left.slice();
+            for (let i = 2; i > 0; i--) { let j = Math.floor(Math.random() * (i + 1)), t = right[i]; right[i] = right[j]; right[j] = t; }
+            return { left: left, right: right, idx: 0, sel: 0, selT: 0, t: 0, links: [], result: null, flash: 0 };
+        }
+        function circuitStep(c, dt) {
+            if (c.result) return c.result;
+            c.t += dt; c.selT += dt; c.flash = Math.max(0, c.flash - dt);
+            if (c.selT >= CIRCUIT.step) {
+                c.selT -= CIRCUIT.step;
+                for (let k = 0; k < 3; k++) { c.sel = (c.sel + 1) % 3; if (c.links.indexOf(c.sel) < 0) break; }
+            }
+            if (c.t >= CIRCUIT.limit) c.result = 'fail';
+            return c.result;
+        }
+        // 返回 'link'（连上一条）、'fast'、'ok'（3 条连完，快慢）、'fail'
+        function circuitPress(c) {
+            if (c.result) return c.result;
+            if (c.right[c.sel] === c.left[c.idx] && c.links.indexOf(c.sel) < 0) {
+                c.links.push(c.sel); c.idx++; c.flash = 0.3; c.selT = 0;
+                for (let k = 0; k < 3 && c.idx < 3 && c.links.indexOf(c.sel) >= 0; k++) c.sel = (c.sel + 1) % 3;
+                if (c.idx >= 3) c.result = c.t <= CIRCUIT.fast ? 'fast' : 'ok';
+                return c.result || 'link';
+            }
+            c.result = 'fail'; return 'fail';
+        }
+        function circuitDraw(cv, c, now) {
+            let ctx = cv.getContext('2d'), W = cv.width, H = cv.height;
+            ctx.clearRect(0, 0, W, H);
+            ctx.fillStyle = '#1d3a33'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(0, 0, W, H, 16) : ctx.rect(0, 0, W, H); ctx.fill();
+            ctx.fillStyle = 'rgba(255,255,255,.08)';
+            for (let x = 14; x < W; x += 20) for (let y = 30; y < H - 16; y += 20) ctx.fillRect(x, y, 2, 2);
+            ctx.fillStyle = '#cfeee4'; ctx.font = 'bold ' + Math.round(H * 0.075) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('接线盒', W / 2, H * 0.1);
+            let lx = W * 0.2, rx = W * 0.8, ys = [H * 0.3, H * 0.5, H * 0.7], R = H * 0.065;
+            let node = function (x, y, col, big) { ctx.fillStyle = '#0d1f1b'; ctx.beginPath(); ctx.arc(x, y, R * 1.35, 0, 7); ctx.fill(); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, R * (big ? 1.1 : 1), 0, 7); ctx.fill(); };
+            let line = function (y0, y1, col, w, dash) { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.setLineDash(dash || []); ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(lx + R, y0); ctx.bezierCurveTo(W * 0.5, y0, W * 0.5, y1, rx - R, y1); ctx.stroke(); ctx.setLineDash([]); };
+            for (let i = 0; i < c.idx; i++) { let j = c.links[i]; line(ys[i], ys[j], CIRCUIT.colors[c.left[i]], R * 0.7); }
+            if (!c.result && c.idx < 3) line(ys[c.idx], ys[c.sel], CIRCUIT.colors[c.left[c.idx]], R * 0.45, [R * 0.7, R * 0.6]);
+            for (let i = 0; i < 3; i++) node(lx, ys[i], CIRCUIT.colors[c.left[i]], i === c.idx && !c.result);
+            for (let j = 0; j < 3; j++) node(rx, ys[j], CIRCUIT.colors[c.right[j]], false);
+            if (!c.result && c.idx < 3) {
+                let pulse = 1 + 0.25 * Math.sin((now || 0) / 90);
+                ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(rx, ys[c.sel], R * 1.7 * pulse, 0, 7); ctx.stroke();
+            }
+            if (c.flash > 0) { ctx.fillStyle = 'rgba(255,255,255,' + (c.flash * 1.2) + ')'; ctx.fillRect(0, 0, W, H); }
+            let left = Math.max(0, 1 - c.t / CIRCUIT.limit);
+            ctx.fillStyle = '#0d1f1b'; ctx.fillRect(W * 0.1, H * 0.9, W * 0.8, H * 0.04);
+            ctx.fillStyle = left > 0.3 ? '#8ef5c8' : '#ff6b6b'; ctx.fillRect(W * 0.1, H * 0.9, W * 0.8 * left, H * 0.04);
+        }
+
         function openCalibPractice() {
             nav('screen-calib');
             // 平板没有空格，点屏幕就是校准（按钮上的点击归按钮自己）
@@ -1415,7 +1472,8 @@
                 sc.addEventListener('touchstart', tap, { passive: false });
                 sc.addEventListener('mousedown', function (e) { if (padOn()) tap(e); });
             }
-            calib = { progress: 0, elapsed: 0, nextAt: CALIB.interval, marker: null, stunTimer: 0, last: performance.now(), raf: null, hits: { red: 0, white: 0, miss: 0 } };
+            calib = { progress: 0, elapsed: 0, nextAt: 2, circuit: null, stunTimer: 0, last: performance.now(), raf: null, hits: { fast: 0, ok: 0, fail: 0 } };
+            document.getElementById('calib-status').innerText = '';
             calibLoop();
         }
 
@@ -1425,20 +1483,19 @@
         }
 
         function calibPress() {
-            if (!calib || calib.stunTimer > 0) return;
-            if (!calib.marker) return;
-            let zone = calibZoneAt(calib.marker.pos);
-            calib.marker = null;
-            applyCalibResult(zone);
+            if (!calib || !calib.circuit) return;
+            applyCalibResult(circuitPress(calib.circuit));
         }
 
-        function applyCalibResult(zone) {
-            let gain = calibGain(zone, calib.elapsed);
-            calib.progress = Math.max(0, Math.min(100, calib.progress + gain));
-            let el = document.getElementById('calib-status');
-            if (zone === 'red') { calib.hits.red++; el.style.color = '#e91e8c'; el.innerText = `红区！+${gain}`; }
-            else if (zone === 'white') { calib.hits.white++; el.style.color = '#5cb85c'; el.innerText = `白区 +${gain}`; }
-            else { calib.hits.miss++; calib.stunTimer = CALIB.stun; el.style.color = '#d9534f'; el.innerText = `校准失败 ${gain}，眩晕 2 秒`; }
+        function applyCalibResult(r) {
+            if (r === 'link') return;
+            let el = document.getElementById('calib-status'), buffed = calib.elapsed >= CALIB.buffAt;
+            calib.circuit = null; calib.nextAt = calib.elapsed + CALIB.interval;
+            if (r === 'fast' || r === 'ok') {
+                let gain = calibGain(r === 'fast' ? 'red' : 'white', calib.elapsed);
+                calib.progress = Math.min(100, calib.progress + gain); calib.hits[r]++;
+                el.style.color = r === 'fast' ? '#e91e8c' : '#5cb85c'; el.innerText = (r === 'fast' ? '连得快！+' : '连上了 +') + gain;
+            } else { calib.hits.fail++; el.style.color = '#d9534f'; el.innerText = '火花炸了。进度不扣，正式局里这个接线盒会亮出来 3 秒'; }
         }
 
         function calibLoop() {
@@ -1446,15 +1503,8 @@
             calib.raf = requestAnimationFrame(calibLoop);
             let now = performance.now(); let dt = Math.min(0.05, (now - calib.last) / 1000); calib.last = now;
             calib.elapsed += dt;
-            if (calib.stunTimer > 0) calib.stunTimer = Math.max(0, calib.stunTimer - dt);
-
-            if (!calib.marker && calib.stunTimer <= 0 && calib.elapsed >= calib.nextAt) {
-                calib.marker = { pos: 0 }; calib.nextAt = calib.elapsed + CALIB.interval;
-            }
-            if (calib.marker) {
-                calib.marker.pos += dt / CALIB.sweep;
-                if (calib.marker.pos >= 1) { calib.marker = null; applyCalibResult('gray'); }
-            }
+            if (!calib.circuit && calib.elapsed >= calib.nextAt) calib.circuit = circuitNew();
+            if (calib.circuit) { let r = circuitStep(calib.circuit, dt); if (r) applyCalibResult(r); }
             drawCalib();
             let p = calib.progress;
             document.getElementById('calib-progress').innerText = p.toFixed(1);
@@ -1462,28 +1512,14 @@
             let buffed = calib.elapsed >= CALIB.buffAt;
             document.getElementById('calib-stats').innerHTML =
                 `已进行 ${Math.floor(calib.elapsed / 60)}:${String(Math.floor(calib.elapsed % 60)).padStart(2, '0')}` +
-                `　当前档位: ${buffed ? '红 +5.5 / 白 +4.5，4 分钟后' : '红 +4.5 / 白 +3.5'}<br>` +
-                `红区 ${calib.hits.red} 次　白区 ${calib.hits.white} 次　失败 ${calib.hits.miss} 次` +
-                (calib.stunTimer > 0 ? `<br><span style="color:#d9534f;">眩晕中 ${calib.stunTimer.toFixed(1)}s</span>` : '');
+                `　当前档位: ${buffed ? '快 +5.5 / 慢 +4.5，4 分钟后' : '快 +4.5 / 慢 +3.5'}<br>` +
+                `连得快 ${calib.hits.fast} 次　连上了 ${calib.hits.ok} 次　火花 ${calib.hits.fail} 次`;
         }
 
         function drawCalib() {
             let c = document.getElementById('calib-canvas'); if (!c) return;
-            let ctx = c.getContext('2d'), W = c.width, H = c.height;
-            ctx.clearRect(0, 0, W, H); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
-            CALIB.zones.forEach(function (z) {
-                let y0 = H - z[1] * H, y1 = H - z[0] * H;
-                ctx.fillStyle = z[2] === 'red' ? '#e91e8c' : (z[2] === 'gray' ? '#b0b0b0' : '#ffffff');
-                ctx.fillRect(0, y0, W, y1 - y0);
-                ctx.strokeStyle = '#ccc'; ctx.strokeRect(0, y0, W, y1 - y0);
-            });
-            if (calib && calib.marker) {
-                let y = H - calib.marker.pos * H;
-                ctx.strokeStyle = '#222'; ctx.lineWidth = 3;
-                ctx.beginPath(); ctx.moveTo(4, y); ctx.lineTo(W - 4, y); ctx.stroke();
-                ctx.beginPath(); ctx.moveTo(W / 2, y); ctx.lineTo(W / 2, y + 14); ctx.stroke();
-                ctx.lineWidth = 1;
-            }
+            if (calib && calib.circuit) circuitDraw(c, calib.circuit, performance.now());
+            else { let ctx = c.getContext('2d'); ctx.clearRect(0, 0, c.width, c.height); ctx.fillStyle = '#1d3a33'; ctx.fillRect(0, 0, c.width, c.height); ctx.fillStyle = '#cfeee4'; ctx.font = '16px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('等下一段电路', c.width / 2, c.height / 2); }
         }
 
         function selectChar(c) {
@@ -1766,7 +1802,7 @@
                 { name: '测试面板', open: function () { return escShown('test-panel'); }, close: function () { document.getElementById('test-panel').classList.add('hidden'); } },
                 { name: '背包', open: function () { return !!gState.backpackOpen; }, close: toggleBackpackUI },
                 { name: '大地图', open: function () { return !!gState.largeMapOpen; }, close: toggleLargeMapUI },
-                { name: '校准练习', open: function () { return escShown('screen-calib'); }, close: closeCalibPractice },
+                { name: '接线练习', open: function () { return escShown('screen-calib'); }, close: closeCalibPractice },
                 { name: '商店', open: function () { return escShown('screen-shop'); }, close: function () { nav('screen-lobby'); } },
                 { name: '仓库', open: function () { return escShown('screen-garage'); }, close: garageBackToLobby }
             ];

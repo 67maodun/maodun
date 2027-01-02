@@ -3492,6 +3492,52 @@ async function enterExit(tab, key) {
             await N.close();
             report('ST3D 高档猫身倒角不动脸和包围盒，爬塔圆角台子跟原盒子一样大', bad.length === 0, bad.join(' / '));
         }
+        if (want('CIR1')) {
+            // CIR1 追逃连同色电路（作者 2027-01-02，第 2 批）：3 对同色线头、右边是左边的打乱；光点停在同色线头上按一下连上，连完 3 条算过，快慢不同奖励不同；
+            // 按错或超时火花：不扣进度、不眩晕、接线盒亮出 3 秒；联机收到 spark 消息也亮
+            const bad = [];
+            const N = await openTab(chrome, url);
+            await N.eval(`${HIDE} nav('screen-lobby'); startNightGameSafe('survivor', 'cat'); true;`);
+            if (!(await until(N, `typeof night !== 'undefined' && night && !night.over && gState.machines && gState.machines.length >= 5`, 40000))) bad.push('没进局');
+            else {
+                const r = JSON.parse(await N.eval(`(function () {
+                    let o = {}, c = circuitNew();
+                    o.distinct = new Set(c.left).size === 3 && c.right.slice().sort().join() === c.left.slice().sort().join();
+                    // 全对、快
+                    c = circuitNew(); let res = [];
+                    for (let i = 0; i < 3; i++) { let guard = 0; while (c.right[c.sel] !== c.left[c.idx] && guard++ < 10) { c.selT = CIRCUIT.step; circuitStep(c, 0.001); } res.push(circuitPress(c)); }
+                    o.fast = res.join() === 'link,link,fast';
+                    // 全对、慢
+                    c = circuitNew(); c.t = CIRCUIT.fast + 0.5; res = [];
+                    for (let i = 0; i < 3; i++) { let guard = 0; while (c.right[c.sel] !== c.left[c.idx] && guard++ < 10) { c.selT = CIRCUIT.step; circuitStep(c, 0.001); } res.push(circuitPress(c)); }
+                    o.slow = res[2] === 'ok';
+                    // 按错
+                    c = circuitNew(); let g2 = 0; while (c.right[c.sel] === c.left[c.idx] && g2++ < 10) { c.selT = CIRCUIT.step; circuitStep(c, 0.001); }
+                    o.wrong = circuitPress(c) === 'fail' && c.result === 'fail';
+                    // 超时
+                    c = circuitNew(); circuitStep(c, CIRCUIT.limit + 0.1); o.timeout = c.result === 'fail';
+                    // 光点不停在已连的线头上
+                    c = circuitNew(); let g3 = 0; while (c.right[c.sel] !== c.left[0] && g3++ < 10) { c.selT = CIRCUIT.step; circuitStep(c, 0.001); } circuitPress(c);
+                    let hit = false; for (let i = 0; i < 12; i++) { c.selT = CIRCUIT.step; circuitStep(c, 0.001); if (c.links.indexOf(c.sel) >= 0) hit = true; } o.skipUsed = !hit;
+                    // 夜局里：火花不扣进度不眩晕，亮 3 秒；成功加进度
+                    let m = gState.machines[0]; night.repairing = m; m.progress = 20; night.stun = 0;
+                    nightApplyCalib('fail');
+                    o.failProg = m.progress === 20; o.failNoStun = !(night.stun > 0); o.spark = m.sparkT === 3 && !!m.sparkMesh && m.sparkMesh.visible;
+                    nightSparkTick(3.2); o.sparkOff = !m.sparkMesh.visible;
+                    m.progress = 20; nightApplyCalib('fast'); o.fastGain = m.progress > 24 && m.progress < 26.5;
+                    m.progress = 20; nightApplyCalib('ok'); o.okGain = m.progress > 23 && m.progress < 25;
+                    let m2 = gState.machines[1]; nightSparkTick(0); m2.sparkT = 0; let on0 = netOn; netOn = function () { return true; }; try { netOnEvent({ ev: 'spark', i: 1 }); } finally { netOn = on0; } o.net = m2.sparkT === 3;
+                    night.repairing = null; night.calib = null;
+                    return JSON.stringify(o); })()`));
+                Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('CIR1 ' + k + ' 不对'); });
+                // 画面：电路板画得出来，按钮点一下有反应
+                const d = JSON.parse(await N.eval(`(function () { let cv = document.getElementById('night-calib'); let c = circuitNew(); circuitDraw(cv, c, 0); let px = cv.getContext('2d').getImageData(cv.width * 0.2, cv.height * 0.3, 1, 1).data; return JSON.stringify({ w: cv.width, h: cv.height, col: [px[0], px[1], px[2]].join() }); })()`));
+                if (d.w < 200 || d.h < 200) bad.push('电路板画布太小 ' + d.w + 'x' + d.h);
+            }
+            if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
+            await N.close();
+            report('CIR1 追逃连同色电路：连对 3 条、快慢两档、按错超时火花不扣进度不眩晕亮 3 秒、联机同步', bad.length === 0, bad.join(' / '));
+        }
         if (want('GL1')) {
             // GL1 眼镜对准眼睛：每种表情、眼镜和墨镜，镜片中心离脸贴图上眼睛的位置不超过 0.3（脸片 4.2 宽，约 4.5 像素）；两种眼镜都戴得上
             const bad = [];

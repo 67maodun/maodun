@@ -883,7 +883,7 @@
             palletStun: 3, palletBreak: 2.5, palletVault: 1.1, palletHitRange: 4,
             palletBreakRange: 22,
             palletVaultLift: 11,
-            limit: 15 * 60, winEscapes: 3
+            limit: 15 * 60, winEscapes: 3, sparkChase: 0.15   /* 接线盒冒火花时，AI 追捕者没盯着人就转去看的概率 */
         };
         const NIGHT_MACHINES = NIGHT.machines, NIGHT_MACHINES_NEEDED = NIGHT.needed;
 

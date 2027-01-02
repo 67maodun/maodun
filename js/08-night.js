@@ -1340,7 +1340,7 @@
             let buffed = night.t >= NIGHT.calibBuffAt;
             if (r < 0.45) m.progress = Math.min(100, m.progress + (buffed ? 5.5 : 4.5));
             else if (r < 0.88) m.progress = Math.min(100, m.progress + (buffed ? 4.5 : 3.5));
-            else m.progress = m.progress + NIGHT.calibMiss;
+            else nightSpark(m);   // 火花：不扣进度，位置亮出来
         }
 
         function nightAIMiBurst(a, m) {
@@ -1662,19 +1662,41 @@
 
         function nightBaseRate() { return night.t >= NIGHT.rateBoostAt ? NIGHT.baseRateLate : NIGHT.baseRateEarly; }
 
-        function nightStartCalib() { night.calib = { pos: 0 }; night.nextCalibAt = NIGHT.calibInterval; }
+        function nightStartCalib() { night.calib = circuitNew(); night.nextCalibAt = NIGHT.calibInterval; }
 
-        function nightApplyCalib(zone) {
+        // 连线结果：fast 连得快，ok 连上了，fail 火花。火花不扣进度、不眩晕，这个接线盒亮出来 3 秒
+        function nightApplyCalib(r) {
             let m = night.repairing; if (!m) return;
-            let gain = calibGain(zone, night.t);
-            m.progress = Math.min(100, m.progress + gain);
-            if (zone === 'red') nightShowMsg('红区 +' + gain, '#ff5fbd', 700);
-            else if (zone === 'white') nightShowMsg('白区 +' + gain, '#8ef58e', 700);
-            else {
-                nightShowMsg('校准失败 ' + gain + '，眩晕 2 秒', '#ff6b6b', 700);
-                night.stun = NIGHT.calibStun; night.repairing = null; night.calib = null;
+            if (r === 'fail') {
+                nightShowMsg('火花炸了！这个接线盒亮出来 3 秒', '#ff6b6b', 900);
+                nightSpark(m);
+            } else {
+                let gain = calibGain(r === 'fast' ? 'red' : 'white', night.t);
+                m.progress = Math.min(100, m.progress + gain);
+                nightShowMsg((r === 'fast' ? '连得快 +' : '连上了 +') + gain, r === 'fast' ? '#ff5fbd' : '#8ef58e', 700);
             }
             nightCheckMachine(m);
+        }
+        // 火花：头顶一道光柱，所有人都看得见，追捕者还会收到提示
+        function nightSpark(m, fromNet) {
+            m.sparkT = 3;
+            if (!m.sparkMesh) {
+                let beam = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.6, 90, 8, 1, true), new THREE.MeshBasicMaterial({ color: 0xffd45a, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+                beam.position.y = 55; m.mesh.add(beam); m.sparkMesh = beam;
+            }
+            m.sparkMesh.visible = true;
+            if (night.side === 'hunter') nightFlashHunter('接线盒 ' + (gState.machines.indexOf(m) + 1) + ' 冒火花了'); 
+            let h = night.hunter;   // 追捕者是 AI 的话，没盯着人时就往冒火花的接线盒去看看
+            if (h && night.side === 'survivor' && Math.random() < NIGHT.sparkChase && !h.lockOn && !h.carrying && !h.hookPull && !h.hookMove) h.patrol = new THREE.Vector3(m.x * TILE, h.p.y, m.z * TILE);
+            try { sfxBuzz(); } catch (e) { }
+            if (netOn() && !fromNet) netEvent('spark', { i: gState.machines.indexOf(m) });
+        }
+        function nightSparkTick(dt) {
+            gState.machines.forEach(function (m) {
+                if (!(m.sparkT > 0)) return;
+                m.sparkT -= dt;
+                if (m.sparkMesh) { m.sparkMesh.material.opacity = 0.35 + 0.25 * Math.sin(performance.now() / 60); if (m.sparkT <= 0) m.sparkMesh.visible = false; }
+            });
         }
 
         function nightCheckMachine(m) {
@@ -1703,7 +1725,8 @@
 
         function nightCalibPress() {
             if (!night || !night.calib) return;
-            let zone = calibZoneAt(night.calib.pos); night.calib = null; nightApplyCalib(zone);
+            let r = circuitPress(night.calib); if (r === 'link') return;
+            night.calib = null; nightApplyCalib(r);
         }
 
         function nightInteract() {
@@ -3003,6 +3026,7 @@
             if (night.t >= NIGHT.limit) { endNightGame('时间到 —— 逃生者未能撤离，追捕获胜。'); return; }
             nightSeparate(dt);
             gState.chairs.forEach(function (c) { if (c.ring) { c.ring.rotation.y += dt * (c.occupant ? 3.2 : 0.9); c.ring.position.y = Math.sin(now / 600 + c.ring.id) * (c.occupant ? 0.6 : 0.3); } });   // 磁力环转，有人被吸住时转得快
+            nightSparkTick(dt);
             if (night.rare) nightRareTick(dt);   // 稀有事件，见 js/26-night-rare.js
 
             let movingKeys = keys['w'] || keys['a'] || keys['s'] || keys['d'] || tMove.x || tMove.y;
@@ -3155,8 +3179,8 @@
             if (night.repairing) {
                 night.nextCalibAt -= dt;
                 if (night.calib) {
-                    night.calib.pos += dt / NIGHT.calibSweep;
-                    if (night.calib.pos >= 1) { night.calib = null; nightApplyCalib('gray'); }
+                    let r = circuitStep(night.calib, dt);
+                    if (r) { night.calib = null; nightApplyCalib(r); }
                 } else if (night.nextCalibAt <= 0) { nightStartCalib(); }
             }
 
@@ -3416,7 +3440,7 @@
             }
             else if (night.repairing) {
                 show = '修理中 ' + night.repairing.progress.toFixed(1) + ' / 100'; frac = night.repairing.progress / 100;
-                introOnce('night.repair', '修接线盒', '修的时候会跳出校准圈，指针转到红区按 ' + nightKey('space') + '。走开就停下来。');
+                introOnce('night.repair', '修接线盒', '修的时候会跳出电路板，光点停在同色线头上时按 ' + nightKey('space') + ' 连线。按错了火花会暴露位置。走开就停下来。');
             }
             else if (night.doorTarget && !night.doorTarget.open) { show = '开门中 ' + night.doorTarget.openProgress.toFixed(1) + ' / ' + NIGHT.doorOpenTime + 's'; frac = night.doorTarget.openProgress / NIGHT.doorOpenTime; }
             else if (night.doorTarget && night.doorTarget.open) { show = '撤离中 ' + night.escapeProg.toFixed(1) + ' / ' + NIGHT.escapeTime + 's'; frac = night.escapeProg / NIGHT.escapeTime; }
@@ -3447,22 +3471,7 @@
             prompt.style.display = show ? 'block' : 'none'; if (show) prompt.innerText = show;
             wrap.style.display = frac === null ? 'none' : 'block'; if (frac !== null) bar.style.width = (frac * 100) + '%';
 
-            if (night.calib) { cv.style.display = 'block'; drawNightCalib(cv); } else cv.style.display = 'none';
-        }
-
-        function drawNightCalib(c) {
-            let ctx = c.getContext('2d'), W = c.width, H = c.height;
-            ctx.clearRect(0, 0, W, H); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
-            CALIB.zones.forEach(function (z) {
-                let y0 = H - z[1] * H, y1 = H - z[0] * H;
-                ctx.fillStyle = z[2] === 'red' ? '#e91e8c' : (z[2] === 'gray' ? '#b0b0b0' : '#ffffff');
-                ctx.fillRect(0, y0, W, y1 - y0); ctx.strokeStyle = '#ccc'; ctx.strokeRect(0, y0, W, y1 - y0);
-            });
-            let y = H - night.calib.pos * H;
-            ctx.strokeStyle = '#222'; ctx.lineWidth = 3;
-            ctx.beginPath(); ctx.moveTo(4, y); ctx.lineTo(W - 4, y); ctx.stroke();
-            ctx.beginPath(); ctx.moveTo(W / 2, y); ctx.lineTo(W / 2, y + 14); ctx.stroke();
-            ctx.lineWidth = 1;
+            if (night.calib) { cv.style.display = 'block'; circuitDraw(cv, night.calib, performance.now()); } else cv.style.display = 'none';
         }
 
         function spawnLobbyAgents() {
@@ -4076,7 +4085,7 @@
                 if (e.button === 0) { if (night.side === 'hunter') nightHunterAttack(); else nightInteract(); }
                 if (e.button === 2) {
                     if (night.side === 'hunter') nightHunterSpear();
-                    // 正在校准（挖煤）就优先当作挖煤键，没在挖煤才是逃生者技能
+                    // 正在连线（接线）就优先当作连线键，没在挖煤才是逃生者技能
                     else if (night.calib) nightCalibPress();
                     else nightSurvivorSkill();
                 }
