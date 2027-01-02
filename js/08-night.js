@@ -89,42 +89,53 @@
             mesh.material.needsUpdate = true;
         }
 
+        // 接线盒（作者 2027-01-02 追逃原创化第 1 批）：紫蓝柜子加玻璃面板，三个彩色线头，顶上一座线圈塔，两侧有散热片
         function nightGeneratorGeometry() {
             return nightPropGeometry(function (box, add) {
-                let dark = 0x283d48, steel = 0x526976, light = 0xb6c8c4, amber = 0xffb86a;
+                let dark = 0x2c3552, body = 0x4b5a8c, panel = 0xcfe6ff, amber = 0xffc46a;
+                let wires = [0xff6b7a, 0x58b4ff, 0xffd95a];
                 box(9.6, 1.15, 9.6, 0, -5.42, 0, dark);
-                box(9, 0.7, 8.9, 0, -4.55, 0, light);
-                box(8.2, 6.4, 8.1, 0, -1.1, 0, steel);
-                box(8.9, 0.85, 8.6, 0, 2.3, 0, dark);
-                add(new THREE.CylinderGeometry(2.55, 2.94, 1.25, 8), light, 0, 3.3, 0);
-                add(new THREE.CylinderGeometry(1.88, 2.15, 1.35, 8), dark, 0, 4.55, 0);
-                add(new THREE.CylinderGeometry(1.24, 1.35, 0.64, 8), amber, 0, 5.49, 0);
+                box(8.4, 7.2, 8.2, 0, -1.2, 0, body);
+                box(8.9, 0.8, 8.7, 0, 2.7, 0, dark);
+                add(new THREE.CylinderGeometry(2.6, 3.0, 1.0, 10), 0x8fa2d6, 0, 3.6, 0);
+                add(new THREE.CylinderGeometry(1.5, 1.9, 2.4, 10), dark, 0, 5.3, 0);
+                add(new THREE.TorusGeometry(1.9, 0.32, 5, 12).rotateX(Math.PI / 2), 0x6ce6ff, 0, 4.7, 0);
+                add(new THREE.SphereGeometry(0.85, 8, 6), amber, 0, 6.9, 0);
                 for (let s of [-1, 1]) {
-                    box(6, 2.3, 0.4, 0, 0.7, s * 4.1, dark);
-                    box(2.3, 1.1, 0.25, -1, 0.7, s * 4.35, 0xddeddf);
-                    box(0.8, 0.8, 0.4, 1.5, 0.7, s * 4.39, amber);
-                    for (let x of [-2.35, -1.18, 0, 1.18, 2.35]) box(0.55, 1.7, 0.35, x, -2.1, s * 4.14, 0x354954);
-                    box(0.4, 4.6, 2.9, s * 4.17, -1.02, 0, dark);
-                    box(0.5, 0.68, 2.7, s * 4.4, 0.49, 0, amber);
+                    box(6.4, 4.4, 0.4, 0, 0.3, s * 4.2, dark);
+                    box(5.6, 3.6, 0.3, 0, 0.3, s * 4.42, panel);
+                    for (let k = 0; k < 3; k++) {
+                        let x = (k - 1) * 1.7;
+                        add(new THREE.CylinderGeometry(0.42, 0.42, 0.7, 7).rotateX(Math.PI / 2), wires[k], x, 1.2, s * 4.75);
+                        box(0.28, 1.5, 0.28, x, -0.4, s * 4.62, wires[k]);
+                    }
+                    box(4.4, 0.36, 0.3, 0, -1.5, s * 4.62, wires[(s + 1) / 2 + 1]);
+                    for (let y of [-3.8, -2.9, -2.0]) box(0.4, 0.34, 4.6, s * 4.3, y, 0, 0x8fa2d6);
                 }
             });
         }
 
+        // 磁力桩：圆形金属底座，中间一根桩，顶上发光的球；转着的磁力环是单独的网格，见 nightRingGeometry
         function nightChairGeometry() {
             return nightPropGeometry(function (box, add) {
-                let iron = 0x323640, cloth = 0xa3384a, edge = 0xe36a63, buckle = 0xd2b4a4;
-                box(8.5, 1.1, 8.5, 0, -10.45, 0, iron);
-                box(6.7, 1.3, 6.8, 0, -7.1, 0.58, cloth);
-                box(5.7, 12.3, 1.55, 0, -0.95, -3.2, iron);
-                box(4.8, 10, 1.1, 0, -0.45, -2.23, cloth);
-                box(6.55, 3.7, 1.75, 0, 6.85, -2.83, edge);
-                box(2.44, 1.6, 1.02, 0, 9.31, -2.99, buckle);
-                for (let s of [-1, 1]) {
-                    box(1.05, 5.5, 5.8, s * 3.43, -6, 0, iron);
-                    box(0.95, 0.58, 5.2, s * 3.43, -2.95, 0.18, edge);
-                    box(0.68, 2.1, 0.9, s * 2.91, 1.6, -2.13, buckle, -s * 0.34);
-                    add(new THREE.CylinderGeometry(0.61, 0.61, 0.3, 6).rotateX(Math.PI / 2), buckle, s * 2.55, 6.85, -1.86);
+                let steel = 0x5a6a86, dark = 0x2c3552, cyan = 0x6ce6ff;
+                add(new THREE.CylinderGeometry(4.8, 5.2, 1.2, 14), dark, 0, -10.4, 0);
+                add(new THREE.CylinderGeometry(3.6, 4.4, 1.0, 14), steel, 0, -9.3, 0);
+                add(new THREE.CylinderGeometry(0.9, 1.3, 17.6, 10), steel, 0, -0.2, 0);
+                add(new THREE.CylinderGeometry(1.35, 1.35, 1.3, 10), 0xff6b7a, 0, -6.2, 0);
+                add(new THREE.CylinderGeometry(1.35, 1.35, 1.3, 10), 0x58b4ff, 0, -4.4, 0);
+                add(new THREE.SphereGeometry(1.7, 10, 8), cyan, 0, 9.4, 0);
+                for (let a = 0; a < 3; a++) {
+                    let x = Math.cos(a * 2.094) * 3.5, z = Math.sin(a * 2.094) * 3.5;
+                    box(0.9, 1.3, 0.9, x, -8.1, z, cyan);
                 }
+            });
+        }
+        function nightRingGeometry() {
+            return nightPropGeometry(function (box, add) {
+                add(new THREE.TorusGeometry(4.6, 0.42, 6, 20).rotateX(Math.PI / 2), 0x6ce6ff, 0, 1.2, 0);
+                add(new THREE.TorusGeometry(3.6, 0.34, 6, 18).rotateX(Math.PI / 2), 0xb6f3ff, 0, 5.6, 0);
+                for (let a = 0; a < 4; a++) add(new THREE.SphereGeometry(0.55, 6, 5), 0xffffff, Math.cos(a * 1.571) * 4.6, 1.2, Math.sin(a * 1.571) * 4.6);
             });
         }
 
@@ -136,14 +147,14 @@
                     for (let s of [-1, 1]) box(4.2, 0.88, 0.5, s * 1.72, 8.04, z + 1.28, 0xe3faed, s * 0.57);
                     return;
                 }
-                box(w, 20, 2.1, 0, 0, z, 0x395052);
+                box(w, 20, 2.1, 0, 0, z, 0x3f6a7a);
                 for (let i = 0; i < 6; i++) {
                     let y = -8.2 + i * 3.27;
-                    box(w - 1.2, 2.88, 0.65, 0, y, z + 1.17, i % 2 ? 0x823d59 : 0x974965);
-                    box(w - 1.7, 0.28, 0.31, 0, y + 1.22, z + 1.53, 0xe5a894);
+                    box(w - 1.2, 2.88, 0.65, 0, y, z + 1.17, i % 2 ? 0xf3e2b0 : 0xf6cbd6);
+                    box(w - 1.7, 0.28, 0.31, 0, y + 1.22, z + 1.53, 0xffffff);
                 }
-                box(6.5, 4.8, 0.68, 0, -0.55, z + 1.44, 0x472634);
-                box(4.56, 1.2, 0.29, 0, -0.55, z + 1.91, 0xe5a894);
+                box(6.5, 4.8, 0.68, 0, -0.55, z + 1.44, 0x2f8fb0);
+                box(4.56, 1.2, 0.29, 0, -0.55, z + 1.91, 0xbff4ff);
             });
         }
 
@@ -203,7 +214,11 @@
             });
             let machineParts = nightGeneratorGeometry(), chairParts = nightChairGeometry(), frame = nightDoorFrameGeometry();
             gState.machines.forEach(function (m) { nightDressProp(m.mesh, machineParts); });
-            gState.chairs.forEach(function (c) { nightDressProp(c.mesh, chairParts); });
+            gState.chairs.forEach(function (c) {
+                nightDressProp(c.mesh, chairParts);
+                let rm = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x1a7a98 });
+                c.ring = new THREE.Mesh(nightRingGeometry(), rm); c.mesh.add(c.ring);
+            });
             gState.doors.forEach(function (d) {
                 let heading = d.x === 0 ? Math.PI / 2 : d.x === mSize - 1 ? -Math.PI / 2 : d.z === 0 ? 0 : Math.PI;
                 nightDressProp(d.mesh, nightDoorGeometry(false));
@@ -217,13 +232,14 @@
             let g = new THREE.Group();
 
             let geometry = nightPropGeometry(function (box) {
-                let slat = PALLET_TALL / 5, d = PALLET_THIN;
+                let slat = PALLET_TALL / 5, d = PALLET_THIN, crates = [0xf2a65a, 0x6ec6b5, 0xe58aa6, 0xf3e2b0];
                 for (let i = 0; i < 5; i++) {
-                    box(PALLET_LEN, slat * 0.91, d * 0.64, 0, (i - 2) * slat, 0, i % 2 ? 0xc28853 : 0xa16842);
+                    box(PALLET_LEN, slat * 0.16, d * 0.9, 0, (i - 2) * slat + slat * 0.42, 0, 0x6f86b5);
+                    if (i < 4) for (let k = 0; k < 3; k++) box(PALLET_LEN * 0.22, slat * 0.56, d * 0.62, (k - 1) * PALLET_LEN * 0.28 + ((i + k) % 2) * 0.6, (i - 2) * slat + slat * 0.75, 0, crates[(i + k) % 4]);
                 }
-                for (let x of [-PALLET_LEN * 0.35, PALLET_LEN * 0.35]) {
-                    box(0.78, PALLET_TALL, d, x, 0, 0, 0x4b6769);
-                    for (let y of [-3.7, 0, 3.7]) for (let s of [-1, 1]) box(0.45, 0.42, 0.14, x, y, s * d * 0.48, 0xc9d0b4);
+                for (let x of [-PALLET_LEN * 0.4, PALLET_LEN * 0.4]) {
+                    box(0.78, PALLET_TALL, d, x, 0, 0, 0x4a6fa5);
+                    for (let y of [-3.7, 0, 3.7]) for (let s of [-1, 1]) box(0.45, 0.42, 0.14, x, y, s * d * 0.48, 0xd9e6ff);
                 }
             });
             let plank = new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ vertexColors: true }));
@@ -247,7 +263,7 @@
 
             let h = night.hunter;
             let d = Math.hypot(p.x * TILE - h.p.x, p.z * TILE - h.p.z);
-            if (d <= TILE / 2 + NIGHT.palletHitRange && nightPalletSameLevel(p, h.gy)) nightStunHunter(NIGHT.palletStun, '板子砸中！');
+            if (d <= TILE / 2 + NIGHT.palletHitRange && nightPalletSameLevel(p, h.gy)) nightStunHunter(NIGHT.palletStun, '货架砸中！');
             nightEjectFromPallet(p);
 
         }
@@ -1615,7 +1631,7 @@
             let c = night.c2Cast; if (!c || c.phase !== 'pick' || !c.list.length) return;
             c.idx = ((c.idx + dir) % c.list.length + c.list.length) % c.list.length;
             let m = c.list[c.idx];
-            nightFlash('矿机 ' + (c.idx + 1) + '/' + c.list.length + '　进度 ' + m.progress.toFixed(0));
+            nightFlash('接线盒 ' + (c.idx + 1) + '/' + c.list.length + '　进度 ' + m.progress.toFixed(0));
         }
         function nightC2Confirm() {
             let c = night.c2Cast;
@@ -1624,7 +1640,7 @@
             if (m && !m.done) {
                 m.c2Boost = true;
                 night.c2Cd = SKILL.c2BoostCd;
-                nightFlash('矿机提速 ×' + SKILL.c2BoostMul);
+                nightFlash('接线盒提速 ×' + SKILL.c2BoostMul);
             }
             c.phase = 'post'; c.t = 0;
             return true;
@@ -1670,8 +1686,8 @@
             if (night.done >= NIGHT.needed) {
 
                 gState.machines.forEach(function (o) { if (!o.done) o.mesh.material.color.setHex(0x555555); });
-                nightFlash('逃生门已开启！'); sfxMechanism();
-            } else { nightFlash('矿机修好了！' + night.done + ' / ' + NIGHT.needed); sfxChime(2); }
+                nightFlash('撤离口已开启！'); sfxMechanism();
+            } else { nightFlash('接线盒修好了！' + night.done + ' / ' + NIGHT.needed); sfxChime(2); }
         }
 
         function nightMachinesLocked() { return night.done >= NIGHT.needed; }
@@ -1682,7 +1698,7 @@
             nightDressProp(d.mesh, nightDoorGeometry(true));
             d.mesh.material.color.setHex(0x2ecc71);
             if (d.lintel) { d.lintel.material.color.setHex(0x69f0ae); d.lintel.material.emissive.setHex(0x00391c); }
-            nightFlash('逃生门已开启！走进去撤离'); sfxMechanism();
+            nightFlash('撤离口已开启！走进去撤离'); sfxMechanism();
         }
 
         function nightCalibPress() {
@@ -1751,7 +1767,7 @@
 
             let d = nightNearest(gState.doors);
             if (d.obj && d.dist < 20) {
-                if (night.done < NIGHT.needed) { nightFlash('还需要修好 ' + (NIGHT.needed - night.done) + ' 台矿机'); return; }
+                if (night.done < NIGHT.needed) { nightFlash('还需要修好 ' + (NIGHT.needed - night.done) + ' 个接线盒'); return; }
                 night.doorTarget = d.obj; return;
             }
         }
@@ -1939,7 +1955,7 @@
             let pd = nightNearest(gState.pallets.filter(function (p) { return p.state === 'down'; }));
 
             if (pd.obj && pd.dist < NIGHT.palletBreakRange) night.action = { type: 'break', t: 0, target: pd.obj };
-            else nightFlashHunter('附近没有放倒的板子');
+            else nightFlashHunter('附近没有放倒的货架');
         }
 
         function nightHunterGrab() {
@@ -1950,8 +1966,8 @@
                 let free = gState.chairs.filter(function (c) { return !c.used && !c.occupant; });
                 let best = null, bd = Infinity;
                 free.forEach(function (c) { let d = Math.hypot(c.x * TILE - h.p.x, c.z * TILE - h.p.z); if (d < bd) { bd = d; best = c; } });
-                if (!best) { nightFlashHunter('场上没有空椅子了'); return; }
-                if (bd > 20) { nightFlashHunter('离椅子还有 ' + Math.round(bd / 8) + ' 身位'); return; }
+                if (!best) { nightFlashHunter('场上没有空磁力桩了'); return; }
+                if (bd > 20) { nightFlashHunter('离磁力桩还有 ' + Math.round(bd / 8) + ' 身位'); return; }
                 let a = h.carrying; h.carrying = null; nightPutOnChair(a);
                 return;
             }
@@ -1962,7 +1978,7 @@
                 if (d < bd && nightCanHit(h.p, a.p, NIGHT.atkRange + 6)) { bd = d; t = a; }
             });
             if (!t) { nightFlashHunter('附近没有倒地的人'); return; }
-            h.carrying = t; h.recover = 0.5; nightStatAdd('catch'); { nightFlashHunter('已抓起'); introOnce('night.carry', '抓起来了', '扛到椅子边，按 ' + nightKey('space') + ' 挂上去。'); }
+            h.carrying = t; h.recover = 0.5; nightStatAdd('catch'); { nightFlashHunter('已抓起'); introOnce('night.carry', '抓起来了', '扛到磁力桩边，按 ' + nightKey('space') + ' 挂上去。'); }
         }
 
         function nightHC() { return night.side === 'hunter' ? night.char : (night.hunterChar || 'hunter'); }
@@ -2038,7 +2054,7 @@
             night.tpIndex = ((night.tpIndex + dir) % list.length + list.length) % list.length;
             let m = list[night.tpIndex];
             nightTpMark(m);
-            nightFlashHunter('跃迁目标：矿机 ' + (night.tpIndex + 1) + '/' + list.length + '　进度 ' + m.progress.toFixed(0));
+            nightFlashHunter('跃迁目标：接线盒 ' + (night.tpIndex + 1) + '/' + list.length + '　进度 ' + m.progress.toFixed(0));
         }
 
         function nightTpMarkTick() {
@@ -2069,7 +2085,7 @@
             if (night.tpCast) { nightFlashHunter('正在跃迁'); return; }
             if (night.tpCd > 0) { nightFlashHunter('跃迁冷却 ' + night.tpCd.toFixed(0) + 's'); return; }
             let list = nightTpTargets();
-            if (list.length === 0) { nightFlashHunter('没有可跃迁的矿机'); return; }
+            if (list.length === 0) { nightFlashHunter('没有可跃迁的接线盒'); return; }
             if (night.tpIndex >= list.length) night.tpIndex = 0;
             let best = list[night.tpIndex];
             let to = nightTpLanding(best);
@@ -2183,18 +2199,18 @@
             gState.pallets.forEach(function (q) {
                 if (q.state !== 'up' || !nightPalletSameLevel(q, h.gy)) return;
                 let d = Math.hypot(q.x * TILE - h.p.x, q.z * TILE - h.p.z);
-                if (d < bd && d <= SKILL.h4SealRange) { bd = d; best = q; kind = '板子'; }
+                if (d < bd && d <= SKILL.h4SealRange) { bd = d; best = q; kind = '货架'; }
             });
             gState.doors.forEach(function (o) {
                 if (o.open) return;
                 let d = Math.hypot(o.x * TILE - h.p.x, o.z * TILE - h.p.z);
-                if (d < bd && d <= SKILL.h4SealRange) { bd = d; best = o; kind = '逃生门'; }
+                if (d < bd && d <= SKILL.h4SealRange) { bd = d; best = o; kind = '撤离口'; }
             });
-            if (!best) { nightFlashHunter('附近没有可封的板子或门'); return; }
+            if (!best) { nightFlashHunter('附近没有可封的货架或门'); return; }
             best.sealedUntil = performance.now() + SKILL.h4SealTime * 1000;
             night.sealCd = nightCd(SKILL.h4SealCd);
             nightSealFx(best);
-            nightFlashHunter('封住了一' + (kind === '板子' ? '块板子' : '道门') + '　' + SKILL.h4SealTime + ' 秒');
+            nightFlashHunter('封住了一' + (kind === '货架' ? '块货架' : '道门') + '　' + SKILL.h4SealTime + ' 秒');
         }
         function nightSealed(o) { return !!(o && o.sealedUntil && performance.now() < o.sealedUntil); }
 
@@ -2542,9 +2558,9 @@
                 if (night.c2Cast) return;
                 if (night.c2Cd > 0) { nightFlash('提速冷却 ' + night.c2Cd.toFixed(0) + 's'); return; }
                 let list = nightC2Options(me);
-                if (!list.length) { nightFlash('场上没有正在被挖的矿机'); return; }
+                if (!list.length) { nightFlash('场上没有正在被挖的接线盒'); return; }
                 night.c2Cast = { t: 0, phase: 'pre', list: list, idx: 0 };
-                nightFlash('选择矿机：' + kTxt('Q / E', '「切换」') + ' 切换，' + nightKey('act') + ' 确认');
+                nightFlash('选择接线盒：' + kTxt('Q / E', '「切换」') + ' 切换，' + nightKey('act') + ' 确认');
                 return;
             }
 
@@ -2556,13 +2572,13 @@
             }
 
             if (night.char === 'mi') {
-                if (nightMachinesLocked()) { nightFlash('矿机已经够了，去开门'); return; }
-                if (!night.repairing) { nightFlash('要先在修矿机时才能使用'); return; }
+                if (nightMachinesLocked()) { nightFlash('接线盒已经够了，去开门'); return; }
+                if (!night.repairing) { nightFlash('要先在修接线盒时才能使用'); return; }
                 if (night.miCd > 0) { nightFlash('技能冷却 ' + night.miCd.toFixed(0) + 's'); return; }
                 let gain = Math.max(SKILL.miBurstMin, night.done * SKILL.miBurstPer);
                 night.repairing.progress = Math.min(100, night.repairing.progress + gain);
                 night.miCd = SKILL.miBurstCd;
-                nightFlash('挖煤爆发 +' + gain);
+                nightFlash('接线爆发 +' + gain);
                 nightCheckMachine(night.repairing);
                 return;
             }
@@ -2986,6 +3002,7 @@
 
             if (night.t >= NIGHT.limit) { endNightGame('时间到 —— 逃生者未能撤离，追捕获胜。'); return; }
             nightSeparate(dt);
+            gState.chairs.forEach(function (c) { if (c.ring) { c.ring.rotation.y += dt * (c.occupant ? 3.2 : 0.9); c.ring.position.y = Math.sin(now / 600 + c.ring.id) * (c.occupant ? 0.6 : 0.3); } });   // 磁力环转，有人被吸住时转得快
             if (night.rare) nightRareTick(dt);   // 稀有事件，见 js/26-night-rare.js
 
             let movingKeys = keys['w'] || keys['a'] || keys['s'] || keys['d'] || tMove.x || tMove.y;
@@ -3081,7 +3098,7 @@
                     }
                     if (act.t >= NIGHT.palletBreak) {
                         pal.breakAnimBase = undefined; pal.breakFxAt = 0;
-                        nightBreakPallet(pal); nightFlash('板子已破坏'); night.action = null;
+                        nightBreakPallet(pal); nightFlash('货架已破坏'); night.action = null;
                     }
                 }
             }
@@ -3123,7 +3140,7 @@
             }
             if (night.over) return;
 
-            if (!night.rateBoosted && night.t >= NIGHT.rateBoostAt) { night.rateBoosted = true; nightFlash('挖煤速度增加！'); }
+            if (!night.rateBoosted && night.t >= NIGHT.rateBoostAt) { night.rateBoosted = true; nightFlash('接线速度增加！'); }
 
             if (night.repairing && nightMachinesLocked()) { night.repairing = null; night.calib = null; }
             if (night.repairing) {
@@ -3280,7 +3297,7 @@
             { let qb = document.getElementById('night-q-btn'); if (qb) { let want = gState.control === 'pad' && !night.over && !night.spectating && (!!night.c2Cast || (night.side === 'hunter' && night.char === 'hmi')); qb.style.display = want ? 'flex' : 'none'; } }
             let left = Math.max(0, NIGHT.limit - night.t);
             document.getElementById('night-timer').innerText = Math.floor(left / 60) + ':' + String(Math.floor(left % 60)).padStart(2, '0');
-            document.getElementById('night-machines').innerText = '矿机 ' + night.done + ' / ' + NIGHT.needed;
+            document.getElementById('night-machines').innerText = '接线盒 ' + night.done + ' / ' + NIGHT.needed;
 
             let sk = '';
             let me = night.side === 'survivor' ? night.survivors[0] : null;
@@ -3299,7 +3316,7 @@
                     if (night.c2Cast) {
                         let c = night.c2Cast;
                         sk += c.phase === 'pick'
-                            ? '　选择矿机 ' + (c.idx + 1) + '/' + c.list.length + ' · ' + kTxt('Q/E', '「切换」') + ' 切换，' + nightKey('act') + ' 确认'
+                            ? '　选择接线盒 ' + (c.idx + 1) + '/' + c.list.length + ' · ' + kTxt('Q/E', '「切换」') + ' 切换，' + nightKey('act') + ' 确认'
                             : (c.phase === 'pre' ? '　起手中…' : '　收手中…');
                     } else sk += '　提速 ' + (night.c2Cd > 0 ? night.c2Cd.toFixed(0) + 's' : '就绪');
                 }
@@ -3377,7 +3394,7 @@
                 let need = a.type === 'vault' ? NIGHT.palletVault * nightVaultMul(night.survivors[0])
                     : a.type === 'rescue' ? (night.char === 'meow' ? SKILL.meowRescueTime : NIGHT.rescueTime)
                         : a.type === 'heal' ? SKILL.healTime : NIGHT.palletBreak;
-                let label = a.type === 'vault' ? '翻越板子 ' : (a.type === 'rescue' ? '救援队友 ' : (a.type === 'heal' ? '治疗队友 ' : '破坏板子 '));
+                let label = a.type === 'vault' ? '翻越货架 ' : (a.type === 'rescue' ? '救援队友 ' : (a.type === 'heal' ? '治疗队友 ' : '破坏货架 '));
                 show = label + a.t.toFixed(1) + ' / ' + need + 's';
                 frac = a.t / need;
             }
@@ -3392,14 +3409,14 @@
                     introOnce('night.down', '倒地了', '自己能慢慢恢复到 ' + Math.round(NIGHT.selfHealCap * 100) + '%，剩下的要队友过来扶你。');
                     frac = me.healProg || 0;
                 } else {
-                    show = '挂在椅子上　' + me.chairCount + '/3';
-                    introOnce('night.chair', '被挂上椅子了', '等队友来把你放下来。挂满 3 次就出局。');
+                    show = '困在磁力桩里　' + me.chairCount + '/3';
+                    introOnce('night.chair', '被吸上磁力桩了', '等队友来把你放下来。挂满 3 次就出局。');
                     frac = 1 - me.chairTime / NIGHT.chairStage;
                 }
             }
             else if (night.repairing) {
                 show = '修理中 ' + night.repairing.progress.toFixed(1) + ' / 100'; frac = night.repairing.progress / 100;
-                introOnce('night.repair', '修矿机', '修的时候会跳出校准圈，指针转到红区按 ' + nightKey('space') + '。走开就停下来。');
+                introOnce('night.repair', '修接线盒', '修的时候会跳出校准圈，指针转到红区按 ' + nightKey('space') + '。走开就停下来。');
             }
             else if (night.doorTarget && !night.doorTarget.open) { show = '开门中 ' + night.doorTarget.openProgress.toFixed(1) + ' / ' + NIGHT.doorOpenTime + 's'; frac = night.doorTarget.openProgress / NIGHT.doorOpenTime; }
             else if (night.doorTarget && night.doorTarget.open) { show = '撤离中 ' + night.escapeProg.toFixed(1) + ' / ' + NIGHT.escapeTime + 's'; frac = night.escapeProg / NIGHT.escapeTime; }
@@ -3415,16 +3432,16 @@
                 if (night.side === 'survivor' && fishNear && me.hp < 2 && night.char !== 'cat') show = nightKey('act') + ' 吃小鱼干';
                 else if (night.side === 'survivor' && downNear) show = nightKey('act') + ' 救援队友';
                 else if (night.side === 'survivor' && sickNear) show = nightKey('act') + ' 治疗队友，10 秒';
-                else if (night.side === 'survivor' && pu.obj && pu.dist < 16) show = nightKey('act') + ' 放倒板子';
+                else if (night.side === 'survivor' && pu.obj && pu.dist < 16) show = nightKey('act') + ' 放倒货架';
                 else if (night.side === 'survivor' && pd.obj && pd.dist < 20) {
-                    show = nightVaultLanding(pd.obj) ? nightKey('act') + ' 翻越板子，' + NIGHT.palletVault + ' 秒'
+                    show = nightVaultLanding(pd.obj) ? nightKey('act') + ' 翻越货架，' + NIGHT.palletVault + ' 秒'
                         : '两边都落不下脚，翻不过去';
                 }
-                else if (night.side === 'hunter' && night.hunter.carrying) show = nightKey('space') + ' 挂上椅子';
+                else if (night.side === 'hunter' && night.hunter.carrying) show = nightKey('space') + ' 吸上磁力桩';
                 else if (night.side === 'hunter' && nightAliveSurvivors().some(function (a) { return a.downed && !a.onChair && nightCanHit(night.hunter.p, a.p, NIGHT.atkRange + 6); })) show = nightKey('space') + ' 抓起';
-                else if (night.side === 'hunter' && pd.obj && pd.dist < NIGHT.palletBreakRange) show = nightKey('e') + ' 破坏板子，3 秒';
-                else if (m.obj && m.dist < 16 && night.side === 'survivor') show = nightMachinesLocked() ? '矿机已经够了 —— 去开逃生门' : nightKey('act') + ' 修理矿机，' + m.obj.progress.toFixed(0) + '/100';
-                else if (d.obj && d.dist < 20) show = night.done >= NIGHT.needed ? nightKey('act') + ' 开门，20 秒' : '还需修好 ' + (NIGHT.needed - night.done) + ' 台矿机';
+                else if (night.side === 'hunter' && pd.obj && pd.dist < NIGHT.palletBreakRange) show = nightKey('e') + ' 破坏货架，3 秒';
+                else if (m.obj && m.dist < 16 && night.side === 'survivor') show = nightMachinesLocked() ? '接线盒已经够了 —— 去开撤离口' : nightKey('act') + ' 修理接线盒，' + m.obj.progress.toFixed(0) + '/100';
+                else if (d.obj && d.dist < 20) show = night.done >= NIGHT.needed ? nightKey('act') + ' 开门，20 秒' : '还需修好 ' + (NIGHT.needed - night.done) + ' 个接线盒';
             }
 
             prompt.style.display = show ? 'block' : 'none'; if (show) prompt.innerText = show;

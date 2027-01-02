@@ -1589,7 +1589,7 @@
             };
             list['chair_alone'] = {
                 name: '无人来救', kind: '成就', hidden: true,
-                text: '椅子很高。你数着秒，听见远处矿机的声音一直没停。'
+                text: '磁力桩很高。你数着秒，听见远处接线盒的声音一直没停。'
             };
             list['chat_67'] = {
                 name: '67', kind: '彩蛋', hidden: true,
