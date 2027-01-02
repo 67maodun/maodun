@@ -3080,7 +3080,7 @@ async function enterExit(tab, key) {
                     o.hint = /右键/.test(achEggHint('发电机')) && JUMP_LIST.some(function (j) { return j.id === 'power'; }) && EGG_ACH.some(function (e) { return e.n === '发电机'; });
                     return JSON.stringify(o);
                 })()`));
-                Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('RG1 ' + k + ' 不对'); });
+                if (r.camInfo) console.log("CAMINFO", JSON.stringify(r.camInfo)); Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('RG1 ' + k + ' 不对'); });
                 if (bad.length) bad.push(await N.eval('window.__dbg + window.__t'));
             }
             if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
@@ -3196,7 +3196,7 @@ async function enterExit(tab, key) {
                     hub.p.set(10, 0, 10); hub.vy = 0; hubParkourCheck(); o.groundArms = hub.parkourArmed && !document.getElementById('hub-park-home-btn');   // 走下来碰地也算
                     return JSON.stringify(o);
                 })()`));
-                Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('PW1 ' + k + ' 不对'); });
+                if (r.camInfo) console.log("CAMINFO", JSON.stringify(r.camInfo)); Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('PW1 ' + k + ' 不对'); });
             }
             if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
             await N.close();
@@ -3224,7 +3224,7 @@ async function enterExit(tab, key) {
                     o.noAI = hub.wanderers.every(function (q) { return Math.hypot(q.p.x - SECRET.x, q.p.z - SECRET.z) > SECRET.r + 20; });
                     return JSON.stringify(o);
                 })()`));
-                Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('SK1 ' + k + ' 不对'); });
+                if (r.camInfo) console.log("CAMINFO", JSON.stringify(r.camInfo)); Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('SK1 ' + k + ' 不对'); });
             }
             if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
             await N.close();
@@ -3303,7 +3303,7 @@ async function enterExit(tab, key) {
                     window.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowRight', code: 'ArrowRight' })); o.walk = Math.hypot(hub.p.x - x0, hub.p.z - 100) > 3;
                     return JSON.stringify(o);
                 })()`));
-                Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('AR1 ' + k + ' 不对'); });
+                if (r.camInfo) console.log("CAMINFO", JSON.stringify(r.camInfo)); Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('AR1 ' + k + ' 不对'); });
             }
             if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
             await N.close();
@@ -3343,7 +3343,7 @@ async function enterExit(tab, key) {
                     night.c2Cast = { t: 0, phase: 'pre', list: [], idx: 0 }; nightHUD(); o.shown = q.style.display === 'flex';
                     q.dispatchEvent(new TouchEvent('touchstart', { touches: [], changedTouches: [], bubbles: true, cancelable: true }));
                     o.tap = hit >= 1; window.nightC2Cycle = old; night.c2Cast = null; return JSON.stringify(o); })()`));
-                Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('TQ1 ' + k + ' 不对'); });
+                if (r.camInfo) console.log("CAMINFO", JSON.stringify(r.camInfo)); Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('TQ1 ' + k + ' 不对'); });
             }
             if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
             await N.close();
@@ -3368,7 +3368,7 @@ async function enterExit(tab, key) {
                     click(); o.towerPush = touchBtn.nmAct === true; ev('mousedown', 2, 100, 100); o.towerItem = touchBtn.item === true;
                     nm = { over: false, mode: 'sumo', def: { charge: true } }; touchBtn.nmAct = false; click(); o.sumoLeftNotDouble = touchBtn.nmAct === false;
                     nm = null; return JSON.stringify(o); })()`));
-                Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('MA1 ' + k + ' 不对'); });
+                if (r.camInfo) console.log("CAMINFO", JSON.stringify(r.camInfo)); Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('MA1 ' + k + ' 不对'); });
             }
             if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
             await N.close();
@@ -3394,7 +3394,7 @@ async function enterExit(tab, key) {
                     document.body.onmouseup({ button: 0 }); o.leftRelease = blaze.atkHold === false;
                     kd('Space', ' '); o.spaceNotAtk = blaze.atkHold === false; ku('Space', ' ');
                     return JSON.stringify(o); })()`));
-                Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('BK1 ' + k + ' 不对'); });
+                if (r.camInfo) console.log("CAMINFO", JSON.stringify(r.camInfo)); Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('BK1 ' + k + ' 不对'); });
                 await N.eval(`blazeExit(); true;`);
             }
             if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
@@ -3486,7 +3486,7 @@ async function enterExit(tab, key) {
                     let dk = towerSoftDeckGeo(8.8); dk.computeBoundingBox(); let b = dk.boundingBox;
                     o.deckSize = Math.abs(b.max.x - 8.8) < 0.01 && Math.abs(b.min.x + 8.8) < 0.01 && Math.abs(b.max.z - 8.8) < 0.01 && Math.abs(b.max.y - 1.5) < 0.01 && Math.abs(b.min.y + 1.5) < 0.01;
                     return JSON.stringify(o); })()`));
-                Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('ST3D ' + k + ' 不对'); });
+                if (r.camInfo) console.log("CAMINFO", JSON.stringify(r.camInfo)); Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('ST3D ' + k + ' 不对'); });
             }
             if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
             await N.close();
@@ -3529,7 +3529,7 @@ async function enterExit(tab, key) {
                     let m2 = gState.machines[1]; nightSparkTick(0); m2.sparkT = 0; let on0 = netOn; netOn = function () { return true; }; try { netOnEvent({ ev: 'spark', i: 1 }); } finally { netOn = on0; } o.net = m2.sparkT === 3;
                     night.repairing = null; night.calib = null;
                     return JSON.stringify(o); })()`));
-                Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('CIR1 ' + k + ' 不对'); });
+                if (r.camInfo) console.log("CAMINFO", JSON.stringify(r.camInfo)); Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('CIR1 ' + k + ' 不对'); });
                 // 画面：电路板画得出来，按钮点一下有反应
                 const d = JSON.parse(await N.eval(`(function () { let cv = document.getElementById('night-calib'); let c = circuitNew(); circuitDraw(cv, c, 0); let px = cv.getContext('2d').getImageData(cv.width * 0.2, cv.height * 0.3, 1, 1).data; return JSON.stringify({ w: cv.width, h: cv.height, col: [px[0], px[1], px[2]].join() }); })()`));
                 if (d.w < 200 || d.h < 200) bad.push('电路板画布太小 ' + d.w + 'x' + d.h);
@@ -3537,6 +3537,81 @@ async function enterExit(tab, key) {
             if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
             await N.close();
             report('CIR1 追逃连同色电路：连对 3 条、快慢两档、按错超时火花不扣进度不眩晕亮 3 秒、联机同步', bad.length === 0, bad.join(' / '));
+        }
+        if (want('TW1')) {
+            // TW1 猫盾小镇阶段 0A（丑版）：手动步进，不等真实时间。走路和跑的速度对、跳得高度对（1 到 1.5 米）、土狼时间和提前按跳都生效、
+            // 矮台阶自动走上去高的不行、乱走 20 秒不会卡进任何盒子、镜头围着转一圈不进墙、最高楼 40 米楼顶有猫、分块接口、退出干净
+            const bad = [];
+            const N = await openTab(chrome, url);
+            await N.eval(`${HIDE} nav('screen-lobby'); true;`);
+            if (!(await until(N, `typeof townEnter === 'function' && typeof hub !== 'undefined' && hub`, 40000))) bad.push('没加载');
+            else {
+                await N.eval(`townEnter(); cancelAnimationFrame(town.raf); true;`);
+                const r = JSON.parse(await N.eval(`(function () {
+                    let o = {}, P = town.P, U = TOWN_U, idle = { wx: 0, wz: 0, run: false, jumpPress: false, jumpHeld: false };
+                    let reset = function (x, z) { P.p.set(x, 0, z); P.v.x = 0; P.v.z = 0; P.vy = 0; P.onGround = true; P.coyote = 0; P.buffer = 0; P.jumped = false; };
+                    // 走路、跑
+                    reset(0, 200); for (let i = 0; i < 60; i++) townStep(P, { wx: 0, wz: -1, run: false, jumpPress: false, jumpHeld: false }, 1 / 60);
+                    o.walk = Math.abs(P.v.z + TOWN_CFG.walk) < 1.5;
+                    for (let i = 0; i < 60; i++) townStep(P, { wx: 0, wz: -1, run: true, jumpPress: false, jumpHeld: false }, 1 / 60);
+                    o.run = Math.abs(P.v.z + TOWN_CFG.run) < 1.5;
+                    // 刹车：松手后半秒内停住
+                    for (let i = 0; i < 30; i++) townStep(P, idle, 1 / 60); o.brake = Math.hypot(P.v.x, P.v.z) < 2;
+                    // 跳：按住跳的最高点 1 到 1.5 米，松手早跳得矮
+                    reset(0, 200); let peak = 0; townStep(P, { wx: 0, wz: 0, run: false, jumpPress: true, jumpHeld: true }, 1 / 60); for (let i = 0; i < 90; i++) { townStep(P, { wx: 0, wz: 0, run: false, jumpPress: false, jumpHeld: true }, 1 / 60); peak = Math.max(peak, P.p.y); }
+                    o.jumpH = peak / U > 1.0 && peak / U < 1.5; o.landed = P.onGround && P.p.y === 0;
+                    reset(0, 200); let peak2 = 0; townStep(P, { wx: 0, wz: 0, run: false, jumpPress: true, jumpHeld: true }, 1 / 60); for (let i = 0; i < 90; i++) { townStep(P, { wx: 0, wz: 0, run: false, jumpPress: false, jumpHeld: i < 3 }, 1 / 60); peak2 = Math.max(peak2, P.p.y); }
+                    o.jumpCut = peak2 < peak * 0.85 && peak2 > 2;
+                    // 提前按跳：空中按了，落地那一刻起跳
+                    reset(0, 200); townStep(P, { wx: 0, wz: 0, run: false, jumpPress: true, jumpHeld: true }, 1 / 60); for (let i = 0; i < 90 && !(P.vy < 0 && P.p.y < 0.6); i++) townStep(P, idle, 1 / 60);
+                    townStep(P, { wx: 0, wz: 0, run: false, jumpPress: true, jumpHeld: true }, 1 / 60); let again = false; for (let i = 0; i < 20; i++) { townStep(P, idle, 1 / 60); if (P.vy > 10) again = true; } o.buffer = again;
+                    // 土狼时间：走下台阶边缘后 0.08 秒内还能跳
+                    town.world.boxes.push({ x0: 300, x1: 340, y0: 0, y1: 5, z0: 300, z1: 340 });
+                    reset(320, 320); P.p.y = 5; P.onGround = true; for (let i = 0; i < 40 && P.p.x < 345; i++) townStep(P, { wx: 1, wz: 0, run: false, jumpPress: false, jumpHeld: false }, 1 / 60);
+                    let fell = 0; while (P.onGround && fell++ < 30) townStep(P, { wx: 1, wz: 0, run: false, jumpPress: false, jumpHeld: false }, 1 / 60);
+                    townStep(P, { wx: 1, wz: 0, run: false, jumpPress: true, jumpHeld: true }, 1 / 60); o.coyote = P.vy > 10;
+                    // 矮台阶自动走上去（高 2 单位），高的（5 单位）挡住
+                    town.world.boxes.push({ x0: 500, x1: 520, y0: 0, y1: 2, z0: -20, z1: 20 }, { x0: 540, x1: 560, y0: 0, y1: 5, z0: -20, z1: 20 });
+                    reset(480, 0); for (let i = 0; i < 100 && P.p.x < 508; i++) townStep(P, { wx: 1, wz: 0, run: false, jumpPress: false, jumpHeld: false }, 1 / 60); o.stepUp = P.p.x >= 508 && Math.abs(P.p.y - 2) < 0.01;
+                    for (let i = 0; i < 90; i++) townStep(P, { wx: 1, wz: 0, run: false, jumpPress: false, jumpHeld: false }, 1 / 60);   // 走下去后碰到高的
+                    reset(530, 0); for (let i = 0; i < 40; i++) townStep(P, { wx: 1, wz: 0, run: false, jumpPress: false, jumpHeld: false }, 1 / 60); o.blocked = P.p.x < 540 - TOWN_CFG.radius + 0.01 && P.p.y === 0;
+                    town.world.boxes.length -= 3;
+                    // 乱走 20 秒，任何时候不在盒子里面；走到边界停住
+                    let bad0 = 0, seed = 12345, rnd = function () { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+                    reset(0, 240); let wx = 0, wz = 0;
+                    for (let i = 0; i < 1200; i++) {
+                        if (i % 30 === 0) { let a = rnd() * 6.283; wx = Math.sin(a); wz = Math.cos(a); }
+                        townStep(P, { wx: wx, wz: wz, run: rnd() < 0.5, jumpPress: rnd() < 0.05, jumpHeld: rnd() < 0.3 }, 1 / 60);
+                        if (town.world.boxes.some(function (b) { return townHit(P.p, b, TOWN_CFG.radius - 0.02, TOWN_CFG.height); })) bad0++;
+                        if (!isFinite(P.p.x + P.p.y + P.p.z)) bad0 += 1000;
+                    }
+                    o.noStuck = bad0 === 0;
+                    reset(TOWN_HALF - 10, 0); for (let i = 0; i < 120; i++) townStep(P, { wx: 1, wz: 0, run: true, jumpPress: false, jumpHeld: false }, 1 / 60); o.edge = P.p.x <= TOWN_HALF - TOWN_CFG.radius;
+                    // 镜头：在楼边围着转，镜头点不在任何盒子里
+                    let camBad = 0, hits = 0;
+                    for (let k = 0; k < 160; k++) {
+                        let b = town.world.boxes[(k * 7) % town.world.boxes.length];
+                        reset((b.x0 + b.x1) / 2 + (k % 2 ? 1 : -1) * ((b.x1 - b.x0) / 2 + 6), (b.z0 + b.z1) / 2);
+                        townStep(P, idle, 1 / 60);
+                        if (town.world.boxes.some(function (q) { return townHit(P.p, q, TOWN_CFG.radius + 1.3, TOWN_CFG.height + 1.3); })) continue;   // 站的地方本来就贴着别的盒子，不算
+                        hits++;
+                        camera.rotation.set(-0.6 + (k % 9) * 0.1, (k * 0.4) % 6.283, 0); camera.updateMatrixWorld();
+                        town.camK = 0.05; for (let j = 0; j < 40; j++) townCamera(P, 1 / 60);
+                        let c = camera.position; if (town.world.boxes.some(function (q) { return c.x > q.x0 && c.x < q.x1 && c.y > q.y0 && c.y < q.y1 && c.z > q.z0 && c.z < q.z1; })) { camBad++; o.camInfo = [k, P.p.x | 0, P.p.y | 0, P.p.z | 0, c.x | 0, c.y | 0, c.z | 0, town.camK]; }
+                    }
+                    o.camOk = camBad === 0 && hits > 40;
+                    // 最高楼 40 米，楼顶有猫盾
+                    let top = town.world.roofs.reduce(function (a, q) { return Math.max(a, q.y); }, 0) / U; o.tall = Math.abs(top - 40) < 1 && !!town.cat67 && Math.abs(town.cat67.position.y - top * U) < 0.01;
+                    o.chunk = townChunkActive(0, 0) && townChunkActive(-1, -1) && !townChunkActive(1, 0) && townChunkOf(-1, 5).cx === -1 && townChunkOf(0, 0).cx === 0;
+                    o.roads = TOWN_ROADS.main.w === 12 && TOWN_ROADS.ring.at.length === 2;
+                    o.tris = renderer.info.render.triangles >= 0;
+                    townExit(); o.exit = town === null && !scene.children.some(function (c) { return c === undefined; });
+                    return JSON.stringify(o); })()`));
+                if (r.camInfo) console.log("CAMINFO", JSON.stringify(r.camInfo)); Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('TW1 ' + k + ' 不对'); });
+            }
+            if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
+            await N.close();
+            report('TW1 猫盾小镇 0A：走跑速度、跳高、松手早跳得矮、提前按跳、土狼时间、矮台阶、乱走不卡进盒子、镜头不进墙、最高楼 40 米有猫、分块', bad.length === 0, bad.join(' / '));
         }
         if (want('GL1')) {
             // GL1 眼镜对准眼睛：每种表情、眼镜和墨镜，镜片中心离脸贴图上眼睛的位置不超过 0.3（脸片 4.2 宽，约 4.5 像素）；两种眼镜都戴得上
@@ -3622,7 +3697,7 @@ async function enterExit(tab, key) {
                     graphicsQuality = function () { return 3; }; at(cx + 10, 0, cz + 20); o.back = CATSH.mesh.count > 0;
                     return JSON.stringify(o);
                 })()`));
-                Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('CSH1 ' + k + ' 不对'); });
+                if (r.camInfo) console.log("CAMINFO", JSON.stringify(r.camInfo)); Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('CSH1 ' + k + ' 不对'); });
             }
             if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
             await N.close();
@@ -3788,7 +3863,7 @@ async function enterExit(tab, key) {
                 fr.remove(); audioMutedNow = false; bgmStop(); delete document.hidden;
                 return JSON.stringify(o);
             })()`));
-            Object.keys(r).forEach(function (k) { if (!r[k]) bad.push(k + ' 不对'); });
+            if (r.camInfo) console.log("CAMINFO", JSON.stringify(r.camInfo)); Object.keys(r).forEach(function (k) { if (!r[k]) bad.push(k + ' 不对'); });
             if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
             await T.close();
             report('AG1 切到后台所有声音暂停、回来接着放、静音不变、iframe 也管', bad.length === 0, bad.join(' / ') + ' ' + JSON.stringify(r));
@@ -15676,18 +15751,18 @@ async function enterExit(tab, key) {
                         let c = jail.actors[2]; c.gear = 'shoes'; jailGearUse(c); o.shoes = c.perkSpeed > 0 && blazeSpeed(c) > BLAZE.speed * 1.4;
                         let d = jail.actors[3]; d.gear = 'box'; d.mvx = 0; d.mvz = 0; jailGearUse(d); jailGearTick(0.5); o.box = d.boxOn && !jailSees(b, d, 10);
                         d.mvx = 20; jailGearTick(0.1); o.boxOff = !d.boxOn; return o; })()`);
-                    Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('v' + v + ' ' + k); });
+                    if (r.camInfo) console.log("CAMINFO", JSON.stringify(r.camInfo)); Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('v' + v + ' ' + k); });
                     if (v === 0) {
                         // AI 自己捡、自己用：AI 站在道具上能捡到，带着烟雾弹遇到近处的对面会扔
                         r = await J(`(function(){ let o = {}; let a = jail.actors.filter(function (x) { return !x.isPlayer && x.team === 0; })[0]; let g = jail.gears[2];
                             a.p.set(g.x, 0, g.z); a.gear = null; g.on = true; jailGearTick(0.01); o.aiPick = !!a.gear;
                             let e = jail.actors.filter(function (x) { return x.team === 1; })[0]; a.gear = 'smoke'; a.gearT = 0; a.p.set(jail.homeCorner[1].x * TILE - 20, 0, jail.homeCorner[1].z * TILE - 20); e.p.set(a.p.x + 15, 0, a.p.z); e.boxOn = false;
                             jailGearAi(a, 0.1); o.aiUse = !a.gear && jail.smokes.length > 0; return o; })()`);
-                        Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('AI ' + k); });
+                        if (r.camInfo) console.log("CAMINFO", JSON.stringify(r.camInfo)); Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('AI ' + k); });
                         // 联机事件：对方捡了、用了，这边照做
                         r = await J(`(function(){ let o = {}; jail.gears[4].on = true; let k = jail.gears[4].kind; jailOnEv({ sender: 'x', ev: 'gpick', g: 4, by: 7 }); o.p = jail.actors[7].gear === k && !jail.gears[4].on;
                             jailOnEv({ sender: 'x', ev: 'guse', by: 7, kind: k }); o.u = !jail.actors[7].gear; return o; })()`);
-                        Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('联机 ' + k); });
+                        if (r.camInfo) console.log("CAMINFO", JSON.stringify(r.camInfo)); Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('联机 ' + k); });
                     }
                     // 跑一阵不报错
                     await T.eval(`(function(){ for (let i = 0; i < 300; i++) jailTick(1 / 30); return true; })()`);
@@ -18976,7 +19051,7 @@ async function enterExit(tab, key) {
                 bc.postMessage = ob; shelfClose(); o.close = document.getElementById('shelf-modal').classList.contains('hidden');
                 gState.shelf = null; return JSON.stringify(o);
             })()`));
-            Object.keys(r).forEach(function (k) { if (!r[k]) bad.push(k); });
+            if (r.camInfo) console.log("CAMINFO", JSON.stringify(r.camInfo)); Object.keys(r).forEach(function (k) { if (!r[k]) bad.push(k); });
             if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
             await N.close();
             report('SH1 寻宝展示架：摆、收、存档、3D 画出来、拿起来看、别人只能看、AI 有架子、真人参观', bad.length === 0, bad.join(' / '));
@@ -19010,7 +19085,7 @@ async function enterExit(tab, key) {
                 gState.ladderNight = null;
                 gState.ladder = null; return JSON.stringify(o);
             })()`));
-            Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('段位 ' + k + ' 不对'); });
+            if (r.camInfo) console.log("CAMINFO", JSON.stringify(r.camInfo)); Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('段位 ' + k + ' 不对'); });
             if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
             await N.close();
             report('LD1 猫盾竞技段位：赢加星输扣星、5 星升段送称号、0 星不掉段、AI 戴得到、存档', bad.length === 0, bad.join(' / '));
@@ -19246,7 +19321,7 @@ async function enterExit(tab, key) {
                 gState.catFeed.d = '2000-1-1'; o.reset = sleepCatFed() === 0 && sleepCatFedLeft() === 10;
                 return JSON.stringify(o);
             })()`));
-            Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('喂猫 ' + k + ' 不对'); });
+            if (r.camInfo) console.log("CAMINFO", JSON.stringify(r.camInfo)); Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('喂猫 ' + k + ' 不对'); });
             // 跳到猫身上：被推开一小段，不动血
             await N.eval(`(function () { let R = SLEEPCAT.run, c = R.cats[1] || R.cats[0], g = c.g.position; hub.p.set(g.x + 0.5, 6, g.z); hub.vy = -10; window.__p0 = { x: hub.p.x, z: hub.p.z }; return true; })()`);
             await until(N, `!hub.knock && Math.hypot(hub.p.x - __p0.x, hub.p.z - __p0.z) > 3`, 8000).then(function (ok) { if (!ok) bad.push('跳到猫身上没被推开'); });
@@ -19412,7 +19487,7 @@ async function enterExit(tab, key) {
                     o.jump = JUMP_LIST.filter(function (j) { return /^bug/.test(j.id); }).length === 3;
                     return JSON.stringify(o);
                 })()`));
-                Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('BG1 ' + k + ' 不对'); });
+                if (r.camInfo) console.log("CAMINFO", JSON.stringify(r.camInfo)); Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('BG1 ' + k + ' 不对'); });
                 if (bad.length) bad.push(await N.eval('window.__dbg'));
             }
             if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
@@ -19511,7 +19586,7 @@ async function enterExit(tab, key) {
                 friends = []; friendOut = []; friendIn = []; friendSave(); friendReqSave();
                 return JSON.stringify(o);
             })()`));
-            Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('FR1 ' + k + ' 不对'); });
+            if (r.camInfo) console.log("CAMINFO", JSON.stringify(r.camInfo)); Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('FR1 ' + k + ' 不对'); });
             if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
             await N.close();
             report('FR1 加好友要对方同意', bad.length === 0, bad.join(' / '));
@@ -19563,7 +19638,7 @@ async function enterExit(tab, key) {
                     P.ball.t = 0.01; await sl(300); o.end = !P.ball && !c.nip && c.goHome === true;
                     return JSON.stringify(o);
                 })()`));
-                Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('PR1 ' + k + ' 不对'); });
+                if (r.camInfo) console.log("CAMINFO", JSON.stringify(r.camInfo)); Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('PR1 ' + k + ' 不对'); });
             }
             if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
             await N.close();
@@ -19600,7 +19675,7 @@ async function enterExit(tab, key) {
                     o.top = Math.abs(t.y - 45) < 0.01;
                     return JSON.stringify(o);
                 })()`));
-                Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('WF1 ' + k + ' 不对'); });
+                if (r.camInfo) console.log("CAMINFO", JSON.stringify(r.camInfo)); Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('WF1 ' + k + ' 不对'); });
             }
             if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
             await N.close();
@@ -19787,7 +19862,7 @@ async function enterExit(tab, key) {
                 openAchievements('ach'); let h = document.getElementById('sys-modal-text').innerText; o.grp = h.indexOf('猫盾寻宝') >= 0 && h.indexOf('第一箱') >= 0;
                 return JSON.stringify(o);
             })()`));
-            Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('寻宝成就 ' + k + ' 不对'); });
+            if (r.camInfo) console.log("CAMINFO", JSON.stringify(r.camInfo)); Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('寻宝成就 ' + k + ' 不对'); });
             if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
             await N.close();
             report('AC1 寻宝成就：开箱、第 67 箱彩蛋、回家、一局带回、空手、全开完、教程不算、成就页分组', bad.length === 0, bad.join(' / '));
@@ -19808,7 +19883,7 @@ async function enterExit(tab, key) {
                 night = null; openAchievements('ach'); let h = document.getElementById('sys-modal-text').innerText; o.grp = h.indexOf('猫盾追逃') >= 0 && h.indexOf('修好了') >= 0;
                 return JSON.stringify(o);
             })()`));
-            Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('追逃成就 ' + k + ' 不对'); });
+            if (r.camInfo) console.log("CAMINFO", JSON.stringify(r.camInfo)); Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('追逃成就 ' + k + ' 不对'); });
             if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
             await N.close();
             report('AC2 追逃成就：修好、逃出、全抓了、放假、莫名其妙的赢了、一直在修、新手局不算、成就页分组', bad.length === 0, bad.join(' / '));
@@ -19864,7 +19939,7 @@ async function enterExit(tab, key) {
                 race = null; openAchievements('ach'); let h = document.getElementById('sys-modal-text').innerText; o.grp = h.indexOf('竞速') >= 0 && h.indexOf('跑完了') >= 0;
                 return JSON.stringify(o);
             })()`));
-            Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('竞速成就 ' + k + ' 不对'); });
+            if (r.camInfo) console.log("CAMINFO", JSON.stringify(r.camInfo)); Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('竞速成就 ' + k + ' 不对'); });
             await N.close();
             report('AC4 竞速成就：跑完、第一、进决赛、老司机、卡点冲线、淘汰后不算、成就页分组', bad.length === 0, bad.join(' / '));
         }
@@ -19879,7 +19954,7 @@ async function enterExit(tab, key) {
                 openAchievements('ach'); let h = document.getElementById('sys-modal-text').innerText; o.grp = h.indexOf('推推乐') >= 0 && h.indexOf('监狱救援') >= 0 && h.indexOf('躲避球') >= 0;
                 return JSON.stringify(o);
             })()`));
-            Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('成就 ' + k + ' 不对'); });
+            if (r.camInfo) console.log("CAMINFO", JSON.stringify(r.camInfo)); Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('成就 ' + k + ' 不对'); });
             await N.close();
             report('AC5 推推乐、监狱、躲避球成就：计数、成就页分组', bad.length === 0, bad.join(' / '));
         }
@@ -19900,7 +19975,7 @@ async function enterExit(tab, key) {
                 openAchievements('ach'); let h = document.getElementById('sys-modal-text').innerText; o.grp = ['松饼大作战', '合作密室', '拍卖行', '爬塔'].every(function (g) { return h.indexOf(g) >= 0; });
                 return JSON.stringify(o);
             })()`));
-            Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('成就 ' + k + ' 不对'); });
+            if (r.camInfo) console.log("CAMINFO", JSON.stringify(r.camInfo)); Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('成就 ' + k + ' 不对'); });
             await N.close();
             report('AC6 密室、松饼、拍卖行、爬塔成就：改名、新条目、百分位时间、分组', bad.length === 0, bad.join(' / '));
         }
@@ -19932,7 +20007,7 @@ async function enterExit(tab, key) {
                 o.reg = Object.keys(BRAWL_EGGS).every(function (k) { return EGG_ACH.some(function (e) { return e.n === BRAWL_EGGS[k]; }); });
                 brawlRoot = null; return JSON.stringify(o);
             })()`));
-            Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('对战彩蛋 ' + k + ' 不对'); });
+            if (r.camInfo) console.log("CAMINFO", JSON.stringify(r.camInfo)); Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('对战彩蛋 ' + k + ' 不对'); });
             const src = fs.readFileSync('games/brawl.html', 'utf8');
             if (!/function eggHook/.test(src)) bad.push('壳版没带 eggHook');
             await N.close();
@@ -19960,7 +20035,7 @@ async function enterExit(tab, key) {
                 openAchievements('ach'); o.noGroupDot = document.getElementById('sys-modal-text').innerHTML.indexOf('background:#ff5252') < 0;
                 SETTINGS.reg.ach_dot = true; gState.ach = null; return JSON.stringify(o);
             })()`));
-            Object.keys(r).forEach(function (k) { if (!r[k]) bad.push(k); });
+            if (r.camInfo) console.log("CAMINFO", JSON.stringify(r.camInfo)); Object.keys(r).forEach(function (k) { if (!r[k]) bad.push(k); });
             await N.close();
             report('AC8 成就页：拿到的排前、彩蛋档位、红点出现和看过消失、设置能关', bad.length === 0, bad.join(' / '));
         }
@@ -20056,7 +20131,7 @@ async function enterExit(tab, key) {
                 gState.buySets = [];
                 return JSON.stringify(o);
             })()`));
-            Object.keys(r).forEach(function (k) { if (!r[k]) bad.push(k); });
+            if (r.camInfo) console.log("CAMINFO", JSON.stringify(r.camInfo)); Object.keys(r).forEach(function (k) { if (!r[k]) bad.push(k); });
             await N.close();
             report('HR1 寻宝准备好了和一键买一套', bad.length === 0, bad.join(' / '));
         }
@@ -20096,7 +20171,7 @@ async function enterExit(tab, key) {
                     // 收到 stomp 事件：归我模拟的人被踩下去
                     drop(me, R + 3); sumoEdgeGrab(g, me, 0.02); NM_DEFS.sumo.onEv(g, { ev: 'stomp', to: me.idx, by: ot[0].idx }); o.ev = !me.hang;
                     return o; })()`);
-                Object.keys(r).forEach(function (k) { if (!r[k]) bad.push(k); });
+                if (r.camInfo) console.log("CAMINFO", JSON.stringify(r.camInfo)); Object.keys(r).forEach(function (k) { if (!r[k]) bad.push(k); });
                 if (T.errors && T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
             } catch (e) { bad.push('异常 ' + e.message); } }
             await T.eval(`${HIDE} nmExit(); true;`);
@@ -20152,7 +20227,7 @@ async function enterExit(tab, key) {
                     me.item = 'banana'; sumoFxTick(g, 0.016); o.icon = !!me.iconMesh && me.iconKind === 'banana';
                     return JSON.stringify(o);
                 })()`));
-                Object.keys(r).forEach(function (k) { if (!r[k]) bad.push(k); });
+                if (r.camInfo) console.log("CAMINFO", JSON.stringify(r.camInfo)); Object.keys(r).forEach(function (k) { if (!r[k]) bad.push(k); });
                 const e = JSON.parse(await T.eval(`(function () { let g = nm, me = g.me; g.windFx = null; g.tiltFx = null; me.hugT = 0; me.item = null; me.p.set(0, 0, 0); me.kx = 0; me.kz = 0; g.tiltFx = { dx: 1, dz: 0, t: 2, T: 2 }; let x0 = me.p.x; return JSON.stringify({ x0: x0 }); })()`));
                 if (!(await until(T, `nm.me.p.x > 3`, 6000))) bad.push('歪一下没让人往那边滑');
             }
