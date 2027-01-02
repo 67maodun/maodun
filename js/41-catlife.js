@@ -29,7 +29,7 @@
             L.px = p.x; L.py = p.y; L.pz = p.z; L.yaw = g.rotation.y;
             if (hv > 500 || Math.abs(dy) > 80) { L.hv = 0; L.vy = 0; hv = 0; vy = 0; yr = 0; }   // 传送，不算
             // 落地压扁：刚才在往下掉得挺快，现在停了
-            if (L.vy < -14 && vy > -5 && L.sq <= 0) { L.sq = 1; L.sqAmp = Math.max(0.08, Math.min(0.12, 0.08 + (-L.vy - 14) / 600)); }
+            if (L.vy < -14 && vy > -5 && L.sq <= 0) { L.sq = 1; L.sqAmp = Math.max(0.06, Math.min(0.18, 0.06 + (-L.vy - 14) / 260)); if (L.vy < -26) catDustPuff(p.x, p.y, p.z, Math.min(1, (-L.vy - 26) / 50)); }   // 压扁量跟着下落速度走；摔得够快才扬一小团灰
             if (L.sq > 0) L.sq = Math.max(0, L.sq - dt / 0.15 * 1.0);
             let sqEnv = L.sq > 0 ? Math.sin((1 - L.sq) * Math.PI) : 0;
             if (L.hv > 25 && hv < L.hv * 0.4) L.brake = 0.25;   // 急停
@@ -125,6 +125,36 @@
             m.material.opacity = CATSH.cur = (CATSH.cur === undefined ? op : CATSH.cur + (op - CATSH.cur) * 0.2);
             m.count = n; m.visible = n > 0; m.instanceMatrix.needsUpdate = true;
         }
+        // 落地小灰尘：几团软软的小圆球，往四周散开、变大、变淡，半秒没了。共用一个池子，最多 24 团，画质低的时候不出
+        const CATDUST = { pool: [], q: 3, geo: null };
+        function catDustPuff(x, y, z, k) {
+            if (CATDUST.q <= 1 || typeof scene === 'undefined' || !scene) return;
+            if (!CATDUST.geo) CATDUST.geo = new THREE.SphereGeometry(1, 7, 5);
+            let n = 3 + Math.round(k * 2);
+            for (let i = 0; i < n; i++) {
+                let d = null;
+                for (let j = 0; j < CATDUST.pool.length; j++) if (!CATDUST.pool[j].on) { d = CATDUST.pool[j]; break; }
+                if (!d) {
+                    if (CATDUST.pool.length >= 24) return;
+                    d = { m: new THREE.Mesh(CATDUST.geo, new THREE.MeshBasicMaterial({ color: 0xf5ecdc, transparent: true, opacity: 0, depthWrite: false })), on: false };
+                    d.m.renderOrder = 2; d.m.frustumCulled = false; CATDUST.pool.push(d);
+                }
+                let a = Math.PI * 2 * (i + Math.random() * 0.6) / n, sp = 5 + 4 * k + Math.random() * 2;
+                d.on = true; d.t = 0; d.life = 0.5 + 0.15 * k; d.vx = Math.cos(a) * sp; d.vz = Math.sin(a) * sp; d.r0 = 0.35 + 0.15 * k; d.op = 0.38 + 0.1 * k;
+                d.m.position.set(x + Math.cos(a) * 1.2, y + 0.6, z + Math.sin(a) * 1.2); d.m.scale.setScalar(d.r0); d.m.material.opacity = d.op;
+                if (d.m.parent !== scene) scene.add(d.m); d.m.visible = true;
+            }
+        }
+        function catDustTick(dt) {
+            for (let i = 0; i < CATDUST.pool.length; i++) {
+                let d = CATDUST.pool[i]; if (!d.on) continue;
+                d.t += dt; let u = d.t / d.life;
+                if (u >= 1 || !d.m.parent) { d.on = false; d.m.visible = false; continue; }
+                let e = 1 - u;
+                d.m.position.x += d.vx * dt * e; d.m.position.z += d.vz * dt * e; d.m.position.y += 2.2 * dt * e;
+                d.m.scale.setScalar(d.r0 * (1 + u * 2.2)); d.m.material.opacity = d.op * e * e;
+            }
+        }
         function catLifeTick(nowMs) {
             let now = nowMs || performance.now(), dt = (now - CATLIFE.last) / 1000; CATLIFE.last = now;
             if (!(dt > 0)) return;
@@ -134,6 +164,7 @@
             try { q = graphicsQuality(); } catch (e) { }
             let lim = q <= 1 ? 90 : 220, lim2 = lim * lim;
             try { catShadowUpdate(cam, q); } catch (e) { }
+            CATDUST.q = q; try { catDustTick(dt); } catch (e) { }
             for (let i = CATLIFE.list.length - 1; i >= 0; i--) {
                 let L = CATLIFE.list[i];
                 if (!L.g.parent) { if (++L.gone > 200) CATLIFE.list.splice(i, 1); continue; }

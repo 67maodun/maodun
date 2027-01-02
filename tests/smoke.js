@@ -2865,7 +2865,7 @@ async function enterExit(tab, key) {
                     for (let i = 0; i < 4; i++) { a.position.y -= 1.6; T += 16; catLifeTick(T); }
                     a.position.y = 0; let sqT = 0, sqMin = 9;
                     for (let i = 0; i < 40; i++) { T += 16; catLifeTick(T); let sy = a.userData.body.scale.y; sqMin = Math.min(sqMin, sy); if (sy < 0.97) sqT += 0.016; }
-                    o.squash = sqMin <= 0.93 && sqMin >= 0.86 && sqT > 0.05 && sqT < 0.3;
+                    o.squash = sqMin <= 0.93 && sqMin >= 0.79 && sqT > 0.05 && sqT < 0.3;
                     o.recover = Math.abs(a.userData.body.scale.y - 1) < 0.03;
                     // 转弯
                     let yaw = 0, maxTilt = 0; for (let i = 0; i < 60; i++) { yaw += 0.08; a.rotation.y = yaw; T += 16; catLifeTick(T); maxTilt = Math.max(maxTilt, Math.abs(a.userData.body.rotation.z)); }
@@ -3435,6 +3435,33 @@ async function enterExit(tab, key) {
             if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
             await N.close();
             report('EGL1 彩蛋房子出大厅就拿掉、回大厅不重复', bad.length === 0, bad.join(' / '));
+        }
+        if (want('DU1')) {
+            // DU1 落地小灰尘：摔得够快才出（3 到 5 团），半秒内散完，画质最低时不出，池子不超过 24；压扁量随下落速度变大
+            const bad = [];
+            const N = await openTab(chrome, url);
+            await N.eval(`nav('screen-lobby'); true;`);
+            if (!(await until(N, `typeof catDustPuff === 'function' && typeof CATLIFE !== 'undefined' && typeof scene !== 'undefined' && scene`, 30000))) bad.push('没加载');
+            else {
+                const r = JSON.parse(await N.eval(`(function () {
+                    let o = {}; CATDUST.q = 3; CATDUST.pool.forEach(function (d) { d.on = false; });
+                    catDustPuff(0, 0, 0, 1); o.n = CATDUST.pool.filter(function (d) { return d.on; }).length;
+                    for (let i = 0; i < 40; i++) catDustTick(0.02); o.after = CATDUST.pool.filter(function (d) { return d.on; }).length;
+                    CATDUST.q = 1; catDustPuff(0, 0, 0, 1); o.low = CATDUST.pool.filter(function (d) { return d.on; }).length;
+                    CATDUST.q = 3; for (let i = 0; i < 20; i++) catDustPuff(0, 0, 0, 1); o.cap = CATDUST.pool.length;
+                    let L = { g: { position: new THREE.Vector3(0, 0, 0), rotation: { y: 0 }, parent: scene }, px: 0, py: 40, pz: 0, yaw: 0, hv: 0, vy: 0, tilt: 0, lean: 0, sq: 0, sqAmp: 0.1, brake: 0, lastScale: null, body: new THREE.Object3D(), ph: 0 };
+                    let amps = [];
+                    [-30, -60].forEach(function (v) { L.sq = 0; L.vy = v; L.g.position.set(0, 0, 0); L.py = 0; try { catLifeApply(L, 0.05, 1, true); } catch (e) { } amps.push(L.sqAmp); });
+                    o.amps = amps; return JSON.stringify(o); })()`));
+                if (r.n < 3 || r.n > 5) bad.push('一次出了 ' + r.n + ' 团');
+                if (r.after !== 0) bad.push('0.8 秒后还有 ' + r.after + ' 团');
+                if (r.low !== 0) bad.push('最低画质还出灰尘');
+                if (r.cap > 24) bad.push('池子超过 24：' + r.cap);
+                if (!(r.amps[1] > r.amps[0])) bad.push('压扁量不随速度变：' + r.amps.join(','));
+            }
+            if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
+            await N.close();
+            report('DU1 落地小灰尘和压扁量', bad.length === 0, bad.join(' / '));
         }
         if (want('GL1')) {
             // GL1 眼镜对准眼睛：每种表情、眼镜和墨镜，镜片中心离脸贴图上眼睛的位置不超过 0.3（脸片 4.2 宽，约 4.5 像素）；两种眼镜都戴得上
