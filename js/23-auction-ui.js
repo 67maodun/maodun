@@ -6,7 +6,7 @@ const AUI_TIER = [0, 0, 1, 1, 1, 2, 2, 3, 4, 5, 3, 5];   // 每个场次摆哪�
 const AUI_TIERW = [[75, 22, 3], [60, 32, 8], [45, 40, 15], [35, 42, 23], [25, 45, 30], [20, 45, 35]];
 const AUI_TN = ['普通', '精良', '珍贵'];
 const AUI_AIN = ['小橘', '阿灰', '奶糖'], AUI_PERS = ['稳健', '冲动', '抠门', '托儿'];
-const AUI_CRY_SEC = 6;
+const AUI_CRY_SEC = 8, AUI_CRY_FIRST = 20, AUI_CRY_MAX = 150;   // 倒计时：没人出价 20 秒，有人出价重置成 8 秒；一共最多 150 秒，到点喊三次落锤
 const AUI_CSS = '.au{--bg:#fff;--ink:#16130f;--mute:#6b645b;--line:#e4dfd7;--panel:#f6f3ee;--crate:#1d1a17;--cell:#2c2824;--acc:#ff5b1f;--good:#178a48;--bad:#cf3424;--notebg:#fff1e9;--mdbg:#ffe3d6;--mdfg:#a8380b;position:fixed;inset:0;z-index:70;background:var(--bg);color:var(--ink);overflow:auto;font:16px/1.5 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-tap-highlight-color:transparent}' +
     '.au *{box-sizing:border-box;min-width:0}.au .wrap{max-width:1100px;margin:0 auto;padding:12px 16px 40px}' +
     '.au header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-bottom:10px}.au h1{font-size:28px;line-height:1.05;margin:0;font-weight:900}' +
@@ -28,18 +28,22 @@ const AUI_CSS = '.au{--bg:#fff;--ink:#16130f;--mute:#6b645b;--line:#e4dfd7;--pan
     '.au .raise{animation:auraise .5s ease-out}' +
     '.au .boxw{position:relative;border-radius:14px;overflow:hidden}.au .box{display:grid;grid-template-columns:16px repeat(30,minmax(0,1fr));gap:1px;background:var(--crate);padding:5px 5px 5px 2px}' +
     '.au .box .c{aspect-ratio:1;background:var(--cell);border-radius:1px}.au .box .lb{font-size:9px;color:#8d867c;text-align:center;line-height:12px;white-space:nowrap}.au .box .lb.hit{color:var(--acc);font-weight:800}' +
-    '.au .c.emp{background:repeating-linear-gradient(45deg,#24211e 0 3px,#34302a 3px 6px)}.au .c.out{background:#4a453e;cursor:pointer}.au .c.k{cursor:pointer}.au .c.qd,.au i.qd{background:linear-gradient(135deg,#4a90d9,#9fd8ff 35%,#ffffff 50%,#9fd8ff 65%,#4a90d9);background-size:220% 220%;animation:aubgd 2.4s linear infinite}.au .c.qs,.au i.qs{background:linear-gradient(120deg,#69f0ae,#18ffff,#b388ff,#ff80ab,#18ffff,#69f0ae);background-size:300% 300%;animation:aubgs 2.4s linear infinite;filter:brightness(1.25) saturate(1.3)}@keyframes aubgd{0%{background-position:0 0}100%{background-position:220% 220%}}@keyframes aubgs{0%{background-position:0 50%}100%{background-position:300% 50%}}.au svg.qd{filter:drop-shadow(0 0 3px #9fd8ff)}.au svg.qs{filter:drop-shadow(0 0 4px #fff) drop-shadow(0 0 7px #18ffff) brightness(1.2)}.au .aus{transform-box:fill-box;transform-origin:center;animation:ausp 1.3s ease-in-out infinite}.au .aug{animation:aug 0.9s steps(2) infinite}@keyframes ausp{0%,100%{opacity:0;transform:scale(.2)}50%{opacity:1;transform:scale(1.2)}}@keyframes aug{0%{opacity:.1}50%{opacity:1}100%{opacity:.2}}.au .box.spot .c{filter:brightness(.3)}.au .box.spot .ico{filter:brightness(.35)}.au .box.spot .ico.spi{filter:none;z-index:4}.au .box.spot .c.spl{filter:drop-shadow(0 0 10px #9fd8ff) brightness(1.4);z-index:3}.au .wh .c.qd{background-size:90px 90px;animation-name:aubgdw}.au .wh .c.qs{background-size:70px 70px;animation-name:aubgsw}@keyframes aubgdw{0%{background-position:0 0}100%{background-position:90px 90px}}@keyframes aubgsw{0%{background-position:0 0}100%{background-position:70px 0}}.au .box.done{gap:0}.au .box.done .lb{visibility:hidden}.au .box.done .c{border-radius:0}.au .box.done .c.qd,.au .box.done .c.qs{animation:none;background:#101a28;filter:none}.au .ico svg{overflow:visible}.au .c.upg{animation:auupg 1.2s ease-out 1}@keyframes auupg{0%{filter:brightness(3) saturate(2);transform:scale(1.5);z-index:3}60%{filter:brightness(1.8);transform:scale(1.15)}100%{filter:none;transform:none}}' +
+    '.au .c.emp{background:repeating-linear-gradient(45deg,#24211e 0 3px,#34302a 3px 6px)}.au .c.out{background:#4a453e;cursor:pointer}.au .c.k{cursor:pointer}.au .c.qd,.au i.qd{background:linear-gradient(135deg,#4a90d9,#9fd8ff 35%,#ffffff 50%,#9fd8ff 65%,#4a90d9);background-size:220% 220%;animation:aubgd 2.4s linear infinite}.au .c.qs,.au i.qs{background:linear-gradient(120deg,#69f0ae,#18ffff,#b388ff,#ff80ab,#18ffff,#69f0ae);background-size:300% 300%;animation:aubgs 2.4s linear infinite;filter:brightness(1.25) saturate(1.3)}@keyframes aubgd{0%{background-position:0 0}100%{background-position:220% 220%}}@keyframes aubgs{0%{background-position:0 50%}100%{background-position:300% 50%}}.au svg.qd{filter:drop-shadow(0 0 3px #9fd8ff)}.au svg.q2{filter:drop-shadow(0 0 2px #66bb6a)}.au svg.q3{filter:drop-shadow(0 0 3px #42a5f5)}.au svg.q4{animation:auglow4 2.4s ease-in-out infinite}.au svg.q5{animation:auglow5 1.8s ease-in-out infinite}.au svg.q6{animation:auglow6 1.2s ease-in-out infinite}@keyframes auglow4{0%,100%{filter:drop-shadow(0 0 2px #ab47bc)}50%{filter:drop-shadow(0 0 6px #d38be0)}}@keyframes auglow5{0%,100%{filter:drop-shadow(0 0 3px #ffb300)}50%{filter:drop-shadow(0 0 8px #ffe082)}}@keyframes auglow6{0%,100%{filter:drop-shadow(0 0 4px #e53935)}50%{filter:drop-shadow(0 0 10px #ff7961)}}@media (prefers-reduced-motion:reduce){.au svg.q4,.au svg.q5,.au svg.q6{animation:none}}.au svg.qs{filter:drop-shadow(0 0 4px #fff) drop-shadow(0 0 7px #18ffff) brightness(1.2)}.au .aus{transform-box:fill-box;transform-origin:center;animation:ausp 1.3s ease-in-out infinite}.au .aug{animation:aug 0.9s steps(2) infinite}@keyframes ausp{0%,100%{opacity:0;transform:scale(.2)}50%{opacity:1;transform:scale(1.2)}}@keyframes aug{0%{opacity:.1}50%{opacity:1}100%{opacity:.2}}.au .box.spot .c{filter:brightness(.3)}.au .box.spot .ico{filter:brightness(.35)}.au .box.spot .ico.spi{filter:none;z-index:4}.au .box.spot .c.spl{filter:drop-shadow(0 0 10px #9fd8ff) brightness(1.4);z-index:3}.au .wh .c.qd{background-size:90px 90px;animation-name:aubgdw}.au .wh .c.qs{background-size:70px 70px;animation-name:aubgsw}@keyframes aubgdw{0%{background-position:0 0}100%{background-position:90px 90px}}@keyframes aubgsw{0%{background-position:0 0}100%{background-position:70px 0}}.au .box.done{gap:0}.au .box.done .lb{visibility:hidden}.au .box.done .c{border-radius:0}.au .box.done .c.qd,.au .box.done .c.qs{animation:none;background:#101a28;filter:none}.au .ico svg{overflow:visible}.au .c.upg{animation:auupg 1.2s ease-out 1}@keyframes auupg{0%{filter:brightness(3) saturate(2);transform:scale(1.5);z-index:3}60%{filter:brightness(1.8);transform:scale(1.15)}100%{filter:none;transform:none}}' +
     '.au .ico{position:relative;pointer-events:none;z-index:2}.au .ico svg{position:absolute;left:0;top:0;width:100%;height:100%}' +
     '.au .lid{position:absolute;inset:0;background:repeating-linear-gradient(90deg,#6b4a2b 0 22px,#5a3d23 22px 24px);border-bottom:6px solid #3d2a18;z-index:4;animation:aulid .7s ease-in both;pointer-events:none}' +
     '.au .stamp{position:absolute;left:50%;top:50%;font-size:clamp(32px,9vw,64px);font-weight:900;color:var(--acc);border:6px solid var(--acc);border-radius:14px;padding:0 24px;background:rgba(255,255,255,.92);pointer-events:none;letter-spacing:.1em;white-space:nowrap;z-index:5;animation:austamp 2.4s cubic-bezier(.2,1.3,.4,1) .5s both}.au .stamp.cr{color:#9b5cf6;border-color:#9b5cf6}' +
     '.au .legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mute);margin:6px 0 0}.au .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px}' +
-    '.au .abody{display:grid;gap:12px;margin-top:12px}@media(min-width:760px){.au .abody{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}}' +
+    '.au .abody{display:grid;gap:12px;margin-top:12px}.au .wh .c.put{cursor:copy;outline:1px dashed rgba(255,200,87,.35);outline-offset:-2px}.au .wh .c.put:hover{background:rgba(255,200,87,.35)}' +
+    '.au .cdrow{display:flex;align-items:center;gap:12px;margin:8px 0}.au .cdrow .cdw{flex:1}.au .bigcd{min-width:76px;text-align:center;font-size:34px;font-weight:900;line-height:1;padding:8px 6px;border-radius:14px;background:#fff;border:3px solid var(--line);font-variant-numeric:tabular-nums}.au .bigcd.hot{background:var(--acc);border-color:#b53a0d;color:#fff;font-size:28px}.au .bigcd.tick{animation:aubump .3s}' +
+    '.au .boxw{border:7px solid #7a5230;border-radius:18px;box-shadow:inset 0 0 0 2px #a8773e,0 10px 26px #0005,0 0 0 2px #3b2814;background:#5a3d23}.au .boxw:before,.au .boxw:after{content:"";position:absolute;top:3px;width:8px;height:8px;border-radius:50%;background:radial-gradient(#e9c98f,#8a6a35);z-index:3;pointer-events:none}.au .boxw:before{left:3px}.au .boxw:after{right:3px}' +
+    '.au .aucols{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}.au .aucols .abody{margin-top:0}.au .aucols .aubx{order:2}' +
+    '@media(min-width:900px){.au .aucols{grid-template-columns:minmax(0,1fr) 340px;align-items:start}.au .aucols .aubx{order:0}.au .aucols .abody{position:sticky;top:8px;max-height:calc(100vh - 16px);overflow:auto}.au .seats{margin:10px 0 8px}.au .seat svg.cat{width:40px;height:38px}}' +
     '.au .panel{background:var(--panel);border-radius:16px;padding:12px}.au .cards3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}' +
     '.au .card{text-align:left;display:flex;flex-direction:column;justify-content:space-between;gap:6px;min-height:110px;border-width:2px;border-radius:14px;padding:10px;background:var(--bg);font-size:14px;line-height:1.35}.au .card small{font-size:12px;font-weight:900}.au .card .gl{height:6px;border-radius:3px}' +
     '.au .t0{border-color:#9b948a}.au .t1{border-color:#3b82f6}.au .t2{border-color:#e0a400}.au .t0 .gl{background:#9b948a}.au .t1 .gl{background:#3b82f6}.au .t2 .gl{background:linear-gradient(90deg,#f2b200,#ee3a35)}' +
     '.au .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.au .pad{display:grid;gap:10px}.au .padin{font:inherit;font-size:30px;font-weight:900;width:100%;padding:6px 12px;border:2px solid #16130f;border-radius:14px;background:#fff;color:#16130f;text-align:center;min-height:56px}' +
     '.au .chip{border-radius:20px;padding:6px 12px;min-height:40px;font-weight:700}.au .big{font-size:24px;font-weight:900;line-height:1.15}.au .price{font-size:40px;font-weight:900;line-height:1}' +
-    '.au .cdw{height:10px;background:var(--line);border-radius:5px;overflow:hidden}.au #au-cdbar{height:100%;background:var(--acc);transition:width .2s linear}.au .incs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.au .incs button{font-size:18px;font-weight:900;padding:12px 4px;border-radius:16px;border-width:2px}' +
+    '.au .cdw{height:10px;background:var(--line);border-radius:5px;overflow:hidden}.au #au-cdbar,.au #au-ibar{height:100%;background:var(--acc);transition:width .2s linear}.au .incs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.au .incs button{font-size:18px;font-weight:900;padding:12px 4px;border-radius:16px;border-width:2px}' +
     '.au table{border-collapse:collapse;width:100%;font-size:14px}.au td,.au th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}.au td.n,.au th.n{text-align:right;white-space:nowrap}.au .q{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}' +
     '.au .sum{display:grid;grid-template-columns:auto auto;justify-content:space-between;gap:2px 16px;margin-top:8px}.au .sum b{text-align:right}.au .good{color:var(--good)}.au .bad{color:var(--bad)}' +
     '.au .whw{overflow-x:auto;max-width:640px}.au .wh{display:grid;gap:1px;background:var(--crate);padding:5px;border-radius:14px;width:max-content;min-width:100%}.au .wh .c{aspect-ratio:1;background:var(--cell)}.au .wh .c.it{cursor:pointer}' +
@@ -81,6 +85,21 @@ function auLuxFx(it, w, h, cells, sup, rm, cid) {
 }
 // 细画：每块颜色描一圈深一点的边，画出来有轮廓；带透明度的颜色（高光、影子）不描
 function auDark(c, k) { let m = /^#([0-9a-f]{6})$/i.exec(c); if (!m) return null; let n = parseInt(m[1], 16); return '#' + [16, 8, 0].map(function (sh) { return ('0' + Math.round(((n >> sh) & 255) * k).toString(16)).slice(-2); }).join(''); }
+// 灰到红的品质也要看得出来：品质越高底色越浓、边上发光越亮、斜着扫过去的亮条越快，金和红再加亮点。灰白不加，绿只微微发亮
+function auQualFx(q, w, h, cells, rm, cid) {
+    if (q < 2 || q > 6) return '';
+    let f = function (v) { return (+v).toFixed(1); }, col = AU_QCOL[q], dur = [0, 0, 4.4, 3.6, 2.8, 2.2, 1.7][q], o = '';
+    o += '<defs><radialGradient id="' + cid + 'r" cx=".25" cy=".2" r="1"><stop offset="0" stop-color="#fff" stop-opacity="' + [0, 0, .22, .3, .38, .46, .5][q] + '"/><stop offset=".55" stop-color="' + col + '" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="' + [0, 0, .08, .12, .16, .2, .26][q] + '"/></radialGradient>';
+    o += '<linearGradient id="' + cid + 'b" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity="' + [0, 0, .35, .5, .6, .75, .8][q] + '"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>';
+    o += '<rect width="' + w + '" height="' + h + '" fill="url(#' + cid + 'r)"/>';
+    let bw = Math.max(10, Math.min(w, h) * 0.45);
+    o += '<g transform="rotate(20 ' + f(w / 2) + ' ' + f(h / 2) + ')"><rect x="' + f(-bw) + '" y="' + f(-h * 0.6) + '" width="' + f(bw) + '" height="' + f(h * 2.2) + '" fill="url(#' + cid + 'b)">' + (rm ? '' : '<animateTransform attributeName="transform" type="translate" values="0 0;' + f(w + bw * 2) + ' 0;' + f(w + bw * 2) + ' 0" keyTimes="0;.55;1" dur="' + dur + 's" repeatCount="indefinite"/>') + '</rect></g>';
+    if (q >= 5 && !rm) {
+        let seed = Math.round(w * 7 + h * 13 + q), rnd = function () { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }, n = q === 5 ? 3 : 4;
+        for (let k = 0; k < n; k++) { let c = cells[Math.floor(rnd() * cells.length)], x = c[1] * 18 + 3 + rnd() * 12, y = c[0] * 18 + 3 + rnd() * 12; o += '<g transform="translate(' + f(x) + ' ' + f(y) + ')"><path class="aus" d="M0-5L1.4-1.4L5 0L1.4 1.4L0 5L-1.4 1.4L-5 0L-1.4-1.4Z" fill="' + (q === 5 ? '#fff3c4' : '#ffd0cc') + '" style="animation-delay:-' + (rnd() * 2).toFixed(2) + 's"/></g>'; }
+    }
+    return o;
+}
 function auSvgOf(it, fill, q, whole) {
     q = q === undefined ? it.q : q; let lux = q >= 7 && !it.fx, sup = q >= 8 && !it.fx, rm = auRM();
     let w = it.shape[0].length * 18, h = it.shape.length * 18, m = Math.min(w, h), f = function (v) { return (+v).toFixed(1); }, X = function (v) { return f(v * w); }, Y = function (v) { return f(v * h); }, C = function (n) { return AU_AC[n] || n; }, cid = 'aucl' + (auClipN++), g = '';
@@ -99,7 +118,7 @@ function auSvgOf(it, fill, q, whole) {
         }
     });
     let cells = auItemCells(it), col = AU_QCOL[q];
-    return '<svg class="' + (sup ? 'qs' : lux ? 'qd' : '') + '" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="' + (fill ? 'none' : 'xMidYMid meet') + '" aria-hidden="true"><defs><clipPath id="' + cid + '"><path d="' + auOutline(cells) + '"/></clipPath></defs><g clip-path="url(#' + cid + ')"><rect width="' + w + '" height="' + h + '" fill="' + col + '" fill-opacity="' + (lux ? '.16' : '.38') + '"/>' + (whole && lux ? auLuxBg(cid, w, h, sup, rm) : '') + '' + g + (lux ? auLuxFx(it, w, h, cells, sup, rm, cid) : '') + '</g>' + (whole || fill ? auBorderWhole(cells, sup, lux, rm, col) : cells.map(function (x) { return '<rect x="' + (x[1] * 18 + 0.75) + '" y="' + (x[0] * 18 + 0.75) + '" width="16.5" height="16.5" fill="none" stroke="' + (sup ? '#b9f6ca' : lux ? '#e8f6ff' : col) + '" stroke-width="' + (sup ? 2 : lux ? 2 : 1.5) + '"' + (lux ? ' stroke-dasharray="' + (sup ? '10 4' : '7 9') + '"' : '') + '>' + (lux && !rm ? '<animate attributeName="stroke-dashoffset" from="0" to="-' + (sup ? 28 : 32) + '" dur="' + (sup ? '0.9s' : '1.6s') + '" repeatCount="indefinite"/>' + (sup ? '<animate attributeName="stroke" values="#69f0ae;#18ffff;#b388ff;#ff80ab;#18ffff;#69f0ae" dur="2.4s" repeatCount="indefinite"/>' : '<animate attributeName="stroke" values="#ffffff;#9fd8ff;#e8f6ff;#9fd8ff;#ffffff" dur="2s" repeatCount="indefinite"/>') : '') + '</rect>'; }).join('')) + '</svg>';
+    return '<svg class="' + (sup ? 'qs' : lux ? 'qd' : q >= 2 && q <= 6 ? 'q' + q : '') + '" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="' + (fill ? 'none' : 'xMidYMid meet') + '" aria-hidden="true"><defs><clipPath id="' + cid + '"><path d="' + auOutline(cells) + '"/></clipPath></defs><g clip-path="url(#' + cid + ')"><rect width="' + w + '" height="' + h + '" fill="' + col + '" fill-opacity="' + (lux ? '.16' : [.22, .3, .38, .46, .54, .62, .7][q]) + '"/>' + (whole && lux ? auLuxBg(cid, w, h, sup, rm) : '') + '' + g + (lux ? auLuxFx(it, w, h, cells, sup, rm, cid) : auQualFx(q, w, h, cells, rm, cid)) + '</g>' + (whole || fill ? auBorderWhole(cells, sup, lux, rm, col) : cells.map(function (x) { return '<rect x="' + (x[1] * 18 + 0.75) + '" y="' + (x[0] * 18 + 0.75) + '" width="16.5" height="16.5" fill="none" stroke="' + (sup ? '#b9f6ca' : lux ? '#e8f6ff' : col) + '" stroke-width="' + (sup ? 2 : lux ? 2 : 1.5) + '"' + (lux ? ' stroke-dasharray="' + (sup ? '10 4' : '7 9') + '"' : '') + '>' + (lux && !rm ? '<animate attributeName="stroke-dashoffset" from="0" to="-' + (sup ? 28 : 32) + '" dur="' + (sup ? '0.9s' : '1.6s') + '" repeatCount="indefinite"/>' + (sup ? '<animate attributeName="stroke" values="#69f0ae;#18ffff;#b388ff;#ff80ab;#18ffff;#69f0ae" dur="2.4s" repeatCount="indefinite"/>' : '<animate attributeName="stroke" values="#ffffff;#9fd8ff;#e8f6ff;#9fd8ff;#ffffff" dur="2s" repeatCount="indefinite"/>') : '') + '</rect>'; }).join('')) + '</svg>';
 }
 // 一整件东西的外轮廓：把每格的外边连成一圈（或几圈），整件东西只描这一圈
 function auOutline(cells) {
@@ -289,6 +308,9 @@ var AU_STAT = {};
 // 场次的"见多识广"：造一批这个场次的箱子，AI 拿它们当参照，看哪些箱子跟已知的信息对得上，再取这些箱子总价的平均
 function auSiteStat(key) {
     if (AU_STAT[key]) return AU_STAT[key];
+    AU_NODIA = true; try { return auSiteStat2(key); } finally { AU_NODIA = false; }
+}
+function auSiteStat2(key) {
     let N = 110, S = { B: [], nM: 0, tM: 0 };
     for (let k = 0; k < N; k++) {
         let b = auGenBox(key, 7000 + k * 131), f = { ct: {}, rg: {}, cg: {}, n1: 0, T: b.total, n: b.items.length, cl: [0, 0, 0, 0, 0, 0, 0], tt: [0, 0, 0, 0, 0, 0, 0], cq: [0, 0, 0, 0, 0, 0, 0], cc: {}, sz: [] };
@@ -314,7 +336,7 @@ function auEst(K, G) {
     let S = auSiteStat(G.v.key), it = G.box.items, floor = 0, lit = [0, 0, 0, 0, 0, 0, 0], sw = 0, st = 0, nHat = null;
     let ks = new Set(); [K.qual, K.full, K.val, K.name].forEach(function (x) { x.forEach(function (i) { ks.add(i); }); });
     Object.keys(K.catTot).forEach(function (c) { floor = Math.max(floor, K.catTot[c]); });
-    ks.forEach(function (i) { let e = it[i], d = AU_BY_ID[e.id]; floor += (K.full.has(i) || K.val.has(i)) ? e.v : 0.85 * (d.fx ? 100 : auQBase(e.q, d.cells)); if (!d.fx) lit[e.q]++; });
+    ks.forEach(function (i) { let e = it[i], d = AU_BY_ID[e.id]; floor += (K.full.has(i) || K.val.has(i)) ? e.v : 0.85 * (d.fx ? 10 : auQBase(e.q, d.cells)); if (!d.fx) lit[e.q]++; });
     K.outline.forEach(function (i) { if (ks.has(i)) return; let d = AU_BY_ID[it[i].id]; if (!d.fx) floor += 0.7 * auShapeVal(d, G.v.key, K.ser[i]); });
     if (K.n !== null) nHat = K.n;
     else { let cs = [], cc = Object.keys(K.catCnt); Object.keys(K.rowCnt).forEach(function (r) { cs.push(K.rowCnt[r] * AU_ROWS / 1.9); }); Object.keys(K.colCnt).forEach(function (c) { cs.push(K.colCnt[c] * AU_COLS / 1.9); }); if (cs.length) nHat = cs.reduce(function (a, b) { return a + b; }, 0) / cs.length; }
@@ -436,11 +458,11 @@ function auNewGame(i, myRole) {
     let roles = AU_ROLES.map(function (r) { return r.key; });
     let ais = AUI_AIN.map(function (n, k) {
         let gz = Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
-        return { name: n, col: auHex(typeof aiSkinColor === 'function' ? aiSkinColor([0xf08a24, 0x8e8e93, 0xf1dfbd][k]) : [0xf08a24, 0x8e8e93, 0xf1dfbd][k]), face: aiRandomFace(), acc: aiRandomAcc(), title: aiRandomTitle(), role: auPick(roles), pers: auPick(AUI_PERS), bid: 0, tb: Math.random(), cards: [], K: auNewK(), z: Math.max(-1.5, Math.min(1.5, gz)), sig: 0.1, crazy: Math.random() };
+        return { name: n, col: auHex(typeof aiSkinColor === 'function' ? aiSkinColor([0xf08a24, 0x8e8e93, 0xf1dfbd][k]) : [0xf08a24, 0x8e8e93, 0xf1dfbd][k]), face: aiRandomFace(), acc: aiRandomAcc(), title: aiRandomTitle(), role: auPick(roles), pers: auPick(AUI_PERS), bid: 0, tb: Math.random(), cards: [], K: auNewK(), z: Math.max(-1.5, Math.min(1.5, gz)), sig: site.need <= 4000 ? 0.22 : site.need <= 40000 ? 0.17 : site.need <= 200000 ? 0.12 : 0.08, crazy: Math.random() };
     });
     let shout = site.bid === 'shout';
     let G = { vi: i, v: site, box: box, occ: occ, K: me.K, round: 1, refresh: 3, ct: 0, picks: shout ? site.info.length : 0, bidders: [me].concat(ais), log: [], budget: a.assets, det: 0, phase: 'bid', before: { assets: a.assets + site.entry, cols: auCols(), roles: auRoleList().filter(function (r) { return r.done; }).map(function (r) { return r.key; }) }, hideAssets: false };
-    ais.forEach(function (b) { b.budget = Math.floor(a.assets * (0.6 + 0.5 * Math.random())); });   // 每个 AI 的钱：玩家资产的 0.6 到 1.1 倍
+    ais.forEach(function (b) { b.budget = Math.floor(Math.max(site.need * 1.5, site.maxVal, auDiaEV(site) * 3) * (1 + 1.5 * Math.random())); });   // 每个 AI 的钱按场次来，跟玩家资产没关系
     G.shout = shout; if (shout) G.fireN = 0;
     return G;
 }
@@ -452,9 +474,49 @@ function auEnterSite(i) {
     if (site.blind) AUG.log.push('这场看不到别人出价，只看得到排名');
     auStartRound(); auTab = 'auc'; auNote = ''; auRender();
 }
+var AUI_QUICK = 4;   // 一口气叫到现价（没人出价时看起拍价）的 4 倍，直接成交，不用道具
+var AUI_INFO_SEC = 90;   // 看线索的总时间，到点没选的自动随机选
+function auInfoTick(G) {
+    if (G.itimer) return;
+    G.infoAt = G.infoAt || Date.now();
+    G.itimer = setInterval(function () {
+        if (AUG !== G || G.phase !== 'info') { if (AUG !== G || G.phase !== 'info') { clearInterval(G.itimer); G.itimer = null; } return; }
+        let l = AUI_INFO_SEC - (Date.now() - G.infoAt) / 1000, b = auRoot && auRoot.querySelector('#au-ibar'), t = auRoot && auRoot.querySelector('#au-it');
+        if (b) b.style.width = Math.max(0, l / AUI_INFO_SEC * 100) + '%'; if (t) t.textContent = '看线索还剩 ' + Math.max(0, Math.ceil(l)) + ' 秒';
+        if (l <= 0 && G.offer) { clearInterval(G.itimer); G.itimer = null; auPickCard(Math.floor(Math.random() * G.offer.length)); }
+    }, 500);
+}
+// ── 道具拍卖：正式开拍前先拍一两件小东西。小鱼干令：多两次最高档信息卡。信息卡包：多一次信息卡。
+// 价值按这个场次箱子的平均价算（令 1.5%，包 0.75%），AI 照自己的估价出，也能拍到并用，不看玩家出多少
+var AU_LOTS = true;
+function auLotList(site) {
+    let tm = auSiteStat(site.key).tM + auDiaEV(site), nice = function (x) { return Math.max(1, auNiceVal(Math.round(x))); };
+    let a = nice(tm * 0.015), b = nice(tm * 0.0075);
+    return [{ key: 'ling', name: '小鱼干令', desc: '拿到的人多两次最高档信息卡，别人照常有自己的信息', val: a, start: nice(a * 0.25), n: 2, t: 2 },
+            { key: 'pack', name: '信息卡包', desc: '拿到的人多一次信息卡', val: b, start: nice(b * 0.25), n: 1, t: -1 }];
+}
+function auLotCap(a) { let G = AUG, l = G.lot, gz = a.z; return { est: l.val, max: Math.floor(l.val * AUI_PF[a.pers] * Math.exp(gz * 0.3) * (a.pers === '托儿' ? 0.6 : 1)) }; }
+function auStartLot() {
+    let G = AUG; G.lot = G.lots.shift(); G.phase = 'cry'; G.price = 0; G.leader = null; G.callAt = Date.now(); G.t0 = Date.now();
+    G.bidders.slice(1).forEach(function (a) { a.next = Date.now() + auRi(700, 2000); }); G.timer = setInterval(auCryTick, 200);
+    G.log.push('道具拍卖：' + G.lot.name);
+}
+function auLotEnd() {
+    let G = AUG, l = G.lot, w = G.leader, me = G.bidders[0];
+    if (w) {
+        if (w.me) { let a = auA(); a.assets = Math.max(0, a.assets - G.price); G.budget = Math.max(0, G.budget - G.price); G.lotCost = (G.lotCost || 0) + G.price; saveProgress(); G.bonus = G.bonus || []; for (let k = 0; k < l.n; k++) G.bonus.push(l.t >= 0 ? l.t : G.v ? auWpick(AUI_TIERW[AUI_TIER[G.vi]]) : 1); G.picks += l.n; }
+        else { for (let k = 0; k < l.n; k++) { let t = l.t >= 0 ? l.t : auWpick(AUI_TIERW[AUI_TIER[G.vi]]), c = auPick(auOffer(t)); auApplyCard(c, G.box, w.K, G.occ); w.cards.push(c.name); } }
+        G.log.push(w.name + ' 拍到' + l.name + '，' + auFmt(G.price)); auSay(w, '拿下' + l.name);
+    } else G.log.push(l.name + '没人要，流拍');
+    G.bidders.forEach(function (b) { b.bid = 0; }); G.lot = null; G.price = 0; G.leader = null; G.lotNote = w ? (w.me ? '你拍到了' + l.name : w.name + '拍到了' + l.name) : l.name + '流拍';
+    if (G.lots.length) auStartLot(); else auStartRound();
+    auRender();
+}
 function auStartRound() {
     let G = AUG, v = G.v; auSnapAll(G);
-    if (G.shout) { if (G.picks > 0) { G.phase = 'info'; G.ct = auWpick(AUI_TIERW[AUI_TIER[G.vi]]); G.offer = auOffer(G.ct); } else auStartCry(); return; }
+    if (G.shout && AU_LOTS && !G.lotsMade) { G.lotsMade = true; G.lots = auLotList(v); G.bonus = []; }
+    if (G.shout && G.lots && G.lots.length) { auStartLot(); return; }
+    if (G.shout) { if (G.picks > 0) { G.phase = 'info'; G.ct = G.bonus && G.bonus.length && G.picks <= G.bonus.length ? G.bonus.shift() : auWpick(AUI_TIERW[AUI_TIER[G.vi]]); G.offer = auOffer(G.ct); auInfoTick(G); } else { if (G.itimer) { clearInterval(G.itimer); G.itimer = null; } auStartCry(); } return; }
     if (v.info.indexOf(G.round) >= 0) { G.phase = 'info'; G.ct = auWpick(AUI_TIERW[AUI_TIER[G.vi]]); G.offer = auOffer(G.ct); } else { G.phase = 'bid'; auRoleFire(G, 'pre'); G.pad = auNeed(G.bidders[0]); }
 }
 function auPickCard(i) {
@@ -468,13 +530,23 @@ function auRefresh() { let G = AUG; if (G.refresh <= 0) return; G.refresh--; G.o
 function auRankList() { return AUG.bidders.slice().sort(function (a, b) { return b.bid - a.bid || a.tb - b.tb; }); }
 function auRankOf(b) { return b.bid ? auRankList().indexOf(b) + 1 : 0; }
 function auNeed(b) { let G = AUG; if (G.v.blind) return b.bid > 0 ? b.bid + 1 : 1; let hi = Math.max.apply(null, G.bidders.map(function (x) { return x.bid; })); return hi > 0 ? hi + 1 : 1; }
-var AUI_AIF = 0.45;   // AI 愿意出的价占它估价的几成：AI 要赚钱，不会按估价全出，玩家出得起就拍得到
+// AI 愿意出的最高价：自己的估价乘性格系数。估价是照 AI 手上的线索算的，再带一点看走眼的噪声，所以会有人抬过真值，也会有人估低
+var AUI_SCALE = 1;   // 整体调价用，对打量出来的
+var AUI_PF = { '稳健': 0.92, '冲动': 1.05, '抠门': 0.8, '托儿': 0.95 };
 function auAiMax(a) {
-    let G = AUG, total = G.box.items.reduce(function (s, e) { return s + e.v; }, 0);
-    let raw = auEst(a.K, G), sg = a.K.bidSig; if (sg.length) { let rf = G.v.rounds > 1 ? Math.max(0, G.round - 1) / (G.v.rounds - 1) : 1, fr = G.shout ? 0.55 : G.round >= G.v.rounds ? 0.9 : (0.3 + 0.55 * rf) * 0.85, imp = Math.max(raw * 0.3, Math.min(raw * 3, sg[sg.length - 1] / Math.max(0.2, fr))); raw = raw * 0.7 + imp * 0.3; }
-    let est = Math.max(G.v.maxVal * 0.05, Math.min(G.v.maxVal, raw * Math.exp(a.z * a.sig))), f = { '稳健': 0.8, '冲动': 1 + 0.25 * a.crazy, '抠门': 0.6, '托儿': 0.9 }[a.pers];
-    let mx = Math.floor(est * f * AUI_AIF); if (a.budget > 0) mx = Math.min(mx, a.budget);   // AI 的钱跟玩家的资产差不多，不能比场次要求高太多
+    let G = AUG;
+    let raw = auEst(a.K, G) + auDiaEV(G.v), sg = a.K.bidSig;
+    if (sg.length) { let fr = 0.55, imp = Math.max(raw * 0.3, Math.min(raw * 3, sg[sg.length - 1] / Math.max(0.2, fr))); raw = raw * 0.7 + imp * 0.3; }
+    let est = Math.max(G.v.maxVal * 0.02, raw * Math.exp(a.z * a.sig)), f = AUI_PF[a.pers] * AUI_SCALE * (G.v.pm || 1) * (a.pers === '冲动' ? 1 + 0.15 * (a.crazy - 0.5) : 1);
+    let mx = Math.floor(est * f); if (a.budget > 0) mx = Math.min(mx, a.budget);
     return { est: est, max: mx };
+}
+// 能加多少：没人出价只能按起拍价，有人出价就按现价的 5%、10%、25%，不低于起拍价的一半、一倍、两倍
+function auCrySteps(v, price) {
+    if (!price) return [v.start];
+    let b = v.start, nice = function (x) { return Math.max(1, auNiceVal(Math.round(x))); };
+    let o = [nice(Math.max(b * 0.5, price * 0.05)), nice(Math.max(b, price * 0.1)), nice(Math.max(b * 2, price * 0.25))];
+    return o.filter(function (x, k) { return k === 0 || x > o[k - 1]; });
 }
 function auAiBid(a, need) {
     let G = AUG, m = auAiMax(a), est = m.est, max = m.max, last = G.round === G.v.rounds;
@@ -501,38 +573,53 @@ function auResolve(my) {
     auRoleFire(G, 'post');
     G.round++; auStartRound(); auRender();
 }
-function auStartCry() { let G = AUG; auRoleFire(G, 'pre'); G.lastFire = Date.now(); G.phase = 'cry'; G.price = 0; G.leader = null; G.callAt = Date.now(); G.bidders.slice(1).forEach(function (a) { a.next = Date.now() + auRi(700, 2000); }); G.timer = setInterval(auCryTick, 200); }
-function auCryNext() { let G = AUG; return G.price ? G.v.steps : [G.v.start]; }
+function auStartCry() { let G = AUG; G.lot = null; auRoleFire(G, 'pre'); G.lastFire = Date.now(); G.phase = 'cry'; G.price = 0; G.leader = null; G.callAt = Date.now(); G.t0 = Date.now(); G.bidders.slice(1).forEach(function (a) { a.next = Date.now() + auRi(700, 2000); }); G.timer = setInterval(auCryTick, 200); }
+function auCryNext() { let G = AUG; return auCrySteps(G.lot || G.v, G.price); }
 function auShoutTrig(G, gap) { let now = Date.now(); if (G.fireN >= 4 || now - G.lastFire < gap) return false; G.lastFire = now; auRoleFire(G, 'any'); return true; }
 function auCryCall(b, add) {
-    let G = AUG; G.price += add; G.leader = b; b.bid = G.price; b.tb = Math.random(); G.callAt = Date.now(); G.priceFlash = true;
+    let G = AUG, prev = G.price || G.v.start; G.price += add; G.leader = b; b.bid = G.price; b.tb = Math.random(); G.callAt = Date.now(); G.priceFlash = true;
     auSay(b, G.price === add ? '我要了' : '加 ' + auFmt(add)); G.log.push(G.price === add ? b.name + '起拍 ' + auFmt(add) : b.name + '加 ' + auFmt(add) + '，到 ' + auFmt(G.price));
     G.bidders.slice(1).forEach(function (a) { if (a.next !== Infinity) a.next = Date.now() + auRi(a.pers === '冲动' ? 400 : 700, a.pers === '稳健' ? 2600 : 1900); });
-    auShoutTrig(G, 2500);
+    if (!G.lot && G.price >= prev * AUI_QUICK) { G.quick = true; G.log.push(b.name + '一口气叫到 ' + auFmt(G.price) + '，是原来的 ' + AUI_QUICK + ' 倍，直接成交'); auSay(b, '直接拿下'); auOpenBox(); return; }
+    if (!G.lot) auShoutTrig(G, 2500);
 }
-function auCryLeft() { let G = AUG; return Math.max(0, (G.leader ? AUI_CRY_SEC : AUI_CRY_SEC + 2) - (Date.now() - G.callAt) / 1000); }
-function auCdText(l) { let G = AUG; if (!G.leader) return '起拍 ' + auFmt(G.v.start) + '，没人要的话 ' + Math.ceil(l) + ' 秒后流拍'; return l > 3 ? '没人加的话 ' + Math.ceil(l) + ' 秒后落锤' : l > 1.5 ? auFmt(G.price) + '，一次' : auFmt(G.price) + '，两次'; }
+function auCryLeft() { let G = AUG, now = Date.now(); if (G.lot) return Math.max(0, (G.leader ? 4 : 8) - (now - G.callAt) / 1000); let l = (G.leader ? AUI_CRY_SEC : AUI_CRY_FIRST) - (now - G.callAt) / 1000; if (G.t0 && (now - G.t0) / 1000 > AUI_CRY_MAX) l = Math.min(l, 3 - ((now - G.t0) / 1000 - AUI_CRY_MAX)); return Math.max(0, l); }
+function auCdText(l) { let G = AUG, hid = G.v.blind && !G.lot; if (!G.leader) return '起拍 ' + auFmt((G.lot || G.v).start) + '，没人要的话 ' + Math.ceil(l) + ' 秒后流拍'; return l > 3 ? '没人加的话 ' + Math.ceil(l) + ' 秒后落锤' : l > 1.5 ? (hid ? '' : auFmt(G.price) + '，') + '一次' : l > 0.5 ? (hid ? '' : auFmt(G.price) + '，') + '两次' : '三次'; }
+function auBigText(l) { let G = AUG; if (!G.leader || l > 3) return String(Math.ceil(l)); return l > 1.5 ? '一次' : l > 0.5 ? '两次' : '三次'; }
 function auUpdCry() {
     let l = auCryLeft(), b = auRoot && auRoot.querySelector('#au-cdbar'), t = auRoot && auRoot.querySelector('#au-cd'), G = AUG;
-    if (b) b.style.width = (l / (G.leader ? AUI_CRY_SEC : AUI_CRY_SEC + 2) * 100) + '%';
+    if (b) b.style.width = Math.min(100, l / (G.lot ? (G.leader ? 4 : 8) : (G.leader ? AUI_CRY_SEC : AUI_CRY_FIRST)) * 100) + '%';
+    let bg = auRoot && auRoot.querySelector('#au-big'); if (bg) { let x = auBigText(l); if (bg.textContent !== x) { bg.textContent = x; bg.classList.toggle('hot', !!G.leader && l <= 3); bg.classList.remove('tick'); void bg.offsetWidth; bg.classList.add('tick'); } }
     if (t) { let x = auCdText(l); if (t.textContent !== x) { t.textContent = x; if (G.leader && l <= 3) { t.style.color = 'var(--acc)'; t.style.fontWeight = '800'; t.classList.remove('shake'); void t.offsetWidth; t.classList.add('shake'); } } }
 }
 function auCryTick() {
     let G = AUG; if (!G || G.phase !== 'cry') { clearInterval(G && G.timer); return; }
-    if (auCryLeft() <= 0) { clearInterval(G.timer); auOpenBox(); return; }
+    if (auCryLeft() <= 0) { clearInterval(G.timer); if (G.lot) auLotEnd(); else auOpenBox(); return; }
     let now = Date.now(), acted = false;
     G.bidders.slice(1).sort(function () { return Math.random() - 0.5; }).forEach(function (a) {
         if (acted || a === G.leader || now < a.next) return;
-        let m = auAiMax(a), cap = a.pers === '托儿' ? Math.min(m.max, m.est * 0.6) : m.max, opts = auCryNext().filter(function (x) { return G.price + x <= cap; });
+        let m = G.lot ? auLotCap(a) : auAiMax(a), cap = a.pers === '托儿' && !G.lot ? Math.min(m.max, m.est * 0.6) : m.max, opts = auCryNext().filter(function (x) { return G.price + x <= cap; });
         if (!opts.length) { a.next = Infinity; return; }
         let add = a.pers === '冲动' ? opts[opts.length - 1] : a.pers === '抠门' ? opts[0] : auPick(opts);
         auCryCall(a, add); acted = true;
     });
-    if (!acted && auShoutTrig(G, 6000)) acted = true;
+    if (!acted && !G.lot && auShoutTrig(G, 6000)) acted = true;
     if (acted) auRender(); else auUpdCry();
 }
 // ── 开箱：先一件件亮开，再按位置用特效，最后结算 ──
 function auClearTm() { auTm.forEach(clearTimeout); auTm = []; }
+var AUI_REV_SPEED = 1.5, AUI_REV_FAST = 3;
+function auSchedRev(G) {
+    auClearTm();
+    G.evs.forEach(function (ev) {
+        if (ev.done) return;
+        auTm.push(setTimeout(function () { if (!AUG || AUG !== G || ev.done) return; ev.done = true; ev.f(); }, Math.max(0, (ev.at - G.vt) / G.rs)));
+    });
+}
+function auRevFast() {
+    let G = AUG; if (!G || !G.evs || G.stage === 'done') return;
+    let now = Date.now(); G.vt += (now - G.vstart) * G.rs; G.vstart = now; G.rs = G.rs >= AUI_REV_FAST ? AUI_REV_SPEED : AUI_REV_FAST; auSchedRev(G); auRender();
+}
 function auOpenBox() {
     let G = AUG; if (G.timer) clearInterval(G.timer);
     let a = auA(), top = auRankList()[0], w = top.bid > 0 ? top : null;
@@ -555,17 +642,20 @@ function auOpenBox() {
     after.forEach(function (k) { if (G.before.roles.indexOf(k) < 0) G.unlock.push('解锁角色：' + AU_ROLES.filter(function (r) { return r.key === k; })[0].name); });
     G.relief = auBankruptOffer(G.v.key);
     auClearTm();
+    if (typeof AUH !== 'undefined' && AUH) setTimeout(function () { if (AUG === G && typeof AUH !== 'undefined' && AUH && typeof auHallToggle === 'function') auHallToggle(); }, 2200);   // 落槌盖章看完，收起 3D 大厅，开箱要看箱子
     G.ovAt = Date.now();
     if (auRM()) { let bg = G.box.items.filter(function (e) { return e.q >= 7 && !AU_BY_ID[e.id].fx; }).sort(function (x, y) { return y.q - x.q; })[0]; if (bg) auLuxBanner(auQL(bg.q), auEName(bg), bg.q); auFinishOpen(); return; }
-    // 排期：品质越高亮得越慢
+    // 排期：品质越高亮得越慢。时间都按「虚拟毫秒」排，正常速度是 1.5 倍，点加速变 3 倍，已经过去的不重放
+    G.rs = AUI_REV_SPEED; G.vt = 0; G.vstart = Date.now(); G.evs = [];
+    let end = 600 + (res.reveal.length ? res.reveal[res.reveal.length - 1].at + res.reveal[res.reveal.length - 1].dur : 0);
     res.reveal.forEach(function (r) {
         let e = G.box.items[r.i], big = e.q >= 7 && !AU_BY_ID[e.id].fx;
-        if (big) auTm.push(setTimeout(function () { if (!AUG || AUG !== G) return; if (e.q >= 8) auLuxShow(G, r.i); else { G.spot = r.i; auLuxSound(7); auRenderBox(); } }, 600 + r.at));
-        auTm.push(setTimeout(function () { if (!AUG || AUG !== G) return; G.revSet.add(r.i); if (G.spot === r.i) G.spot = null; auRenderBox(); }, 600 + r.at + r.dur));
+        if (big) G.evs.push({ at: 600 + r.at, f: function () { if (e.q >= 8) auLuxShow(G, r.i); else { G.spot = r.i; auLuxSound(7); auRenderBox(); } } });
+        G.evs.push({ at: 600 + r.at + r.dur, f: function () { G.revSet.add(r.i); if (G.spot === r.i) G.spot = null; auRenderBox(); } });
     });
-    let end = 600 + (res.reveal.length ? res.reveal[res.reveal.length - 1].at + res.reveal[res.reveal.length - 1].dur : 0);
-    res.steps.forEach(function (s, k) { auTm.push(setTimeout(function () { if (!AUG || AUG !== G) return; G.fxN = k + 1; G.stage = 'fx'; auRender(); }, end + 500 + k * 700)); });
-    auTm.push(setTimeout(function () { if (AUG === G) auFinishOpen(); }, end + 600 + res.steps.length * 700));
+    res.steps.forEach(function (st, k) { G.evs.push({ at: end + 500 + k * 700, f: function () { G.fxN = k + 1; G.stage = 'fx'; auRender(); } }); });
+    G.evs.push({ at: end + 600 + res.steps.length * 700, f: function () { auFinishOpen(); } });
+    auSchedRev(G);
     G.ovAt = Date.now(); auRender();
 }
 function auFinishOpen() {
@@ -652,7 +742,7 @@ function auEnter() {
     let st = document.createElement('style'); st.id = 'au-style'; st.textContent = AUI_CSS + (typeof AUH_CSS === 'string' ? AUH_CSS : ''); document.head.appendChild(st);
     auOpenTick = setInterval(function () { if (auRoot && !AUG && auTab === 'ven') auRender(); }, 30000);
     auRoot = document.createElement('div'); auRoot.className = 'au'; auRoot.id = 'au-root'; document.body.appendChild(auRoot);
-    auRoot.innerHTML = '<div class="wrap"><header><h1>拍卖行</h1><div class="money"><b id="au-assets">0</b><span>拍卖行资产</span></div><div class="tabs" id="au-tabs"></div></header><div id="au-note"></div><div id="au-hallbar" style="display:none"><button class="ghost" data-a="hall"></button><button data-a="hact" data-v="ear">竖耳朵听</button><button data-a="hact" data-v="meas">用爪子量</button><button data-a="hact" data-v="book">翻图鉴</button><span class="mute"> WASD 走，E 回座位</span></div><div id="au-hallhost" style="display:none"><div class="hpad"><button data-d="l">左</button><button data-d="u">前</button><button data-d="d">后</button><button data-d="r">右</button><button data-d="e" class="sit">坐</button></div></div><main id="au-view"></main></div>';
+    auRoot.innerHTML = '<div class="wrap"><header><h1>拍卖行</h1><div class="money"><b id="au-assets">0</b><span>拍卖行资产</span></div><div class="tabs" id="au-tabs"></div></header><div id="au-note"></div><div id="au-hallbar" style="display:none"><button class="ghost" data-a="hall"></button><button data-a="hact" data-v="book">翻图鉴</button><button data-a="hact" data-v="gavel" id="au-gavel-btn">拿木槌</button></div><div id="au-hallhost" style="display:none"></div><main id="au-view"></main></div>';
     auRoot.addEventListener('click', auClick);
     addEventListener('keydown', auEsc, true);
     let g = auIdleClaim(); if (g > 0) auNote = '挂机攒了 ' + auFmt(g); saveProgress();
@@ -660,8 +750,17 @@ function auEnter() {
     if (tutShouldPlay('auction')) auTutPlay();
 }
 tutRegister('auction', function () { if (!auRoot) auEnter(); auTutPlay(); });
+var AU_TUT_LINES = [
+    '这是买卖，不是比赛。拍一个黑箱子，开箱赚钱，没有排名。',
+    '开拍前先拍道具。小鱼干令多两次最高档信息卡，信息卡包多一次。',
+    '然后看线索，90 秒内挑信息卡，一局能换 3 次。界面不替你算价，自己估。',
+    '实时竞价：点三档加价，或者自己填一个更高的价。有人加价倒计时回到 8 秒，没人加就喊一次、两次、三次落锤。一口气叫到现价 4 倍直接成交。',
+    '开箱一件件亮开，再算特效。金色和红色的东西进仓库，自己挑着摆，每小时给钱。',
+    '3D 大厅里 WASD 走，空格跳，E 回座位，G 拿木槌。手机用摇杆和按钮。',
+    '想再看一遍：设置里点重播。'
+];
 function auTutPlay() {
-    let L = MODE_RULES.auction.lines();
+    let L = AU_TUT_LINES;
     showSysModal('拍卖行', L.map(function (t) { return '<div style="margin:4px 0;">' + t + '</div>'; }).join(''), [{ label: '知道了', onClick: function () { tutMark('auction'); } }]);
 }
 var auOpenTick = 0;
@@ -700,9 +799,10 @@ function auRender() {
     let live = AUG && AUG.phase !== 'open', tabs = [['ven', '场次'], ['wh', '仓库'], ['dex', '图鉴']]; if (AUG) tabs.push(['auc', live ? '拍卖中' : '上一局']);
     auRoot.querySelector('#au-tabs').innerHTML = tabs.map(function (t) { return '<button class="' + (auTab === t[0] ? 'on' : '') + '" data-a="tab" data-v="' + t[0] + '" ' + (live && t[0] !== 'auc' && t[0] !== 'dex' ? 'disabled' : '') + '>' + t[1] + '</button>'; }).join('') + '<button data-a="leave" style="margin-left:auto">' + (live ? '放弃' : '回大厅') + '</button>';
     auRoot.querySelector('#au-note').innerHTML = auNote ? '<p class="note">' + auNote + '</p>' : '';
-    let pi = auRoot.querySelector('#au-bidin'), pv = pi ? pi.value : null;
+    let pi = auRoot.querySelector('#au-bidin'), pv = pi ? pi.value : null, ci = auRoot.querySelector('#au-cryin'), cv = ci ? ci.value : null, cf = ci && document.activeElement === ci;
     auRoot.querySelector('#au-view').innerHTML = auTab === 'wh' ? auVWh() : auTab === 'auc' && AUG ? auVAuc() : auVVen();
     let p2 = auRoot.querySelector('#au-bidin'); if (p2 && pv !== null && AUG && AUG.phase === 'bid' && AUG.keepPad) p2.value = pv;
+    let c2 = auRoot.querySelector('#au-cryin'); if (c2 && cv !== null && AUG && AUG.phase === 'cry') { c2.value = cv; if (cf) { c2.focus(); try { c2.setSelectionRange(cv.length, cv.length); } catch (e) { } } }
     if (typeof auHallSync === 'function') auHallSync();
     if (AUG && auTab === 'auc') { AUG.bidders.forEach(function (b) { b.flash = false; }); AUG.priceFlash = false; AUG.logSeen = AUG.log.length; AUG.factSeen = AUG.K.facts.length; }
 }
@@ -710,8 +810,8 @@ function auRenderBox() { let el = auRoot && auRoot.querySelector('#au-boxhost');
 function auVVen() {
     let a = auA(), roles = auRoleList(), cur = a.role || 'counter';
     let ch = roles.map(function (c) { let pr = c.need ? c.have / c.need : 1; return '<button class="' + (cur === c.key ? 'on' : '') + '" data-a="char" data-v="' + c.key + '" ' + (c.done ? '' : 'disabled') + '><b>' + c.name + '</b><small>' + c.info + '</small>' + (c.done ? '' : '<small>' + c.task + '解锁，' + auFmt(c.have) + '/' + auFmt(c.need) + '</small><div class="bar"><i style="width:' + (pr * 100) + '%"></i></div>') + '</button>'; }).join('');
-    let vs = AU_SITES.map(function (v, i) { return '<button class="fadeup" style="animation-delay:' + i * 40 + 'ms" data-a="enter" data-v="' + i + '" ' + (a.assets < v.need || !auOpenNow(v.key) ? 'disabled' : '') + '><b>' + v.name + '</b><span class="lvl">' + [0, 1, 2, 3, 4, 5].map(function (k) { return '<i class="' + (k <= AUI_TIER[i] ? 'f' : '') + '"></i>'; }).join('') + '</span><span><span class="tier">价值' + v.tier + '</span> <span class="tier md">' + (v.bid === 'shout' ? '喊价' : '每轮出价') + '</span>' + (v.blind ? ' <span class="tier">不亮价</span>' : '') + '</span>' + (v.timed ? '<span class="tier">限时</span> <span class="mute">' + (auOpenNow(v.key) ? '现在开着' : '还有 ' + auLeftText(auNextOpen(v.key) - Date.now()) + ' 开') + '，' + auTimedText(v.key) + '</span>' : '') + '<span class="mute">资产要求 ' + auFmt(v.need) + '</span><span class="mute">入场 ' + auFmt(v.entry) + '</span></button>'; }).join('');
-    return '<details ' + (a.games ? '' : 'open') + '><summary>怎么玩</summary><ul><li>一局只拍一箱，箱子 15 行 30 列，开拍时什么都看不见。</li><li>信息卡三张挑一张，同一轮所有人都是同一档，一局能换 3 次。</li><li>喊价场有起拍价，只能按定好的几档加，6 秒没人跟就落锤。</li><li>每轮出价场没有起拍价，大家每轮偷偷出一个价一起亮，下一轮要比上轮最高价高。</li><li>第一名到了第二名的几倍就算碾压，立刻成交。有的场次不亮价，只看排名。</li><li>赚亏是箱子总值减出价减入场，金红也算。算完金红自动进仓库挂机，不能卖。仓库靠做任务变大。</li><li>场次越高，入场越贵，箱子越值钱，能开出的品质越高。</li><li>玩完钱不够再进这个场次，能领破产金，数目只看场次，每天 3 次。</li><li>图鉴随时能看，一共 ' + AU_ITEMS.length + ' 件，' + AU_FX.length + ' 件是特效道具。</li></ul></details>' +
+    let vs = AU_SITES.map(function (v, i) { return '<button class="fadeup" style="animation-delay:' + i * 40 + 'ms" data-a="enter" data-v="' + i + '" ' + (a.assets < v.need || !auOpenNow(v.key) ? 'disabled' : '') + '><b>' + v.name + '</b><span class="lvl">' + [0, 1, 2, 3, 4, 5].map(function (k) { return '<i class="' + (k <= AUI_TIER[i] ? 'f' : '') + '"></i>'; }).join('') + '</span><span><span class="tier">价值' + v.tier + '</span> <span class="tier md">' + '实时竞价' + '</span>' + (v.blind ? ' <span class="tier">不亮价</span>' : '') + '</span>' + (v.timed ? '<span class="tier">限时</span> <span class="mute">' + (auOpenNow(v.key) ? '现在开着' : '还有 ' + auLeftText(auNextOpen(v.key) - Date.now()) + ' 开') + '，' + auTimedText(v.key) + '</span>' : '') + '<span class="mute">资产要求 ' + auFmt(v.need) + '</span><span class="mute">入场 ' + auFmt(v.entry) + '</span></button>'; }).join('');
+    return '' +
         '<h2>选角色</h2><div class="chars">' + ch + '</div><h2>选场次</h2><div class="ven">' + vs + '</div><p class="mute">打了 ' + a.games + ' 局，拍下 ' + a.boxes + ' 箱，一共赚过 ' + auFmt(a.totalGain) + '。</p>';
 }
 function auCellStyle(id, r, c, occ, col, fill) {
@@ -726,6 +826,13 @@ function auCellStyle(id, r, c, occ, col, fill) {
     sh = sh.filter(Boolean).join(',');
     return 'box-shadow:' + (sh || 'none');
 }
+// 道具改了这件东西的价值，就在它右上角画箭头：涨了绿色向上，跌了红色向下
+function auArrow(G, i, e) {
+    if (!G.res || G.stage === 'reveal' || !G.res.rows) return '';
+    let row = G.res.rows.filter(function (r) { return r.i === i; })[0]; if (!row || row.v === e.v) return '';
+    let up = row.v > e.v, col = up ? '#1fb85a' : '#e5412d';
+    return '<svg class="arw" viewBox="0 0 20 24" width="14" height="17" style="position:absolute;right:1px;top:1px;filter:drop-shadow(0 1px 1px #000a)"><title>' + (up ? '涨了 ' : '跌了 ') + auFmt(Math.abs(row.v - e.v)) + '</title><path d="' + (up ? 'M10 2 L18 12 H13 V22 H7 V12 H2 Z' : 'M10 22 L18 12 H13 V2 H7 V12 H2 Z') + '" fill="' + col + '" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+}
 function auVBox() {
     let G = AUG, occ = G.occ, items = G.box.items, K = G.K, open = G.phase === 'open', rev = G.revSet || new Set(), done = open && G.stage === 'done';
     let h = '<div class="lb" style="grid-area:1/1"></div>', ic = '', n = 0;
@@ -735,17 +842,18 @@ function auVBox() {
         for (let c = 0; c < AU_COLS; c++) {
             let id = occ[r][c], key = r * AU_COLS + c, cls = 'c', sty = 'grid-area:' + (r + 2) + '/' + (c + 2) + ';', tt = '', da = '', shown = id >= 0 && (rev.has(id) || (!open && K.qual.has(id)) || id === G.spot);
             if (shown) { let e = items[id], q = e.q; cls += ' k' + (e.up ? ' upg' : '') + (q >= 8 ? ' qs' : q >= 7 ? ' qd' : '') + (id === G.spot ? ' spl' : ''); sty += (q >= 7 ? '' : 'background:' + AU_QCOL[q] + ';') + auCellStyle(id, r, c, occ, '#1d1a17', rev.has(id) ? (q >= 7 ? '#9fd8ff' : AU_QCOL[q]) : null); tt = rev.has(id) || K.full.has(id) ? auEName(e) + ' ' + auFmt(e.v) : auQL(e.q) + (K.val.has(id) ? ' ' + auFmt(e.v) : ''); da = ' data-a="dexs" data-v="' + id + '"'; }
-            else if (id >= 0 && K.outline.has(id)) { cls += ' out'; sty += auCellStyle(id, r, c, occ, '#f4efe7'); tt = K.val.has(id) ? '值 ' + auFmt(items[id].v) : '点一下查图鉴'; da = ' data-a="dexs" data-v="' + id + '"'; }
+            else if (id >= 0 && K.outline.has(id)) { cls += ' out'; sty += auCellStyle(id, r, c, occ, '#f4efe7'); tt = K.val.has(id) ? '值 ' + auFmt(items[id].v) : '点一下看价值'; da = ' data-a="dexs" data-v="' + id + '"'; }
             else if (K.empty.has(key) || (open && G.stage !== 'reveal' && id < 0)) cls += ' emp';
+            if (!da && shown) da = ' data-a="dexs" data-v="' + id + '"';
             h += '<div class="' + cls + '"' + (tt ? ' title="' + tt + '"' : '') + ' style="' + sty + '"' + da + '></div>';
         }
     }
     items.forEach(function (e, i) {
         if (!(rev.has(i) || i === G.spot || (!open && K.full.has(i)))) return;
         let it = AU_BY_ID[e.id], r0 = e.r, c0 = e.c, r1 = e.r + it.shape.length - 1, c1 = e.c + it.shape[0].length - 1;
-        ic += '<div class="ico pop' + (i === G.spot ? ' spi' : '') + '" data-i="' + i + '" style="grid-area:' + (r0 + 2) + '/' + (c0 + 2) + '/' + (r1 + 3) + '/' + (c1 + 3) + ';">' + auSvgOf(it, true, e.q, done) + '</div>';
+        ic += '<div class="ico pop' + (i === G.spot ? ' spi' : '') + '" data-a="dexs" data-v="' + i + '" data-i="' + i + '" style="grid-area:' + (r0 + 2) + '/' + (c0 + 2) + '/' + (r1 + 3) + '/' + (c1 + 3) + ';">' + auSvgOf(it, true, e.q, done) + auArrow(G, i, e) + '</div>';
     });
-    return '<div class="boxw"><div class="box' + (G.spot !== undefined && G.spot !== null ? ' spot' : '') + (done ? ' done' : '') + '">' + h + ic + '</div></div><div class="legend">' + AU_QN.map(function (q, i) { return '<span><i class="' + (i >= 8 ? 'qs' : i >= 7 ? 'qd' : '') + '" style="' + (i >= 7 ? '' : 'background:' + AU_QCOL[i]) + '"></i>' + q + '</span>'; }).join('') + '<span><i style="background:#4a453e;outline:2px solid #f4efe7;outline-offset:-2px"></i>只知道轮廓，点了查图鉴</span><span><i style="background:repeating-linear-gradient(45deg,#24211e 0 3px,#34302a 3px 6px)"></i>确定是空的</span></div>';
+    return '<div class="boxw"><div class="box' + (G.spot !== undefined && G.spot !== null ? ' spot' : '') + (done ? ' done' : '') + '">' + h + ic + '</div></div><div class="legend">' + AU_QN.map(function (q, i) { return '<span><i class="' + (i >= 8 ? 'qs' : i >= 7 ? 'qd' : '') + '" style="' + (i >= 7 ? '' : 'background:' + AU_QCOL[i]) + '"></i>' + q + '</span>'; }).join('') + '<span><i style="background:#4a453e;outline:2px solid #f4efe7;outline-offset:-2px"></i>只知道轮廓，点一下看价值</span><span><i style="background:repeating-linear-gradient(45deg,#24211e 0 3px,#34302a 3px 6px)"></i>确定是空的</span></div>';
 }
 // 开箱一开始就盖章：箱盖掀开，盖上成交、碾压或流拍。重画时按已过去的时间接着播，不重来
 function auOv() {
@@ -760,28 +868,37 @@ function auVSeats() {
         return '<div class="seat' + (b.me ? ' me' : '') + '">' + (b.say && age < 1400 ? '<span class="bub" style="animation-delay:-' + age + 'ms">' + b.say + '</span>' : '') + (rk ? '<span class="rk">第 ' + rk + '</span>' : '') + auCatSvg(b.col, b.me, b.face, b.acc) + '<div class="nm">' + b.name + '</div>' + (b.title && typeof TITLES !== 'undefined' && TITLES[b.title] ? '<div class="ch">' + TITLES[b.title].name + '</div>' : '') + '<div class="ch">' + (rl ? rl.name : '') + '</div><span class="paddle' + (rk === 1 ? ' r1' : '') + (b.bid ? '' : ' no') + (b.flash ? ' raise' : '') + '">' + pv + '</span>' + (b.cards.length ? '<div class="lc">' + b.cards[b.cards.length - 1] + '</div>' : '') + '</div>';
     }).join('') + '</div>';
 }
+function auPickBar() {
+    let G = AUG; if (G.pick === undefined || G.pick === null) return '';
+    let e = G.box.items[G.pick]; if (!e) return '';
+    let it = AU_BY_ID[e.id], K = G.K, shown = G.revSet && G.revSet.has(G.pick), know = shown || K.full.has(G.pick) || K.val.has(G.pick), qk = shown || K.full.has(G.pick) || K.qual.has(G.pick) || K.name.has(G.pick);
+    let nm = shown || K.full.has(G.pick) || K.name.has(G.pick) ? auEName(e) : '还不知道叫什么';
+    return '<div class="panel pickbar" style="margin:8px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b>' + nm + '</b><span class="mute">' + it.cells + ' 格' + (qk ? '，' + auQL(e.q) : '') + '</span><b style="margin-left:auto">' + (know ? '价值 ' + auFmt(e.v) : '还没查到价值') + '</b><button data-a="dexs2" data-v="' + G.pick + '">看图鉴</button><button data-a="pickx">关</button></div>';
+}
 function auVAuc() {
     let G = AUG, v = G.v, me = G.bidders[0], act = '';
-    if (G.phase === 'info') act = '<h3>选一张信息卡</h3><p class="mute" style="margin:0 0 8px">这轮所有人都是' + AUI_TN[G.ct] + '卡</p><div class="cards3">' + G.offer.map(function (c, i) { return '<button class="card t' + c.t + ' deal" style="animation-delay:' + i * 110 + 'ms" data-a="card" data-v="' + i + '"><small>' + AUI_TN[c.t] + '</small><span>' + c.name + '</span><span class="gl"></span></button>'; }).join('') + '</div><div class="row" style="margin-top:10px"><button data-a="refresh" ' + (G.refresh > 0 ? '' : 'disabled') + '>换一批</button><span class="mute">这局还能换 ' + G.refresh + ' 次</span></div>';
+    if (G.phase === 'info') act = '<h3>选一张信息卡</h3><div class="cdw"><div id="au-ibar" style="width:' + Math.max(0, (AUI_INFO_SEC - (Date.now() - (G.infoAt || Date.now())) / 1000) / AUI_INFO_SEC * 100) + '%"></div></div><p class="mute" id="au-it" style="margin:4px 0 8px">看线索 ' + AUI_INFO_SEC + ' 秒</p><p class="mute" style="margin:0 0 8px">' + AUI_TN[G.ct] + '卡</p><div class="cards3">' + G.offer.map(function (c, i) { return '<button class="card t' + c.t + ' deal" style="animation-delay:' + i * 110 + 'ms" data-a="card" data-v="' + i + '"><small>' + AUI_TN[c.t] + '</small><span>' + c.name + '</span><span class="gl"></span></button>'; }).join('') + '</div><div class="row" style="margin-top:10px"><button data-a="refresh" ' + (G.refresh > 0 ? '' : 'disabled') + '>换一批</button><span class="mute">这局还能换 ' + G.refresh + ' 次</span></div>';
     else if (G.phase === 'bid') {
         let need = auNeed(me), can = need <= G.budget, st = Math.max(10, v.entry);
         act = '<h3>第 ' + G.round + ' 轮，举牌出价</h3><p class="mute" style="margin:0 0 8px">' + (can ? (need <= 1 ? '这轮没有最低价' : '最少 ' + auFmt(need)) + '，你最多能出 ' + auFmt(G.budget) : '钱不够跟了，只能不出') + (v.blind ? '。这场不亮价' : '') + (v.crush ? '。到第二名 ' + v.crush + ' 倍就碾压成交' : '') + '</p>' +
             (can ? '<div class="pad"><input class="padin" type="number" id="au-bidin" inputmode="numeric" min="' + need + '" max="' + G.budget + '" value="' + Math.min(G.budget, Math.max(need, G.pad || need)) + '"><div class="row"><button class="chip" data-a="q" data-v="' + need + '">最低</button>' + [st, st * 5, st * 20].map(function (k) { return '<button class="chip" data-a="padd" data-v="' + k + '">+' + auFmt(k) + '</button>'; }).join('') + '</div><div class="row"><button class="main" data-a="bid" style="flex:1;font-size:18px">举牌出价</button><button data-a="pass">这轮不出</button></div></div>' : '<div class="row"><button class="main" data-a="pass">不出</button></div>');
     } else if (G.phase === 'cry') {
-        let opts = auCryNext(), room = G.budget - G.price, l = auCryLeft(), lead = G.leader && G.leader.me;
-        act = '<h3>喊价</h3><div class="price"><span class="' + (G.priceFlash ? 'bump' : '') + '">' + (G.price ? auFmt(G.price) : '等人起拍') + '</span></div><p class="mute" style="margin:4px 0 8px">' + (G.leader ? '现在最高：' + G.leader.name : '起拍价 ' + auFmt(v.start)) + '</p><div class="cdw"><div id="au-cdbar" style="width:' + (l / (G.leader ? AUI_CRY_SEC : AUI_CRY_SEC + 2) * 100) + '%"></div></div><p class="mute" id="au-cd" style="margin:6px 0 10px">' + auCdText(l) + '</p>' +
-            (lead ? '<p style="margin:0;font-weight:800">你是最高价，等别人跟</p>' : '<div class="incs">' + opts.map(function (x) { return '<button data-a="cry" data-v="' + x + '" ' + (x <= room ? '' : 'disabled') + '>' + (G.price ? '加 ' : '起拍 ') + auFmt(x) + '</button>'; }).join('') + '</div><p class="mute" style="margin:6px 0 0">' + (opts[0] <= room ? '加价只能按这几档，你最多还能加 ' + auFmt(room) : '钱不够跟了') + '</p>');
+        let opts = auCryNext(), room = G.budget - G.price, l = auCryLeft(), lead = G.leader && G.leader.me, hid = v.blind && !G.lot;
+        let lab = function (x, k) { return hid ? ['小加', '中加', '大加'][k] : (G.price ? '加 ' : '起拍 ') + auFmt(x); };
+        act = '<h3>' + (G.lot ? '道具拍卖：' + G.lot.name : '实时竞价') + '</h3>' + (G.lot ? '<p class="mute" style="margin:0 0 6px">' + G.lot.desc + '</p>' : '') + '<div class="price"><span class="' + (G.priceFlash ? 'bump' : '') + '">' + (G.price ? (hid ? '？？？' : auFmt(G.price)) : '等人起拍') + '</span></div><p class="mute" style="margin:4px 0 8px">' + (G.leader ? (hid ? (lead ? '你领先，价格不亮' : '有人领先，价格不亮') : '现在最高：' + G.leader.name) : '起拍价 ' + auFmt((G.lot || v).start)) + '</p><div class="cdrow"><div class="bigcd' + (G.leader && l <= 3 ? ' hot' : '') + '" id="au-big">' + auBigText(l) + '</div><div class="cdw"><div id="au-cdbar" style="width:' + Math.min(100, l / (G.lot ? (G.leader ? 4 : 8) : (G.leader ? AUI_CRY_SEC : AUI_CRY_FIRST)) * 100) + '%"></div></div></div><p class="mute" id="au-cd" style="margin:6px 0 10px">' + auCdText(l) + '</p>' +
+            (lead ? '<p style="margin:0;font-weight:800">你是最高价，等别人跟</p>' : '<div class="incs">' + opts.map(function (x, k) { return '<button data-a="cry" data-v="' + x + '" ' + (x <= room ? '' : 'disabled') + '>' + lab(x, k) + '</button>'; }).join('') + '</div>' +
+                '<div class="row" style="margin-top:8px"><input class="padin" type="number" id="au-cryin" inputmode="numeric" min="' + (G.price + 1) + '" placeholder="自己填一个价" style="font-size:20px;flex:1"><button class="main" data-a="cryfree">出价</button></div><p class="mute" style="margin:6px 0 0">' + (opts[0] <= room ? '你最多能出 ' + auFmt(G.budget) : '钱不够跟了') + '</p>');
     } else act = auVRes();
     let status = G.phase === 'open' ? '开箱了' : G.shout ? (G.phase === 'info' ? '开喊前选信息，还剩 ' + G.picks + ' 次' : '喊价中') : '第 ' + G.round + ' 轮，共 ' + v.rounds + ' 轮';
-    return '<div class="ahead"><b>' + v.name + '</b><span class="tier md">' + (G.shout ? '喊价' : '每轮出价') + '</span>' + (v.blind ? '<span class="tier">不亮价</span>' : '') + '<span>' + status + '</span><button class="sp" data-a="dexopen">图鉴</button></div>' + auVSeats() + '<div class="ovwrap" style="position:relative;border-radius:14px;overflow:hidden"><div id="au-boxhost">' + auVBox() + '</div>' + auOv() + '</div>' +
-        '<div class="abody"><div class="panel">' + act + '</div><div><div class="panel"><h3>你知道的</h3>' + (G.K.facts.length ? '<ul>' + G.K.facts.map(function (f, k) { return '<li class="' + (k >= (G.factSeen || 0) ? 'fadeup' : '') + '">' + f + '</li>'; }).join('') + '</ul>' : '<p class="mute" style="margin:0">还什么都不知道</p>') + '</div>' +
-        '<details style="margin-top:12px" ' + (G.phase === 'open' ? '' : 'open') + '><summary>记录</summary>' + (G.log.length ? '<ol>' + G.log.map(function (l) { return '<li>' + l + '</li>'; }).join('') + '</ol>' : '<p class="mute" style="margin:6px 0 0">还没人出价</p>') + '</details></div></div>';
+    return '<div class="ahead"><b>' + v.name + '</b><span class="tier md">' + (G.shout ? '喊价' : '每轮出价') + '</span>' + (v.blind ? '<span class="tier">不亮价</span>' : '') + '<span>' + status + '</span><button class="sp" data-a="dexopen">图鉴</button></div>' + auPickBar() + auVSeats() + '<div class="aucols"><div class="aubx"><div class="ovwrap" style="position:relative;border-radius:14px;overflow:hidden"><div id="au-boxhost">' + auVBox() + '</div>' + auOv() + '</div></div>' +
+        '<div class="abody"><div class="panel actp">' + act + '</div><div><div class="panel"><h3>你知道的</h3>' + (G.K.facts.length ? '<ul>' + G.K.facts.map(function (f, k) { return '<li class="' + (k >= (G.factSeen || 0) ? 'fadeup' : '') + '">' + f + '</li>'; }).join('') + '</ul>' : '<p class="mute" style="margin:0">还什么都不知道</p>') + '</div>' +
+        '<details style="margin-top:12px" ' + (G.phase === 'open' ? '' : 'open') + '><summary>记录</summary>' + (G.log.length ? '<ol>' + G.log.map(function (l) { return '<li>' + l + '</li>'; }).join('') + '</ol>' : '<p class="mute" style="margin:6px 0 0">还没人出价</p>') + '</details></div></div></div>';
 }
 function auVRes() {
     let G = AUG, w = G.winner, res = G.res, me = w && w.me;
     if (G.stage !== 'done') {
         let lines = res.steps.slice(0, G.fxN).map(function (s) { let fx = AU_BY_ID[s.fx]; let hit = s.targets.map(function (i) { return AU_BY_ID[G.box.items[i].id].name; }); return '<li class="fadeup">' + fx.name + '：' + (hit.length ? hit.join('、') : '没起作用') + '</li>'; }).join('');
-        return '<h3>开箱</h3><p class="mute">' + (G.stage === 'reveal' ? '一件件亮开，品质越高亮得越慢' : '特效按位置一个个生效') + '</p>' + (lines ? '<ul>' + lines + '</ul>' : '') + '<div class="row" style="margin-top:8px"><button data-a="skip">跳过动画</button></div>';
+        return '<h3>开箱</h3><p class="mute">' + (G.stage === 'reveal' ? '亮开中' : '特效生效中') + '</p>' + (lines ? '<ul>' + lines + '</ul>' : '') + '<div class="row" style="margin-top:8px"><button data-a="fast">' + (G.rs >= AUI_REV_FAST ? '正常速度' : '加速') + '</button><button data-a="skip">跳过动画</button></div>';
     }
     let total = res.total, paid = w ? w.bid : 0, v = G.v, rows = res.rows.slice().sort(function (a, b) { return b.v - a.v; }).map(function (r, k) { let it = AU_BY_ID[r.id], q0 = G.box.items[r.i].q; return '<tr class="fadeup" style="animation-delay:' + k * 40 + 'ms"><td>' + auArt(it, 40, 28, 14) + '</td><td>' + auENameH(G.box.items[r.i]) + (it.fx ? ' <span class="mute">特效</span>' : '') + (r.notes.length ? ' <span class="mute">' + r.notes.join('，') + '</span>' : '') + '</td><td><span class="q" style="background:' + AU_QCOL[r.q] + '"></span>' + (r.q !== q0 ? AU_QN[q0] + '到' + AU_QN[r.q] : AU_QN[r.q]) + '</td><td class="n">' + auFmt(r.v) + '</td></tr>'; }).join('');
     let head, sum = '';
@@ -798,33 +915,40 @@ function auVRes() {
 // ── 仓库 ──
 function auTryPlace(id, rot0, q) {
     let a = auState(), cols = auCols();
-    for (let k = 0; k < 4; k++) { let rot = ((rot0 || 0) + k) % 4; for (let c = 0; c < cols; c++) for (let r = 0; r < AU_WH_ROWS; r++) if (auCanPlace(id, r, c, rot)) { let p = { id: id, r: r, c: c, rot: rot }; if (q && q !== AU_BY_ID[id].q) p.q = q; a.wh.push(p); return true; } }
+    for (let k = 0; k < 1; k++) { let rot = ((rot0 || 0) + k) % 4;   /* 12-31 不能转方向，只试不转的 */ for (let c = 0; c < cols; c++) for (let r = 0; r < AU_WH_ROWS; r++) if (auCanPlace(id, r, c, rot)) { let p = { id: id, r: r, c: c, rot: rot }; if (q && q !== AU_BY_ID[id].q) p.q = q; a.wh.push(p); return true; } }
     return false;
 }
+var auSelP = -1;   // 选中的待摆展品，点仓库空格放下
 function auVWh() {
     let a = auState(), g = auWhGrid(), cols = auCols(), h = '';
     for (let r = 0; r < AU_WH_ROWS; r++) for (let c = 0; c < cols; c++) {
-        let i = g[r][c]; if (i < 0) { h += '<div class="c"></div>'; continue; }
+        let i = g[r][c]; if (i < 0) { h += auSelP >= 0 ? '<div class="c put" data-a="putat" data-v="' + r + ',' + c + '"></div>' : '<div class="c"></div>'; continue; }
         let p = a.wh[i], it = AU_BY_ID[p.id], e = [[r - 1, c], [r, c + 1], [r + 1, c], [r, c - 1]].map(function (x) { return x[0] < 0 || x[0] >= AU_WH_ROWS || x[1] < 0 || x[1] >= cols || g[x[0]][x[1]] !== i; });
         let sh = [e[0] ? 'inset 0 2px 0 #1d1a17' : '', e[1] ? 'inset -2px 0 0 #1d1a17' : '', e[2] ? 'inset 0 -2px 0 #1d1a17' : '', e[3] ? 'inset 2px 0 0 #1d1a17' : ''].filter(Boolean).join(',');
         let wq = auPq(p);
         h += '<div class="c it' + (wq >= 8 ? ' qs' : wq >= 7 ? ' qd' : '') + '" data-a="unplace" data-v="' + i + '" title="' + it.name + (wq !== it.q ? '，' + AU_QN[wq] : '') + '" style="' + (wq >= 7 ? '' : 'background:' + AU_QCOL[wq] + ';') + 'box-shadow:' + (sh || 'none') + '"></div>';
     }
     // 没转方向的东西把画叠在格子上，钻石和极光钻的光效也在这里
-    a.wh.forEach(function (p) { if (p.rot) return; let d = AU_BY_ID[p.id]; h += '<div class="ico" style="grid-area:' + (p.r + 1) + '/' + (p.c + 1) + '/' + (p.r + 1 + d.shape.length) + '/' + (p.c + 1 + d.shape[0].length) + ';">' + auSvgOf(d, true, auPq(p)) + '</div>'; });
+    a.wh.forEach(function (p) {
+        let d = AU_BY_ID[p.id], R = d.shape.length, C = d.shape[0].length, rt = (p.rot || 0) & 3;
+        if (!rt) { h += '<div class="ico" style="grid-area:' + (p.r + 1) + '/' + (p.c + 1) + '/' + (p.r + 1 + R) + '/' + (p.c + 1 + C) + ';">' + auSvgOf(d, true, auPq(p)) + '</div>'; return; }
+        // 以前转过方向摆的（现在不能转了）：画转过的图，奇数次转占 C 行 R 列
+        let odd = rt & 1, fr = odd ? C : R, fc = odd ? R : C;
+        h += '<div class="ico" style="grid-area:' + (p.r + 1) + '/' + (p.c + 1) + '/' + (p.r + 1 + fr) + '/' + (p.c + 1 + fc) + ';overflow:hidden"><div style="position:absolute;left:50%;top:50%;width:' + (odd ? C / R * 100 : 100) + '%;height:' + (odd ? R / C * 100 : 100) + '%;transform:translate(-50%,-50%) rotate(' + rt * 90 + 'deg)">' + auSvgOf(d, true, auPq(p)) + '</div></div>';
+    });
     let ts = auTaskList(), left = ts.filter(function (t) { return !t.done; });
     let per = auIdlePerHour();
     let sers = AU_SERIES.map(function (s, k) {
         let all = AU_ITEMS.filter(function (d) { return d.series === k; }), have = new Set(a.wh.map(function (p) { return p.id; }).filter(function (id) { return AU_BY_ID[id].series === k; }));
         return '<li><b>' + s + '</b> ' + have.size + '/' + all.length + (have.size >= 2 ? '，加 ' + Math.round(auSerBonus(k, have.size) * 100) + '%' : '') + '<div class="row" style="gap:6px;margin-top:4px">' + all.map(function (d) { return '<span title="' + d.name + '" style="opacity:' + (have.has(d.id) ? 1 : 0.25) + '">' + auArt(d, 40, 30, 14) + '</span>'; }).join('') + '</div></li>';
     }).join('');
-    let st = a.store.map(function (x, i) { let id = typeof x === 'string' ? x : x.id, d = AU_BY_ID[id], sq = typeof x === 'string' ? d.q : x.q; return '<div>' + auArt(d, 40, 30, 14, sq) + '<b>' + d.name + (sq !== d.q ? '，' + AU_QN[sq] : '') + '</b><span class="mute">' + d.cells + ' 格</span><button data-a="place" data-v="' + i + '">摆进去</button><button data-a="rot" data-v="' + i + '">换个方向再摆</button></div>'; }).join('');
+    let st = a.store.map(function (x, i) { let id = typeof x === 'string' ? x : x.id, d = AU_BY_ID[id], sq = typeof x === 'string' ? d.q : x.q; return '<div>' + auArt(d, 40, 30, 14, sq) + '<b>' + d.name + (sq !== d.q ? '，' + AU_QN[sq] : '') + '</b><span class="mute">' + d.cells + ' 格</span><button data-a="pick" data-v="' + i + '" class="' + (auSelP === i ? 'main' : '') + '">' + (auSelP === i ? '点空格放' : '选位置') + '</button><button data-a="place" data-v="' + i + '">自动摆</button></div>'; }).join('');
     let csets = auCatSets().map(function (x) {
         return '<li><b>' + x.cat + (x.q === 6 ? '红' : '金') + '套装</b> ' + x.own + '/' + x.total + '，' + (x.done ? '已齐，收益加 ' : '凑齐加 ') + Math.round(x.bonus * 100) + '%<div class="row" style="gap:6px;margin-top:4px">' + x.items.map(function (d) { let on = a.wh.some(function (p) { return p.id === d.id; }); return '<span title="' + d.name + '" style="opacity:' + (on ? 1 : 0.25) + '">' + auArt(d, 40, 30, 14) + '</span>'; }).join('') + '</div></li>';
     }).join('');
     let dup = a.wh.length - new Set(a.wh.map(function (p) { return p.id; })).size;
-    return '<div class="split"><div><h2 style="margin-top:0">仓库 8×' + cols + '</h2><div class="whw"><div class="wh" style="grid-template-columns:repeat(' + cols + ',minmax(16px,1fr))">' + h + '</div></div><p class="mute">点格子里的东西收进库房。仓库只能靠做任务变大，每做完一个多一列，最多 8×30。</p><details><summary>仓库任务 ' + (ts.length - left.length) + '/' + ts.length + '</summary><ul style="list-style:none;padding:0;margin-top:6px">' + ts.map(function (t) { return '<li style="opacity:' + (t.done ? 0.5 : 1) + '">' + (t.done ? '做完了：' : '') + t.name + (t.done ? '' : '，' + auFmt(t.have) + '/' + auFmt(t.need)) + '</li>'; }).join('') + '</ul></details></div>' +
-        '<div><div class="panel"><h3>挂机</h3><p class="big" style="margin:0">每小时 ' + auFmt(per) + '</p><p class="mute" style="margin:4px 0 0">离线最多攒 8 小时，进拍卖行时自动领。' + (dup ? '有 ' + dup + ' 件重复的不算收益。' : '') + '</p></div><div class="panel" style="margin-top:12px"><h3>系列</h3><ul style="list-style:none;padding:0">' + sers + '</ul><p class="mute" style="margin:6px 0 0">同系列摆够 2 件、3 件、全套，收益各加一截。</p></div><div class="panel" style="margin-top:12px"><h3>类别套装</h3><ul style="list-style:none;padding:0">' + csets + '</ul><p class="mute" style="margin:6px 0 0">一个类别的金色或红色摆齐，全部收益再乘一截。库房里的不算。</p></div><h2>库房</h2>' + (st ? '<div class="store">' + st + '</div>' : '<p class="mute">空的。摆不下的金红东西会先放这里，不产收益。</p>') + '</div></div>';
+    return '<div class="split"><div><h2 style="margin-top:0">仓库 8×' + cols + '</h2><div class="whw"><div class="wh" style="grid-template-columns:repeat(' + cols + ',minmax(16px,1fr))">' + h + '</div></div><details><summary>仓库任务 ' + (ts.length - left.length) + '/' + ts.length + '</summary><ul style="list-style:none;padding:0;margin-top:6px">' + ts.map(function (t) { return '<li style="opacity:' + (t.done ? 0.5 : 1) + '">' + (t.done ? '做完了：' : '') + t.name + (t.done ? '' : '，' + auFmt(t.have) + '/' + auFmt(t.need)) + '</li>'; }).join('') + '</ul></details></div>' +
+        '<div><div class="panel"><h3>挂机</h3><p class="big" style="margin:0">每小时 ' + auFmt(per) + '</p>' + (dup ? '<p class="mute" style="margin:4px 0 0">有 ' + dup + ' 件重复的不算收益。</p>' : '') + '</div><div class="panel" style="margin-top:12px"><h3>展品收益榜</h3><ul style="list-style:none;padding:0;margin:0">' + (auWhRank().map(function (x) { let d = AU_BY_ID[x.id]; return '<li class="row" style="gap:8px;margin:4px 0">' + auArt(d, 40, 30, 14, x.q) + '<b>' + d.name + '</b><span class="mute" style="margin-left:auto">每格每小时 ' + auFmt(Math.round(x.per)) + (x.q >= 7 ? '，钻石 3 倍' : '') + '</span></li>'; }).join('') || '<li class="mute">还没摆东西</li>') + '</ul></div><div class="panel" style="margin-top:12px"><h3>系列</h3><ul style="list-style:none;padding:0">' + sers + '</ul></div><div class="panel" style="margin-top:12px"><h3>类别套装</h3><ul style="list-style:none;padding:0">' + csets + '</ul></div><h2>库房</h2>' + (st ? '<div class="store">' + st + '</div>' : '<p class="mute">空的。摆不下的金红东西会先放这里，不产收益。</p>') + '</div></div>';
 }
 // ── 点击 ──
 function auClick(e) {
@@ -842,11 +966,21 @@ function auClick(e) {
     else if (a === 'padd') { let i = auRoot.querySelector('#au-bidin'); if (i) i.value = Math.min(AUG.budget, (+i.value || 0) + +v); return; }
     else if (a === 'bid') { let x = Math.floor(+auRoot.querySelector('#au-bidin').value), need = auNeed(AUG.bidders[0]); if (!(x >= need && x <= AUG.budget)) { auNote = '出价要在 ' + auFmt(need) + ' 到 ' + auFmt(AUG.budget) + ' 之间'; AUG.keepPad = 1; auRender(); AUG.keepPad = 0; return; } auResolve(x); return; }
     else if (a === 'pass') { auResolve(null); return; }
+    else if (a === 'cryfree') { let G = AUG; if (G && G.phase === 'cry' && G.leader !== G.bidders[0]) { let x = Math.floor(+auRoot.querySelector('#au-cryin').value); if (!(x > G.price)) auNote = '要比最高价高'; else if (x > G.budget) auNote = '你最多能出 ' + auFmt(G.budget); else { auNote = ''; auCryCall(G.bidders[0], x - G.price); } } auRender(); return; }
     else if (a === 'cry') { let G = AUG; if (G && G.phase === 'cry' && G.leader !== G.bidders[0] && auCryNext().indexOf(+v) >= 0 && +v <= G.budget - G.price) auCryCall(G.bidders[0], +v); auRender(); return; }
     else if (a === 'skip') { auFinishOpen(); return; }
+    else if (a === 'fast') { auRevFast(); return; }
     else if (a === 'dexopen') { auCatalogOpen(); return; }
-    else if (a === 'dexs') { let e2 = AUG.box.items[+v], it = AU_BY_ID[e2.id]; auCatalogOpen({ q: -1, shape: it.shape.join('/'), qk: AUG.phase === 'open' || AUG.K.qual.has(+v) ? e2.q : null }); return; }
+    else if (a === 'dexs') { AUG.pick = +v; auRender(); return; }
+    else if (a === 'pickx') { AUG.pick = null; auRender(); return; }
+    else if (a === 'dexs2') { let e2 = AUG.box.items[+v], it = AU_BY_ID[e2.id]; auCatalogOpen({ q: -1, shape: it.shape.join('/'), qk: AUG.phase === 'open' || AUG.K.qual.has(+v) ? e2.q : null }); return; }
     else if (a === 'unplace') { let p = S.wh[+v]; S.wh.splice(+v, 1); S.store.push(p.q ? { id: p.id, q: p.q } : p.id); }
+    else if (a === 'pick') { auSelP = auSelP === +v ? -1 : +v; auRender(); return; }
+    else if (a === 'putat') {
+        let S2 = auState(), x = S2.store[auSelP]; if (!x) { auSelP = -1; auRender(); return; }
+        let id = typeof x === 'string' ? x : x.id, q = typeof x === 'string' ? 0 : x.q, rc = v.split(',').map(Number);
+        if (auCanPlace(id, rc[0], rc[1], 0)) { let pp = { id: id, r: rc[0], c: rc[1], rot: 0 }; if (q && q !== AU_BY_ID[id].q) pp.q = q; S2.wh.push(pp); S2.store.splice(auSelP, 1); auSelP = -1; auNote = ''; saveProgress(); } else auNote = '放不下，换个地方';
+    }
     else if (a === 'place' || a === 'rot') { let x = S.store[+v], id = typeof x === 'string' ? x : x.id; if (auTryPlace(id, a === 'rot' ? 1 : 0, typeof x === 'string' ? 0 : x.q)) S.store.splice(+v, 1); else auNote = '摆不下，先收几件进库房'; }
     else if (a === 'relief') { let G = AUG; if (G && G.relief > 0 && !G.reliefTaken) { G.reliefGot = auBankruptClaim(G.v.key); G.reliefTaken = true; } }
     saveProgress(); auRender();

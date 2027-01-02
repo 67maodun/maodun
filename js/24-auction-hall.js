@@ -1,9 +1,10 @@
 // 拍卖厅（Code1，12-19）：拍卖行的 3D 大厅。自己一个小场景和小画布，不碰主游戏的相机。
 // 你的猫坐在前排，旁边坐着 3 只 AI 猫，都戴商店外观、手里有号码牌；台上有拍卖官和箱子。
 // 能用 WASD 或方向键在厅里走，按 E 回座位。旧的点卡片界面不动，大厅放在它上面。
-// 第 2 步：竖耳朵、用爪子量、翻图鉴；第 3 步：举牌、气泡、落槌；第 4 步：细画。
+// 第 2 步：翻图鉴（竖耳朵和用爪子量 12-31 作者让删了，信息改由信息卡给）；第 3 步：举牌、气泡、落槌；第 4 步：细画。
 var AUH = null;
-const AUH_CSS = '.au.hallon{background:#1a1018;overflow:hidden;--panel:rgba(255,255,255,.5);--notebg:rgba(255,241,233,.8)}.au.hallon #au-hallhost{position:fixed;left:0;top:0;width:100%;height:100vh;margin:0;border-radius:0;z-index:0;box-shadow:none}.au.hallon .wrap{position:relative;z-index:1;background:transparent;max-width:1100px;padding-top:6px}.au.hallon header,.au.hallon #au-note,.au.hallon #au-hallbar{position:relative;z-index:2}.au.hallon header{margin:0 0 4px;gap:2px 12px}.au.hallon header h1{font-size:20px;margin:0;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.8)}.au.hallon header .money{color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.8)}.au.hallon header .money b{font-size:20px}.au.hallon header .money span{color:#ddd}.au.hallon .tabs button{padding:3px 12px;font-size:14px;background:rgba(255,255,255,.88);color:#16130f}.au.hallon .tabs button.on{background:var(--acc);color:#fff}.au.hallon .tabs button:disabled{opacity:.55}.au.hallon #au-hallbar{position:fixed;left:8px;top:80px;flex-direction:column;align-items:stretch;gap:4px;margin:0;z-index:4}.au.hallon #au-hallbar .mute{display:none}.au.hallon #au-hallbar button{background:rgba(255,255,255,.9);color:#16130f;border-color:transparent;padding:4px 8px;font-size:13px}.au.hallon #au-view{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:min(1100px,100%);max-height:40vh;overflow-y:auto;margin:0;background:rgba(250,248,244,.5);backdrop-filter:blur(8px);border-radius:16px 16px 0 0;padding:10px 12px 14px;z-index:3}@media (max-width:640px){.au.hallon #au-view{max-height:42vh;padding:8px 8px 12px}.au.hallon #au-hallbar{top:92px;left:4px;gap:3px}.au.hallon #au-hallbar button{white-space:nowrap;font-size:11px;padding:3px 6px;opacity:.85}}.au.hallon .price{line-height:1.3;padding-top:6px}.au.hallon #au-view{padding-top:10px}.au #au-hallhost{position:relative;height:min(44vh,380px);margin:0 0 10px;border-radius:12px;overflow:hidden;background:#1a1018;box-shadow:0 6px 18px rgba(0,0,0,.25)}.au #au-hallbar{margin:0 0 6px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}.au #au-hallbar button:disabled{opacity:.4}.au #au-hallbar button.used{text-decoration:line-through}.au #au-hallbar button{padding:5px 10px;border:1px solid var(--line);background:var(--panel);border-radius:8px;font-weight:700}.au .hpad{position:absolute;right:8px;bottom:8px;display:none;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,40px);gap:4px;z-index:3}.au .hpad button{border:0;border-radius:10px;background:rgba(255,255,255,.55);font-weight:800;touch-action:none}.au .hpad [data-d=u]{grid-column:2;grid-row:1}.au .hpad [data-d=l]{grid-column:1;grid-row:2}.au .hpad [data-d=d]{grid-column:2;grid-row:2}.au .hpad [data-d=r]{grid-column:3;grid-row:2}.au .hpad .sit{grid-column:3;grid-row:1;background:rgba(255,226,138,.85)}@media (pointer:coarse){.au .hpad{display:grid}}';
+const AUH_CSS = '.au.hallon{background:#1a1018;overflow:hidden;--panel:rgba(255,255,255,.5);--notebg:rgba(255,241,233,.8)}.au.hallon #au-hallhost{position:fixed;left:0;top:0;width:100%;height:100vh;margin:0;border-radius:0;z-index:0;box-shadow:none}.au.hallon .wrap{position:relative;z-index:1;background:transparent;max-width:1100px;padding-top:6px}.au.hallon header,.au.hallon #au-note,.au.hallon #au-hallbar{position:relative;z-index:2}.au.hallon header{margin:0 0 4px;gap:2px 12px}.au.hallon header h1{font-size:20px;margin:0;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.8)}.au.hallon header .money{color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.8)}.au.hallon header .money b{font-size:20px}.au.hallon header .money span{color:#ddd}.au.hallon .tabs button{padding:3px 12px;font-size:14px;background:rgba(255,255,255,.88);color:#16130f}.au.hallon .tabs button.on{background:var(--acc);color:#fff}.au.hallon .tabs button:disabled{opacity:.55}.au.hallon #au-hallbar{position:fixed;left:8px;top:80px;flex-direction:column;align-items:stretch;gap:4px;margin:0;z-index:4}.au.hallon #au-hallbar .mute{display:none}@media (max-height:520px){.au.hallon #au-hallbar{flex-direction:row;flex-wrap:wrap;max-width:58vw;top:84px}}.au.hallon #au-hallbar button{background:rgba(255,255,255,.9);color:#16130f;border-color:transparent;padding:4px 8px;font-size:13px}.au.hallon #au-view{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:min(1100px,100%);max-height:40vh;overflow-y:auto;margin:0;background:rgba(250,248,244,.5);backdrop-filter:blur(8px);border-radius:16px 16px 0 0;padding:10px 12px 14px;z-index:3}@media (max-width:640px){.au.hallon #au-view{max-height:42vh;padding:8px 8px 12px}.au.hallon #au-hallbar{top:92px;left:4px;gap:3px}.au.hallon #au-hallbar button{white-space:nowrap;font-size:11px;padding:3px 6px;opacity:.85}}.au.hallon .price{line-height:1.3;padding-top:6px}.au.hallon #au-view{padding-top:10px}.au #au-hallhost{position:relative;height:min(44vh,380px);margin:0 0 10px;border-radius:12px;overflow:hidden;background:#1a1018;box-shadow:0 6px 18px rgba(0,0,0,.25)}.au #au-hallbar{margin:0 0 6px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}.au #au-hallbar button:disabled{opacity:.4}.au #au-hallbar button.used{text-decoration:line-through}.au #au-hallbar button{padding:5px 10px;border:1px solid var(--line);background:var(--panel);border-radius:8px;font-weight:700}.au .hpad{position:fixed;right:12px;bottom:var(--hb,150px);display:none;gap:14px;align-items:flex-end;z-index:6}.au .hjoy{position:relative;width:116px;height:116px;border-radius:50%;background:rgba(255,255,255,.28);border:2px solid rgba(255,255,255,.55);pointer-events:auto;touch-action:none}.au .hjoy i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(255,255,255,.75);box-shadow:0 2px 6px rgba(0,0,0,.35)}.au .hbtn{display:flex;gap:12px;pointer-events:auto}.au .hbtn button{width:64px;height:64px;border:0;border-radius:50%;background:rgba(255,255,255,.65);font-size:18px;font-weight:800;touch-action:none}.au .hbtn .sit{background:rgba(255,226,138,.9)}@media (pointer:coarse){.au .hpad{display:flex}}' +
+    '.au.hallon .seats{display:none}.au.hallon .price{font-size:30px}.au.hallon #au-cd{display:none}.au.hallon .actp h3{margin:0 0 2px}.au.hallon .seat{padding:4px 2px;border-radius:12px}.au.hallon .seat svg.cat{width:28px;height:27px;margin:0 auto}.au.hallon .seat .nm{font-size:13px}.au.hallon .seat .ch{display:none}.au.hallon .aucols{grid-template-columns:minmax(0,1fr)}.au.hallon .aucols .abody{order:-1;position:static;max-height:none;overflow:visible}.au.hallon .aucols .aubx{order:2}';
 const AUH_OFF = 'au_hall_off';
 function auHallOff() { try { return localStorage.getItem(AUH_OFF) === '1'; } catch (e) { return false; } }
 function auHallSetOff(v) { try { localStorage.setItem(AUH_OFF, v ? '1' : '0'); } catch (e) { } }
@@ -182,25 +183,43 @@ function auhStart(G, host) {
         let k = e.key.toLowerCase(); let map = { w: 'u', arrowup: 'u', s: 'd', arrowdown: 'd', a: 'l', arrowleft: 'l', d: 'r', arrowright: 'r' };
         if (map[k]) { AUH.keys[map[k]] = d; if (d && !AUH.act) { AUH.auto = false; AUH.after = null; } }
         if (k === 'e' && d) auHallSeat();
+        if (k === 'g' && d && !e.repeat) auHallHoldGavel();
+        if (k === ' ' && d && !e.repeat) { e.preventDefault(); auHallJump(); }
     };
     AUH.kd = function (e) { AUH.onKey(e, true); }; AUH.ku = function (e) { AUH.onKey(e, false); };
     addEventListener('keydown', AUH.kd); addEventListener('keyup', AUH.ku);
     AUH.rs = function () { let w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; S.renderer.setSize(w, h); S.cam.aspect = w / h; S.cam.fov = w / h >= 1.6 ? 68 : w / h >= 1 ? 72 : 72; AUH.back = w / h < 0.8 ? 2.5 : w / h < 1.2 ? 1.4 : 1; S.cam.setViewOffset(w, h, 0, Math.round(h * (w / h < 1 ? 0.12 : 0.23)), w, h); S.cam.updateProjectionMatrix(); };   // 底下盖着出价条：画面往上提，座位和举牌露在条上面
     AUH.rs();
     addEventListener('resize', AUH.rs);
-    host.querySelectorAll('.hpad button').forEach(function (b) {
+    let hp = document.createElement('div'); hp.className = 'hpad'; hp.innerHTML = '<div class="hbtn"><button data-d="j" class="jmp">跳</button><button data-d="e" class="sit">坐</button></div><div class="hjoy" id="au-hjoy" aria-label="摇杆"><i></i></div>';
+    auRoot.appendChild(hp); AUH.hp = hp;
+    hp.querySelectorAll('button').forEach(function (b) {
         let d = b.getAttribute('data-d');
-        b.onpointerdown = function (e) { e.preventDefault(); if (d === 'e') auHallSeat(); else auHallDir(d, true); };
-        b.onpointerup = b.onpointerleave = b.onpointercancel = function () { if (d !== 'e') auHallDir(d, false); };
+        b.onpointerdown = function (e) { e.preventDefault(); if (d === 'e') auHallSeat(); else if (d === 'j') auHallJump(); else auHallDir(d, true); };
+        b.onpointerup = b.onpointerleave = b.onpointercancel = function () { if (d !== 'e' && d !== 'j') auHallDir(d, false); };
     });
+    // 摇杆：手指在圈里拖，推多远都按方向走，松手停
+    let jz = hp.querySelector('#au-hjoy'), jk = jz && jz.querySelector('i'), jid = null;
+    if (jz) {
+        let move = function (e) {
+            let r = jz.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, dx = e.clientX - cx, dy = e.clientY - cy, R = r.width / 2, d = Math.hypot(dx, dy), l = Math.min(d, R);
+            if (d > 0) { dx = dx / d * l; dy = dy / d * l; } jk.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+            if (l > R * 0.25 && !AUH.act) { AUH.joy = { x: dx / R, z: dy / R }; AUH.auto = false; AUH.after = null; } else AUH.joy = null;
+        };
+        jz.onpointerdown = function (e) { e.preventDefault(); jid = e.pointerId; try { jz.setPointerCapture(jid); } catch (x) { } move(e); };
+        jz.onpointermove = function (e) { if (e.pointerId === jid) move(e); };
+        jz.onpointerup = jz.onpointercancel = function (e) { if (e.pointerId !== jid) return; jid = null; AUH.joy = null; jk.style.transform = ''; };
+    }
     AUH.raf = requestAnimationFrame(auhLoop);
 }
+function auHallJump() { if (!AUH || AUH.act || AUH.jump) return; AUH.jump = true; AUH.vy = 50; AUH.jy = 0; }
 function auHallSeat() { if (!AUH || AUH.act) return; AUH.goal = null; AUH.after = null; AUH.auto = true; AUH.keys = {}; }
 function auHallDir(d, v) { if (AUH && !AUH.act) { AUH.keys[d] = v; if (v) { AUH.auto = false; AUH.after = null; } } }
 function auhStop() {
     if (!AUH) return;
     if (typeof eggsHallStop === 'function') eggsHallStop(AUH);
     cancelAnimationFrame(AUH.raf); removeEventListener('keydown', AUH.kd); removeEventListener('keyup', AUH.ku); removeEventListener('resize', AUH.rs);
+    if (AUH.hp && AUH.hp.parentNode) AUH.hp.parentNode.removeChild(AUH.hp);
     let S = AUH.S; S.scene.traverse(function (o) { if (o.geometry) o.geometry.dispose(); if (o.material) { let ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(function (m) { if (m.map) m.map.dispose(); m.dispose(); }); } });
     S.renderer.dispose(); if (S.renderer.domElement.parentNode) S.renderer.domElement.parentNode.removeChild(S.renderer.domElement);
     AUH = null;
@@ -208,6 +227,7 @@ function auhStop() {
 function auhLoop(now) {
     if (!AUH) return; let A = AUH, S = A.S, dt = Math.min(0.05, (now - A.last) / 1000); A.last = now; let t = (now - A.t0) / 1000;
     if (!document.body.contains(S.host)) { auhStop(); return; }
+    if (A.hp && (A.hbT = (A.hbT || 0) + 1) % 15 === 1) { let v = document.getElementById('au-view'), top = v ? v.getBoundingClientRect().top : innerHeight; A.hp.style.setProperty('--hb', Math.max(10, Math.min(innerHeight - top + 10, innerHeight * 0.5)) + 'px'); }
     let me = A.me, m = me.m, K = A.keys, mx = (K.r ? 1 : 0) - (K.l ? 1 : 0), mz = (K.d ? 1 : 0) - (K.u ? 1 : 0), moving = false;
     // 走：键盘，或者按 E 自动走回座位
     let goal = A.goal || me.seat;
@@ -217,8 +237,10 @@ function auhLoop(now) {
         if (d < 1.2) { A.auto = false; A.pos.x = goal.x; A.pos.z = goal.z; if (A.after) { let f = A.after; A.after = null; f(); } }
         else { mx = dx / d; mz = dz / d; }
     }
+    if (A.joy && !A.act) { mx = A.joy.x; mz = A.joy.z; }
+    if (A.jump) { A.jy += A.vy * dt; A.vy -= 160 * dt; if (A.jy <= 0) { A.jy = 0; A.vy = 0; A.jump = false; } }
     let target = Math.hypot(mx, mz) > 0.01;
-    let seated = Math.hypot(A.pos.x - me.seat.x, A.pos.z - me.seat.z) < 0.5 && !target && !A.act;
+    let seated = Math.hypot(A.pos.x - me.seat.x, A.pos.z - me.seat.z) < 0.5 && !target && !A.act && !A.jump;
     if (target) {
         let l = Math.hypot(mx, mz); mx /= l; mz /= l; let sp = 46 * dt;
         A.pos.x += mx * sp; A.pos.z += mz * sp; A.pos.x = Math.max(-100, Math.min(100, A.pos.x)); A.pos.z = Math.max(-70, Math.min(110, A.pos.z));
@@ -233,6 +255,7 @@ function auhLoop(now) {
     let legs = m.userData.legs || [];
     if (moving) { me.walk += dt * 11; legs[0].rotation.x = Math.sin(me.walk) * 0.7; legs[1].rotation.x = -Math.sin(me.walk) * 0.7; m.position.y = 4 * me.sit + Math.abs(Math.sin(me.walk)) * 0.9; (m.userData.arms || []).forEach(function (a, i) { a.rotation.x = (i ? 1 : -1) * Math.sin(me.walk) * 0.6; }); }
     else { legs.forEach(function (h) { h.rotation.x = -1.45 * me.sit; }); (m.userData.arms || []).forEach(function (a) { a.rotation.x *= 0.85; }); }
+    if (A.jy) m.position.y += A.jy;
     // 号码牌：站着也拿着，轻轻晃
     if (m.userData.paddle) m.userData.paddle.rotation.z = Math.sin(t * 2 + 1) * 0.05;
     // 其他猫：坐着，耳朵抖、身子微微晃
@@ -260,7 +283,7 @@ function auHallSync() {
     host.style.display = show ? '' : 'none';
     auRoot.classList.toggle('hallon', show);
     let bar = auRoot.querySelector('#au-hallbar'); if (bar) bar.style.display = (AUG && auTab === 'auc' && typeof THREE !== 'undefined') ? '' : 'none';
-    if (bar) { ['ear', 'meas', 'book'].forEach(function (k) { let b = bar.querySelector('[data-v="' + k + '"]'); if (b) { b.disabled = !show || !AUG || AUG.phase === 'open' || auHallUsed(k) || (AUH && !!AUH.act); b.classList.toggle('used', auHallUsed(k)); } }); }
+    if (bar) { ['book'].forEach(function (k) { let b = bar.querySelector('[data-v="' + k + '"]'); if (b) { b.disabled = !show || !AUG || AUG.phase === 'open' || auHallUsed(k) || (AUH && !!AUH.act); b.classList.toggle('used', auHallUsed(k)); } }); }
     if (bar) bar.querySelector('[data-a="hall"]').textContent = auHallOff() ? '开 3D 大厅' : '关 3D 大厅';
     if (!show) { auhStop(); return; }
     if (AUH && AUH.G !== AUG) auhStop();
@@ -271,16 +294,41 @@ function auHallToggle() { auHallSetOff(!auHallOff()); auHallSync(); }
 // ---- 第 2 步：三个看箱子的动作。走到台前，做动作，结果写进"你知道的"，每局每样一次 ----
 const AUH_SPOT = { x: 12, z: -66 };
 function auHallUsed(k) { return !!(AUG && AUG.hall && AUG.hall[k]); }
+function auhMakeGavel() {
+    let g = new THREE.Group(), gh = new THREE.Mesh(new THREE.BoxGeometry(0.8, 5, 0.8), new THREE.MeshLambertMaterial({ color: 0x8d6e63 })); gh.position.y = 2.5; g.add(gh);
+    let gm = new THREE.Mesh(new THREE.BoxGeometry(4, 2.4, 2.4), new THREE.MeshLambertMaterial({ color: 0x5d4037 })); gm.position.y = 5.2; g.add(gm);
+    return g;
+}
+// 木槌：走到台前，点一下拿起来，手上有；再点一下放回去。拿走以后桌上过两秒又摆出一把，成交照样敲
+function auHallHoldGavel() {
+    if (!AUH || AUH.act) return;
+    AUH.goal = { x: -20, z: -68 }; AUH.auto = true; AUH.keys = {}; AUH.joy = null;
+    AUH.after = function () { if (AUH.held) auhGavelPut(); else auhGavelTake(); };
+}
+function auhGavelBtn() { let b = document.getElementById('au-gavel-btn'); if (b) b.textContent = AUH && AUH.held ? '放回木槌' : '拿木槌'; }
+function auhGavelTake() {
+    let A = AUH, S = A.S, arms = A.me.m.userData.arms; if (!arms || !arms[1]) return;
+    let g = auhMakeGavel(); g.position.set(0, -3.4, 1.6); g.rotation.x = -1.3; arms[1].add(g); A.held = g; S.gavel.visible = false;
+    clearTimeout(A.gvT); A.gvT = setTimeout(function () { if (AUH === A) S.gavel.visible = true; }, 2200);
+    let sp = auhBubble('拿到木槌了'); sp.position.set(0, 24, 0); A.me.m.add(sp); A.bub = { sp: sp, t0: performance.now() };
+    if (typeof sfxPlay === 'function') sfxPlay([520, 700], 0.1, 0.06, 'sine');
+    auhGavelBtn();
+}
+function auhGavelPut() {
+    let A = AUH; if (!A.held) return; if (A.held.parent) A.held.parent.remove(A.held); A.held = null; A.S.gavel.visible = true;
+    let sp = auhBubble('放回去了'); sp.position.set(0, 24, 0); A.me.m.add(sp); A.bub = { sp: sp, t0: performance.now() };
+    if (typeof sfxPlay === 'function') sfxPlay([700, 520], 0.1, 0.06, 'sine');
+    auhGavelBtn();
+}
 function auHallAct(k) {
+    if (k === 'gavel') { auHallHoldGavel(); return; }
     if (!AUH || !AUG || AUG.phase === 'open' || AUH.act || auHallUsed(k)) return;
     if (k === 'book') { auhRun(k); return; }
     AUH.goal = AUH_SPOT; AUH.auto = true; AUH.keys = {}; AUH.after = function () { auhRun(k); };
 }
 function auhRun(k) {
     let A = AUH, S = A.S; if (!A) return;
-    A.act = { k: k, t0: performance.now(), dur: k === 'ear' ? 2600 : k === 'meas' ? 2400 : 1800, fx: [] };
-    if (k === 'ear') { for (let i = 0; i < 3; i++) { let r = new THREE.Mesh(new THREE.TorusGeometry(1, 0.12, 6, 28), new THREE.MeshBasicMaterial({ color: 0xfff1b0, transparent: true, opacity: 0 })); r.position.set(24, 11, -96); S.scene.add(r); A.act.fx.push(r); } }
-    if (k === 'meas') { let rl = new THREE.Mesh(new THREE.BoxGeometry(1, 1.1, 0.5), new THREE.MeshLambertMaterial({ color: 0xffd54f })); rl.position.set(24, 12.6, -89.6); S.scene.add(rl); A.act.fx.push(rl); let tk = []; for (let i = 0; i <= 8; i++) { let b = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.7, 0.55), new THREE.MeshBasicMaterial({ color: 0x3e2723 })); b.visible = false; b.position.set(16 + i * 2, 12.4, -89.6); S.scene.add(b); tk.push(b); } A.act.tk = tk; }
+    A.act = { k: k, t0: performance.now(), dur: 1800, fx: [] };
     if (k === 'book') { let bk = new THREE.Group(); let cov = new THREE.Mesh(new THREE.BoxGeometry(6, 8, 1.2), new THREE.MeshLambertMaterial({ color: 0x1e5fae })); bk.add(cov); let pg = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 7.2), new THREE.MeshBasicMaterial({ color: 0xfff8e1, side: THREE.DoubleSide })); pg.position.set(0, 0, 0.7); bk.add(pg); bk.userData.pg = pg; A.me.m.add(bk); bk.position.set(0, 8, 5); A.act.bk = bk; }
 }
 function auhActTick(A, S, m, t, dt) {
@@ -290,14 +338,7 @@ function auhActTick(A, S, m, t, dt) {
     let p = (performance.now() - ac.t0) / ac.dur, k = ac.k;
     A.face += (Math.PI - A.face) * Math.min(1, dt * 9);   // 转向箱子
     m.rotation.y = A.face; m.position.y = 0;
-    if (k === 'ear') {
-        ears.forEach(function (e, i) { e.rotation.z = (i ? -1 : 1) * 0.28 * Math.min(1, p * 5); e.scale.y = 1 + 0.35 * Math.min(1, p * 5); e.position.y = 12.5 + 0.8 * Math.min(1, p * 5); });
-        ac.fx.forEach(function (r, i) { let q = ((p * 2.4 - i * 0.28) % 1 + 1) % 1; let on = p * 2.4 > i * 0.28; r.visible = on; r.scale.setScalar(2 + q * 22); r.material.opacity = on ? 0.55 * (1 - q) : 0; r.rotation.y = 0; });
-    } else if (k === 'meas') {
-        let g = Math.min(1, p * 2.2); let rl = ac.fx[0]; rl.scale.x = Math.max(0.01, 16 * g); rl.position.x = 16 + 8 * g;
-        ac.tk.forEach(function (b, i) { b.visible = g > i / 8; });
-        arms.forEach(function (a) { a.rotation.x = -1.5 * Math.min(1, p * 4) + Math.sin(t * 14) * 0.05; });
-    } else if (k === 'book') {
+    if (k === 'book') {
         let bk = ac.bk; bk.position.y = 8 + Math.sin(Math.min(1, p * 2) * 1.57) * 4; bk.rotation.x = -0.25;
         bk.userData.pg.rotation.y = (p * 4 % 1) * 3.14; arms.forEach(function (a) { a.rotation.x = -1.2 * Math.min(1, p * 4); });
     }
@@ -311,9 +352,7 @@ function auhActDone(k) {
     let G = AUG, A = AUH; if (!G || !A) return; G.hall = G.hall || {}; G.hall[k] = true;
     let b = G.box, items = b.items.length;
     let txt;
-    if (k === 'ear') { let lo = Math.max(1, items - 3), hi = items + 3; txt = '听着有 ' + lo + ' 到 ' + hi + ' 件东西'; G.K.facts.push('竖耳朵：箱子里有 ' + lo + ' 到 ' + hi + ' 件东西'); }
-    else if (k === 'meas') { let occ = 0; G.occ.forEach(function (row) { row.forEach(function (v) { if (v >= 0) occ++; }); }); let tot = G.occ.length * G.occ[0].length, pc = Math.round(occ / tot * 20) * 5; txt = '量出来占了 ' + pc + '% 的格子'; G.K.facts.push('用爪子量：东西占了大约 ' + pc + '% 的格子'); }
-    else { txt = '翻开图鉴看看'; setTimeout(function () { if (typeof auCatalogOpen === 'function') auCatalogOpen(); }, 250); }
+    txt = '翻开图鉴看看'; setTimeout(function () { if (typeof auCatalogOpen === 'function') auCatalogOpen(); }, 250);
     let sp = auhBubble(txt); sp.position.set(0, 24, 0); A.me.m.add(sp); A.bub = { sp: sp, t0: performance.now() };
     if (typeof sfxPlay === 'function') sfxPlay([660, 880], 0.12, 0.06, 'sine');
     if (typeof auRender === 'function') auRender();

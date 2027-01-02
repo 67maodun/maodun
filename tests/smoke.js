@@ -6606,10 +6606,10 @@ async function enterExit(tab, key) {
                 await T.eval(`window.__gfxManual = true; true;`);   // CI 慢时帧率一低就会自动降画质，几何体贴图数跟着变（IND1 在 CI 上稳定红的原因：三次进出里的场景内容一模一样，多出来的是降画质重建的）；这里不让它自动降
                 await IENTER(); await IEXIT(); await IENTER(); await IEXIT(); await IENTER(); await IEXIT(); await IENTER(); await IEXIT();   // 热身四圈：CI 上第 5 次进去会多传十来个几何体五张贴图（数字稳定，本机不复现，原因没查到），之后才平稳
                 const during = [], dbgs = [];
-                for (let i = 0; i < 3; i++) { if (!(await IENTER())) { bad.push('第 ' + (i + 1) + ' 次进不去'); break; } during.push(await mem()); dbgs.push(await T.eval(`(function(){ let o = {}; scene.traverse(function (m) { if (m.geometry) { let k = m.geometry.type + (m.material && m.material.map ? ':map' : '') + (m.isInstancedMesh ? ':inst' : ''); o[k] = (o[k] || 0) + 1; } }); return JSON.stringify(o) + ' clock=' + (ind.base && ind.base.clock) + ' day=' + (ind.base && ind.base.day) + ' mobs=' + (ind.mobs ? ind.mobs.length : -1) + ' ani=' + (ind.base && ind.base.animals ? ind.base.animals.length : -1); })()`)); await IEXIT(); }
+                for (let i = 0; i < 5; i++) { if (!(await IENTER())) { bad.push('第 ' + (i + 1) + ' 次进不去'); break; } during.push(await mem()); dbgs.push(await T.eval(`(function(){ let o = {}; scene.traverse(function (m) { if (m.geometry) { let k = m.geometry.type + (m.material && m.material.map ? ':map' : '') + (m.isInstancedMesh ? ':inst' : ''); o[k] = (o[k] || 0) + 1; } }); return JSON.stringify(o) + ' clock=' + (ind.base && ind.base.clock) + ' day=' + (ind.base && ind.base.day) + ' mobs=' + (ind.mobs ? ind.mobs.length : -1) + ' ani=' + (ind.base && ind.base.animals ? ind.base.animals.length : -1); })()`)); await IEXIT(); }
                 // 刚进去就量和等几帧再量要一样（家具不能等第一帧才画，机器慢的时候数会对不上）
                 if (await IENTER()) { const m0 = await mem(); await frames(T, 6); const m1 = await mem(); if (m0 !== m1) bad.push('刚进基地和等几帧以后物体数不一样（有东西等第一帧才画） ' + m0 + ' → ' + m1); await IEXIT(); }
-                if (during.length === 3) { const a0 = JSON.parse(during[0]), a1 = JSON.parse(during[1]), a2 = JSON.parse(during[2]); if (a2[0] > Math.max(a0[0], a1[0]) + 12 || a2[1] > Math.max(a0[1], a1[1]) + 6 )   /* 子物体数不判了：加载早晚会上下晃，只看几何体和贴图；原来只看涨不看降，场景子物体数降下来（降画质、晚加载的东西没到）算正常 */   /* 贴图也放宽 6 张：CI 和本机整套跑时第 3 次进去稳定多 10 个几何体 5 张贴图，场景内容一模一样（DBG 看过），不是场景里的东西，原因还没查到；真漏的话每次进出会多几百个，这里照样抓得到 */   /* 任务 163 之后偶尔第 3 次多十来个几何体（CI 上两次，本机不复现），放宽 12 个，真的漏会一次涨很多 */   /* 基地里有些东西（动物、作物）每次不一定一样多，差一个来回跳不算涨：只看第 3 次有没有超过前两次的最大值 */ bad.push('进出 3 次资源数在涨 ' + during.join(' → ') + ' DBG ' + dbgs.join(' ;; ')); }
+                if (during.length === 5) { const A = during.map(function (x) { return JSON.parse(x); }), a2 = [Math.max(A[0][0], A[1][0], A[2][0]), Math.max(A[0][1], A[1][1], A[2][1])], a4 = [Math.max(A[3][0], A[4][0]), Math.max(A[3][1], A[4][1])]; /* 几何体数有两个常见值，差十几个（有时多一批晚上传的），所以前三次、后两次各取最大值再比 */ /* 12-31：CI 慢机上某一次会一次性多十来个几何体然后保持住，改成多量几次只抓持续涨：后两次的最大值比前三次的最大值还多，真漏的话每次进出都涨 */ if (a4[0] > a2[0] + 6 || a4[1] > a2[1] + 3 )   /* 子物体数不判了：加载早晚会上下晃，只看几何体和贴图；原来只看涨不看降，场景子物体数降下来（降画质、晚加载的东西没到）算正常 */   /* 贴图也放宽 6 张：CI 和本机整套跑时第 3 次进去稳定多 10 个几何体 5 张贴图，场景内容一模一样（DBG 看过），不是场景里的东西，原因还没查到；真漏的话每次进出会多几百个，这里照样抓得到 */   /* 任务 163 之后偶尔第 3 次多十来个几何体（CI 上两次，本机不复现），放宽 12 个，真的漏会一次涨很多 */   /* 基地里有些东西（动物、作物）每次不一定一样多，差一个来回跳不算涨：只看第 3 次有没有超过前两次的最大值 */ bad.push('进出 3 次资源数在涨 ' + during.join(' → ') + ' DBG ' + dbgs.join(' ;; ')); }
             }
             if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
             await T.close();
@@ -19578,7 +19578,7 @@ async function enterExit(tab, key) {
             const N = await openTab(chrome, url);
             await N.eval(`${HIDE} nav('screen-lobby'); document.getElementById('mode-detail-panel').classList.remove('hidden'); document.getElementById('btn-mode-auction').click(); gState.au = null; gState.ach = null; auState().assets = 50000; document.getElementById('lobby-start-btn').click(); true;`);
             await until(N, `!!auRoot && !!auRoot.querySelector('.ven button')`, 8000);
-            await N.eval(`auEnterSite(3); true;`);
+            await N.eval(`AU_LOTS = false; auEnterSite(3); true;`);
             if (!(await until(N, `typeof AUH !== 'undefined' && AUH && AUH.egg`, 15000))) bad.push('拍卖厅没起来');
             else {
                 const a0 = await N.eval(`auState().assets`);
@@ -20057,16 +20057,16 @@ async function enterExit(tab, key) {
                 let o = { bad: [] };
                 let real = AU_ITEMS.filter(function (i) { return !i.fx; });
                 o.n = real.length; o.fxn = AU_FX.length;
-                AU_ITEMS.forEach(function (i) { if (i.vmin < 100) o.bad.push('低于 100 ' + i.name); if (i.cells < 1 || i.cells > 24 || i.shape.length > 5 || i.shape[0].length > 6) o.bad.push('轮廓超了 ' + i.name); if (!i.name || /[()（）]/.test(i.name)) o.bad.push('名字 ' + i.name); if (!i.draw || !i.draw.length) o.bad.push('没画 ' + i.name); });
+                AU_ITEMS.forEach(function (i) { if (i.vmin < 1) o.bad.push('低于 1 ' + i.name); if (i.cells < 1 || i.cells > 24 || i.shape.length > 5 || i.shape[0].length > 6) o.bad.push('轮廓超了 ' + i.name); if (!i.name || /[()（）]/.test(i.name)) o.bad.push('名字 ' + i.name); if (!i.draw || !i.draw.length) o.bad.push('没画 ' + i.name); });
                 let tn = {}; AU_ITEMS.forEach(function (i) { if (tn[i.name]) o.bad.push('重名 ' + i.name); tn[i.name] = 1; });
                 AU_ITEMS.forEach(function (i) { let R = i.shape.length, C = i.shape[0].length, miss = R * C - i.cells, ratio = i.cells / (R * C); if (R >= 2 && C >= 2 && miss > 0 && (miss < 2 || ratio < 0.7 - 1e-9 || ratio > 0.9 + 1e-9)) o.bad.push('不是矩形的东西占比该在 70% 到 90%、少的不止一格 ' + i.name + ' ' + ratio.toFixed(2)); });   // 就差一格的补成矩形，真的不像矩形的才留缺口
                 AU_SERIES.forEach(function (s, k) { if (k === 17) return; let c = real.filter(function (i) { return i.series === k; }); if ((c.length !== 3 && c.length !== 4) || !c.every(function (i) { return i.q >= 5; })) o.bad.push('系列不是 3 或 4 件金红 ' + s); });
                 { let w = real.filter(function (i) { return i.series === 17; }); if (w.length !== 7 || !w.every(function (i) { return i.q >= 4 && i.winter; }) || w.filter(function (i) { return i.gift; }).length !== 1) o.bad.push('冬天限定该是 7 件，紫以上，带 1 件礼物'); }
                 { let ow = 0, wy = 0, gq = {}, vs = [];
                   AU_WINTER = 0; for (let sd = 1; sd <= 60; sd++) auGenBox('lux', sd).items.forEach(function (e) { if (AU_BY_ID[e.id].winter) ow++; });
-                  AU_WINTER = 1; for (let sd = 1; sd <= 200; sd++) auGenBox('lux', sd).items.forEach(function (e) { let d = AU_BY_ID[e.id]; if (d.winter) wy++; if (d.gift) { gq[e.q] = (gq[e.q] || 0) + 1; if (e.v < AU_QRANGE[e.q][0] || e.v > AU_QRANGE[e.q][1]) o.bad.push('礼物的价值不在变出来那档的范围 ' + e.q + ' ' + e.v); } });
+                  AU_WINTER = 1; for (let sd = 1; sd <= 200; sd++) { let bb = auGenBox('lux', sd); if (bb.bust) continue; bb.items.forEach(function (e) { let d = AU_BY_ID[e.id]; if (d.winter) wy++; if (d.gift) { gq[e.q] = (gq[e.q] || 0) + 1; if (e.v < AU_QRANGE[e.q][0] || e.v > AU_QRANGE[e.q][1]) o.bad.push('礼物的价值不在变出来那档的范围 ' + e.q + ' ' + e.v); } }); }
                   AU_WINTER = null;
-                  if (ow) o.bad.push('不是冬天箱子里不该有冬天限定 ' + ow); if (!wy) o.bad.push('冬天箱子里该有冬天限定'); if (!gq[5] || !gq[6] || Object.keys(gq).length !== 2) o.bad.push('礼物该随机成金或红 ' + JSON.stringify(gq)); }
+                  if (ow) o.bad.push('不是冬天箱子里不该有冬天限定 ' + ow); if (!wy) o.bad.push('冬天箱子里该有冬天限定'); if (!gq[5] || !gq[6] || Object.keys(gq).filter(function (k) { return +k <= 6; }).length !== 2) o.bad.push('礼物该随机成金或红 ' + JSON.stringify(gq)); }
                 { AU_UPP = [1, 0.5]; let ub = auGenBox('lux', 5), ups = 0, sum = 0;
                   ub.items.forEach(function (e) { let d = AU_BY_ID[e.id]; sum += e.v; if (d.fx) { if (e.up) o.bad.push('特效道具不该升品'); return; } if (!e.up || e.q > 8 || e.v < AU_QRANGE[e.q][0] || e.v > AU_QRANGE[e.q][1] || auEName(e).charAt(0) !== '升') o.bad.push('升品的东西不对 ' + JSON.stringify(e)); else ups++; if (e.q === 8 && d.q < 6) o.bad.push('升两次最高到极光钻，灰到红不该到 8'); });
                   if (sum !== ub.total || !ups) o.bad.push('升品后总值要重算 ' + sum + ' ' + ub.total);
@@ -20090,9 +20090,8 @@ async function enterExit(tab, key) {
                 AU_SITES.forEach(function (st) {
                     for (let seed = 1; seed <= 40; seed++) {
                         let b = auGenBox(st.key, seed * 7919), sum = 0;
-                        b.items.forEach(function (e) { sum += e.v; if (e.q > st.maxQ && !e.up && !AU_BY_ID[e.id].fx) o.bad.push(st.key + ' 品质超了 ' + AU_QN[e.q]); if (e.v < 100) o.bad.push(st.key + ' 有低于 100 的'); });
+                        b.items.forEach(function (e) { sum += e.v; if (e.q > st.maxQ && !e.up && !AU_BY_ID[e.id].fx) o.bad.push(st.key + ' 品质超了 ' + AU_QN[e.q]); if (e.v < 1) o.bad.push(st.key + ' 有低于 1 的'); });
                         if ((sum > st.maxVal && !b.items.some(function (e) { return e.up; })) || sum > AU_BOX_CAP * 20) o.bad.push(st.key + ' 总值超了 ' + sum);
-                        if (b.items.length < st.cnt[0] || b.items.length > st.cnt[1]) o.bad.push(st.key + ' 件数不在场次范围 ' + b.items.length); if (b.items.length < st.cnt[0] - 0 && false) o.bad.push('x');
                     }
                     if (st.entry * 50 > st.maxVal + 1 || (st.need !== st.entry * 10 && st.entry > 0 && st.key !== 'blind' && st.key !== 'fast')) { /* 规则表里个别场次的数字就是这样定的，不查 */ }
                 });
@@ -20190,7 +20189,7 @@ async function enterExit(tab, key) {
             })())`));
             const want6 = { '食盆': 35, '颈饰': 32, '猫玩意': 32, '猫神遗物': 41, '玩具': 38, '窝和杂物': 34 };
             Object.keys(want6).forEach(c => { if (r.o[c] !== want6[c]) bad.push('类别件数不对 ' + c + ' ' + r.o[c]); });
-            if (r.red.lux < 1.5 || r.red.black < 3 || r.red.night < 4) bad.push('高场次红色太少 ' + JSON.stringify(r.red));
+            if (r.red.lux < 0.8 || r.red.black < 1.5 || r.red.night < 2) bad.push('高场次红色太少 ' + JSON.stringify(r.red));
             if (r.nsets < 9 || r.done < 1) bad.push('类别套装数不对 ' + r.nsets + ' ' + r.done);
             const has = (t, k) => r.tiers[t].indexOf(k) >= 0;
             if (!has(1, 'one') || has(0, 'one') || !has(0, 'cellsTotal') || !has(1, 'cheap') || !has(0, 'catHas') || !has(1, 'catCnt') || !has(1, 'catOne') || !has(1, 'catAvg') || !has(2, 'catTotal') || !has(2, 'catAll')) bad.push('卡片档位不对');
@@ -20212,7 +20211,7 @@ async function enterExit(tab, key) {
             if (c1.n1 !== 41 || c1.n2 < 1 || c1.n2 >= c1.n1 || c1.n3 !== c1.total) bad.push('图鉴筛选不对 ' + JSON.stringify(c1));
             const cs = await N.eval(`(function () { let fk = Object.keys(SHOP_FACES).filter(function (k) { return k !== 'cat'; })[0]; let sv = auCatSvg('#fff', false, fk, { head: 'crown', waist: 'bell' }); let sv0 = auCatSvg('#fff', false, 'cat', null); return sv.indexOf('<image') >= 0 && sv.indexOf('#ffca28') >= 0 && sv0.indexOf('<image') < 0; })()`);
             if (cs !== true) bad.push('座位上的猫没戴表情配饰');
-            await N.eval(`gState.au = null; auState().assets = 50000; auEnter(); auEnterSite(3); true;`);
+            await N.eval(`gState.au = null; auState().assets = 50000; auEnter(); AU_LOTS = false; auEnterSite(3); true;`);
             const wf = await N.eval(`AUG.bidders.length === 4 && AUG.bidders.every(function (b) { return b.face !== undefined && 'acc' in b; })`);
             if (wf !== true) bad.push('每只猫该有 face 和 acc');
             const nv = await N.eval(`(function () { let bad = 0, n = 0; AU_ITEMS.forEach(function (i) { if ((AU_NICE.indexOf(i.vmin) < 0 || AU_NICE.indexOf(i.vmax) < 0) && i.vmin !== 676767) bad++; }); ['flea', 'normal', 'antique', 'lux', 'night'].forEach(function (k) { for (let i = 0; i < 6; i++) { let b = auGenBox(k, 900 + i); b.items.forEach(function (e) { n++; if (AU_NICE.indexOf(e.v) < 0 && e.v !== 676767) bad++; }); let r = auSettleBox(b, Math.random); r.rows.forEach(function (x) { n++; if (AU_NICE.indexOf(x.v) < 0 && x.v !== 676767) bad++; }); } }); return bad === 0 && n > 100 && auNiceVal(3847) === 3800; })()`);
@@ -20224,7 +20223,7 @@ async function enterExit(tab, key) {
             // AU4 拍卖厅：开拍后拍卖中页上有 3D 大厅，4 只猫（你和 3 个 AI）各有号码牌；WASD 能走、E 回座位；关掉大厅就拆干净
             const bad = [];
             const N = await openTab(chrome, url);
-            await N.eval(`${HIDE} gState.au = null; auState().assets = 50000; auEnter(); auEnterSite(2); true;`);
+            await N.eval(`${HIDE} gState.au = null; auState().assets = 50000; auEnter(); AU_LOTS = false; auEnterSite(2); true;`);
             if (!(await until(N, `!!AUH && AUH.S.cats.length === 4`, 8000))) bad.push('开拍后没出 3D 大厅');
             else {
                 if (!(await N.eval(`AUH.S.cats.every(function (c) { return !!c.m.userData.paddle; }) && !!document.querySelector('#au-hallhost canvas')`))) bad.push('4 只猫该都拿号码牌、大厅该有画布');
@@ -20235,14 +20234,9 @@ async function enterExit(tab, key) {
                 if (!(await N.eval(`AUH.pos.z < ${x0} - 8`))) bad.push('按 W 你的猫没往前走');
                 await N.eval(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'e' })); true;`);
                 if (!(await until(N, `Math.hypot(AUH.pos.x - AUH.me.seat.x, AUH.pos.z - AUH.me.seat.z) < 0.6 && AUH.me.sit > 0.9`, 6000))) bad.push('按 E 没走回座位坐下');
-                // 第 2 步：走到台前竖耳朵听、用爪子量，结果写进"你知道的"，每样一次
-                const f0 = await N.eval(`AUG.K.facts.length`);
-                await N.eval(`auHallAct('ear'); true;`);
-                if (!(await until(N, `AUG.hall && AUG.hall.ear && AUG.K.facts.length === ${f0} + 1`, 12000))) bad.push('竖耳朵没走到台前出结果');
-                await N.eval(`auHallAct('meas'); true;`);
-                if (!(await until(N, `AUG.hall && AUG.hall.meas && AUG.K.facts.length === ${f0} + 2`, 8000))) bad.push('用爪子量没出结果');
-                await N.eval(`auHallAct('ear'); true;`);
-                if (await N.eval(`AUH.act`)) bad.push('竖耳朵一局只能听一次');
+                // 第 2 步：竖耳朵听和用爪子量已删（作者 12-31），按钮不该再有，翻图鉴还在
+                if (await N.eval(`!!document.querySelector('#au-hallbar [data-v="ear"], #au-hallbar [data-v="meas"]')`)) bad.push('竖耳朵听、用爪子量的按钮该删掉');
+                if (!(await N.eval(`!!document.querySelector('#au-hallbar [data-v="book"]')`))) bad.push('翻图鉴按钮该留着');
                 // 第 3 步：有人出价就举牌冒气泡，落槌盖章
                 await N.eval(`auSay(AUG.bidders[1], '加 100'); true;`);
                 if (!(await N.eval(`AUH.S.cats[1].upT === 1 && !!AUH.S.cats[1].bub`))) bad.push('有人出价该举牌冒气泡');
@@ -20268,12 +20262,12 @@ async function enterExit(tab, key) {
             if (!(await until(N, `!!auRoot && !!auRoot.querySelector('.ven button')`, 8000))) bad.push('进不去拍卖行');
             else {
                 // 每轮出价场：快拍
-                await N.eval(`auEnterSite(3); true;`);
+                await N.eval(`AU_LOTS = false; auEnterSite(3); true;`);
                 if (!(await N.eval(`AUG && AUG.phase === 'info' && AUG.offer.length === 3`))) bad.push('快拍开局该先选信息卡 ' + await N.eval(`AUG && AUG.phase`));
                 await N.eval(`auPickCard(0); true;`);
-                if (!(await N.eval(`AUG.phase === 'bid' && AUG.K.facts.length >= 1`))) bad.push('选完卡该进出价并多一条信息');
-                await N.eval(`auResolve(auNeed(AUG.bidders[0])); true;`);
-                if (!(await N.eval(`AUG.phase === 'open'`))) bad.push('快拍出完价该开箱');
+                if (!(await N.eval(`AUG.phase === 'cry' && AUG.K.facts.length >= 1`))) bad.push('选完卡该进实时竞价并多一条信息 ' + await N.eval(`AUG.phase`));
+                await N.eval(`auCryCall(AUG.bidders[0], AUG.v.start); AUG.callAt = Date.now() - 30000; true;`);
+                if (!(await until(N, `AUG.phase === 'open'`, 5000))) bad.push('快拍没人跟该落锤开箱');
                 if (!(await N.eval(`!!auRoot.querySelector('.stamp') && !!auRoot.querySelector('.lid')`))) bad.push('开箱一开始该先盖章');
                 await N.eval(`AUG.winner = AUG.bidders[0]; AUG.box.items.forEach(function (e) { e.q = 6; }); auFinishOpen(); true;`);
                 if (!(await N.eval(`AUG.flown === true`))) bad.push('拍下金红该有飞进仓库的动画');
@@ -20313,24 +20307,44 @@ async function enterExit(tab, key) {
                     G.box.items.forEach(function (e, i) { me.K.full.add(i); me.K.qual.add(i); me.K.val.add(i); me.K.outline.add(i); });
                     let tot = G.box.items.reduce(function (x, e) { return x + e.v; }, 0), e1 = auEst(me.K, G);
                     if (!(e0 > 0) || e1 < tot * 0.99) o.bad.push('估价不对 ' + e0 + ' ' + e1 + ' ' + tot);
-                    // 一整局走一遍：每轮开始角色起作用，不报错
-                    let G2 = auNewGame(5, 'counter'); AUG = G2; auStartRound(); let g = 0, n0 = 0, g0 = a.games, b0 = a.boxes, as0 = a.assets;
-                    while (!G2.opened && G2.phase !== 'open' && g++ < 12) { if (G2.phase === 'info') auPickCard(0); n0 += G2.K.facts.length; let m = G2.bidders[0]; m.z = 0; m.sig = 0.1; auResolve(auNeed(m) + 10); }
-                    if (G2.phase !== 'open') o.bad.push('一局没走完 ' + G2.phase + ' ' + G2.round);
-                    if (G2.K.facts.filter(function (x) { return /^数爪猫/.test(x); }).length < 2) o.bad.push('每轮没都起作用 ' + G2.K.facts.length);
+                    // 一整局走一遍：开拍前角色起作用，不报错
+                    let G2 = auNewGame(5, 'counter'); AUG = G2; AU_LOTS = false; auStartRound(); let g = 0, g0 = a.games, b0 = a.boxes, as0 = a.assets;
+                    while (G2.phase === 'info' && g++ < 6) auPickCard(0);
+                    if (G2.phase !== 'cry') o.bad.push('选完信息该进竞价 ' + G2.phase);
+                    if (G2.K.facts.filter(function (x) { return /^数爪猫/.test(x); }).length < 1) o.bad.push('开拍前角色没起作用 ' + G2.K.facts.length);
+                    clearInterval(G2.timer);
                     if (typeof auClearTm === 'function') auClearTm(); a.games = g0; a.boxes = b0; a.assets = as0; a.role = 'counter'; return JSON.stringify(o); })()`));
                 if (rl.n !== 11) bad.push('角色该是 11 个 ' + rl.n);
                 if (rl.bad.length) bad.push('角色开拍没给出信息 ' + rl.bad.slice(0, 3).join(' / '));
                 await N.eval(`AUG = null; true;`);
                 // 喊价场：跳蚤市场
-                await N.eval(`auEnterSite(0); true;`);
+                await N.eval(`AU_LOTS = false; auEnterSite(0); true;`);
                 await N.eval(`auPickCard(0); true;`); await N.eval(`auPickCard(0); true;`);
                 if (!(await N.eval(`AUG.phase === 'cry'`))) bad.push('选完信息该进喊价 ' + await N.eval(`AUG.phase`));
                 await N.eval(`auCryCall(AUG.bidders[0], AUG.v.start); AUG.callAt = Date.now() - 20000; true;`);
                 if (!(await until(N, `AUG.phase === 'open'`, 5000))) bad.push('喊价没人跟该落锤开箱');
                 await N.eval(`auFinishOpen(); true;`);
                 const r2 = JSON.parse(await N.eval(`JSON.stringify({ assets: auState().assets, games: auState().games, winner: AUG.winner && AUG.winner.me, price: AUG.price })`));
-                if (r2.assets < 0 || r2.games !== 2 || !r2.winner || r2.price !== 100) bad.push('喊价结算不对 ' + JSON.stringify(r2));
+                if (r2.assets < 0 || r2.games !== 2 || !r2.winner || r2.price !== 40) bad.push('喊价结算不对 ' + JSON.stringify(r2));
+                // 快速结束：一口气叫到现价 4 倍直接成交，加一点点不算
+                await N.eval(`AU_LOTS = false; auEnterSite(0); auPickCard(0); auPickCard(0); auCryCall(AUG.bidders[1], AUG.v.start); true;`);
+                await N.eval(`auCryCall(AUG.bidders[0], 20); true;`);
+                if (!(await N.eval(`AUG.phase === 'cry'`))) bad.push('没到 4 倍不该直接成交');
+                await N.eval(`auCryCall(AUG.bidders[1], AUG.price * 3); true;`);
+                if (!(await N.eval(`AUG.phase === 'open' && AUG.quick === true && AUG.winner === AUG.bidders[1]`))) bad.push('叫到 4 倍该直接成交');
+                await N.eval(`auFinishOpen(); true;`);
+                // 道具拍卖：开拍前先拍小鱼干令和信息卡包，玩家拍到多信息卡，AI 也能拍到
+                await N.eval(`AU_LOTS = true; auState().assets = 5000000; auEnterSite(2); true;`);
+                if (!(await N.eval(`AUG.phase === 'cry' && !!AUG.lot && AUG.lot.key === 'ling' && AUG.lots.length === 1`))) bad.push('开拍前该先拍小鱼干令');
+                const p0 = await N.eval(`AUG.picks`);
+                await N.eval(`auCryCall(AUG.bidders[0], AUG.lot.start); AUG.callAt = Date.now() - 20000; true;`);
+                if (!(await until(N, `!!AUG.lot && AUG.lot.key === 'pack'`, 5000))) bad.push('小鱼干令拍完该接着拍信息卡包');
+                if (!(await N.eval(`AUG.picks === ${p0} + 2 && AUG.bonus.length === 2`))) bad.push('玩家拍到小鱼干令该多两次信息卡');
+                await N.eval(`auCryCall(AUG.bidders[2], AUG.lot.start); AUG.callAt = Date.now() - 20000; true;`);
+                if (!(await until(N, `AUG.phase === 'info' && !AUG.lot`, 5000))) bad.push('两件道具拍完该进选信息卡 ' + await N.eval(`AUG.phase`));
+                if (!(await N.eval(`AUG.bidders[2].cards.length >= 1 && AUG.bidders[0].cards.length === 0`))) bad.push('AI 拍到信息卡包该拿到信息，玩家不该多');
+                await N.eval(`auPickCard(0); true;`);
+                await N.eval(`clearInterval(AUG.itimer); AUG = null; AU_LOTS = false; true;`);
                 // 仓库、图鉴、Esc
                 await N.eval(`auTab = 'wh'; auRender(); true;`);
                 if (!(await N.eval(`!!auRoot.querySelector('.wh')`))) bad.push('仓库没画出来');

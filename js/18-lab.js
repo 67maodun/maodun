@@ -1740,6 +1740,7 @@
             if (e) e.n += n; else { B.push({ k: k, n: n }); while (B.length > LAB_BIN_CAP) B.shift(); }
             let U = lab.ustack = lab.ustack || []; U.push({ k: k, n: n, t: Date.now() }); while (U.length > LAB_UNDO_STEPS) U.shift();
             labFlash('扔掉了：' + labName(k) + ' ×' + n + '，能撤销或到背包面板拿回');
+            labUndoBar();
             if (lab.panel === 'bag') labPanelBag();
             return true;
         }
@@ -1754,8 +1755,16 @@
             let e = U.pop(); if (!e) { labFlash('没有能撤销的'); return false; }
             let B = labSt().bin, j = B.map(function (x) { return x.k; }).lastIndexOf(e.k);
             if (j >= 0) { B[j].n -= e.n; if (B[j].n <= 0) B.splice(j, 1); }
-            labBagGive(e.k, e.n); labFlash('撤销了：' + labName(e.k) + ' ×' + e.n); if (lab.panel === 'bag') labPanelBag();
+            labBagGive(e.k, e.n); labUndoBar(); labFlash('撤销了：' + labName(e.k) + ' ×' + e.n); if (lab.panel === 'bag') labPanelBag();
             return true;
+        }
+        // 触屏也能撤销：扔掉东西后顶上冒一个撤销按钮，60 秒内有可撤销的就在
+        function labUndoBar() {
+            let hud = document.getElementById('lab-hud'), el = document.getElementById('lab-undo'), U = (lab.ustack || []).filter(function (e) { return Date.now() - e.t <= LAB_UNDO_SECS * 1000; }), e = U[U.length - 1];
+            if (!hud || !e) { if (el && el.parentNode) el.parentNode.removeChild(el); return; }
+            if (!el) { el = document.createElement('div'); el.id = 'lab-undo'; el.style.cssText = 'position:fixed;left:50%;top:44px;transform:translateX(-50%);z-index:75;background:rgba(20,24,40,.92);color:#fff;padding:6px 10px;border-radius:10px;font-size:14px;pointer-events:auto;'; hud.appendChild(el); }
+            el.innerHTML = '扔掉了 ' + labName(e.k) + ' ×' + e.n + '　<button style="min-height:36px;padding:4px 14px;border:none;border-radius:8px;background:#ffb300;color:#000;font-size:14px;cursor:pointer;" onpointerdown="event.stopPropagation()" onclick="event.stopPropagation();labUndoTrash()">撤销</button>';
+            clearTimeout(labUndoBar.t); labUndoBar.t = setTimeout(labUndoBar, Math.max(200, LAB_UNDO_SECS * 1000 - (Date.now() - e.t) + 20));
         }
         let labDrop = labPut;   // 老名字，测试和旧代码还在用
         // 右键：粒子包拆开；空瓶在水池边接水。左键／R：气体瓶放气；药剂喝掉
