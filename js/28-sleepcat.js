@@ -116,6 +116,8 @@
             SLEEPCAT.run = null;
             if (R.raf) cancelAnimationFrame(R.raf);
             if (typeof EGGX !== 'undefined') { EGGX.win = null; if (EGGX.clockBtn && EGGX.clockBtn.parentNode) EGGX.clockBtn.parentNode.removeChild(EGGX.clockBtn); EGGX.clockBtn = null; if (EGGX.xh && EGGX.xh.parentNode) EGGX.xh.parentNode.removeChild(EGGX.xh); EGGX.xh = null; }
+            // 彩蛋的小房子和钟也要从场景里拿掉：以前只清了变量，房子留在场景里，进了爬塔这些模式，开局视野里还立着一栋红屋顶的房子，每回大厅一次还多盖一栋
+            if (R.eggs) { [R.eggs.win && R.eggs.win.g, R.eggs.clock].forEach(function (o) { if (o && o.parent) o.parent.remove(o); }); }
             if (typeof catPowerStop === 'function') catPowerStop();
             R.cats.forEach(function (c) { if (c.g.parent) c.g.parent.remove(c.g); if (c.arm && c.arm.parent) c.arm.parent.remove(c.arm); });
             if (R.hint && R.hint.parentNode) R.hint.parentNode.removeChild(R.hint);

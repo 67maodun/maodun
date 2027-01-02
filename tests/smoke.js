@@ -3418,6 +3418,24 @@ async function enterExit(tab, key) {
             await N.close();
             report('TWC1 爬塔出生镜头朝着第一块台子', bad.length === 0, bad.join(' / '));
         }
+        if (want('EGL1')) {
+            // EGL1 彩蛋小房子和钟：离开大厅进别的模式要从场景里拿掉，回大厅两次不会多盖
+            const bad = [];
+            const N = await openTab(chrome, url);
+            await N.eval(`nav('screen-lobby'); true;`);
+            if (!(await until(N, `typeof hub !== 'undefined' && hub && typeof SLEEPCAT !== 'undefined' && SLEEPCAT.run && SLEEPCAT.run.eggs && SLEEPCAT.run.eggs.win`, 30000))) bad.push('大厅的小房子没盖出来');
+            else {
+                const near = `(function () { let n = 0; scene.children.forEach(function (c) { if (Math.abs(c.position.x - 42) < 2 && Math.abs(c.position.z - 54) < 2 && c.children.length) n++; }); return n; })()`;
+                const r = JSON.parse(await N.eval(`(async function () { let o = { inLobby: ${near} }; nmBegin('tower', [{ id: gState.id }], gState.id, 5, { kind: 'solo' }); for (let i = 0; i < 100 && ${near} > 0; i++) await new Promise(function (r) { setTimeout(r, 50); }); o.inTower = ${near}; nmExit(); return JSON.stringify(o); })()`));
+                if (r.inLobby !== 1) bad.push('大厅里房子数量 ' + r.inLobby);
+                if (r.inTower !== 0) bad.push('爬塔里还有 ' + r.inTower + ' 栋大厅的房子');
+                if (!(await until(N, `typeof hub !== 'undefined' && hub && SLEEPCAT.run && SLEEPCAT.run.eggs && SLEEPCAT.run.eggs.win`, 30000))) bad.push('回大厅后房子没盖出来');
+                else { const n2 = await N.eval(near); if (n2 !== 1) bad.push('回大厅后房子数量 ' + n2); }
+            }
+            if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
+            await N.close();
+            report('EGL1 彩蛋房子出大厅就拿掉、回大厅不重复', bad.length === 0, bad.join(' / '));
+        }
         if (want('GL1')) {
             // GL1 眼镜对准眼睛：每种表情、眼镜和墨镜，镜片中心离脸贴图上眼睛的位置不超过 0.3（脸片 4.2 宽，约 4.5 像素）；两种眼镜都戴得上
             const bad = [];
